@@ -28,35 +28,8 @@ find_package(assimp CONFIG REQUIRED)
 
 # --- Project sources ---
 set(APP_SOURCES
-    src/app/Camera.cpp
     src/app/FileDialog.cpp
-    src/app/HudOverlay.cpp
-    src/app/InputManager.cpp
-    src/app/VoxelToolsPanel.cpp
     src/app/Win.cpp
-)
-
-set(EDITOR_SOURCES
-    src/editor/BlockActionHandler.cpp
-    src/editor/Command.cpp
-    src/editor/Edit.cpp
-    src/editor/EditorState.cpp
-    src/editor/HistoryManager.cpp
-)
-
-set(RENDER_SOURCES
-    src/render/AssetCatalog.cpp
-    src/render/EditorRenderer.cpp
-    src/render/EditorRendererMinimap.cpp
-    src/render/EditorRendererOverlay.cpp
-    src/render/ImageManager.cpp
-    src/render/TextureAtlas.cpp
-)
-
-set(MAP_SOURCES
-    src/map/Map.cpp
-    src/map/MapLoad.cpp
-    src/map/MapOutput.cpp
 )
 
 set(CORE3D_SOURCES
@@ -77,9 +50,6 @@ set(CORE3D_SOURCES
 
 add_executable(Mapeditor WIN32
     ${APP_SOURCES}
-    ${EDITOR_SOURCES}
-    ${RENDER_SOURCES}
-    ${MAP_SOURCES}
     ${CORE3D_SOURCES}
 )
 

@@ -49,7 +49,7 @@ function Read-LinesAutoEncoding {
     return $text -split "`r?`n"
 }
 
-$moduleOrder = @("app", "editor", "render", "map", "core3d")
+$moduleOrder = @("app", "core3d")
 $allFiles = Get-ChildItem -Path $srcDir -Recurse -File -Include *.h,*.hpp,*.cpp,*.c | Sort-Object FullName
 
 # Group by top-level folder under src/

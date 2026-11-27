@@ -1,6 +1,5 @@
 #pragma once
 
-#include "map/Map.h"
 #include "core3d/VoxelTypes.h"
 #include <optional>
 #include <set>
@@ -25,9 +24,6 @@ public:
     bool SetBlockFacing(const VoxelCoord& coord, BlockFacing facing);
     bool RotateBlockCW(const VoxelCoord& coord);
     bool RotateBlockCCW(const VoxelCoord& coord);
-
-    // Import existing 2D map data (gridX -> x, layer -> y, gridY -> z).
-    void ImportFromLegacy2D(const std::vector<BlockData>& legacyBlocks);
 
     std::vector<VoxelBlock> GetAllBlocks() const;
     size_t GetBlockCount() const { return m_blocks.size(); }

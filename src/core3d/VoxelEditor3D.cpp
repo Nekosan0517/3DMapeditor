@@ -940,34 +940,6 @@ void VoxelEditor3D::PopulateDemoBlocks(bool recordHistory) {
     m_statusMessage = "Populated demo voxel scene";
 }
 
-void VoxelEditor3D::ImportLegacy2DBlocks(const std::vector<BlockData>& legacyBlocks) {
-    std::vector<VoxelCoord> existingCoords;
-    for (const auto& b : m_voxelMap.GetAllBlocks()) {
-        existingCoords.push_back(b.coord);
-    }
-
-    std::vector<VoxelBlock> imported;
-    imported.reserve(legacyBlocks.size());
-    for (const auto& b : legacyBlocks) {
-        VoxelBlock vb;
-        vb.coord = { b.gridX, b.layer, b.gridY };
-        vb.blockId = b.spriteFilename;
-        vb.facing = BlockFacing::North;
-        vb.quarterTurn = BlockQuarterTurn::Deg0;
-        vb.hasOrientation = false;
-        imported.push_back(std::move(vb));
-    }
-
-    auto cmd = VoxelBatchCommand::CreateFromMutations(
-        "Import 2D Map",
-        m_voxelMap,
-        imported,
-        existingCoords);
-    m_history.Execute(std::move(cmd), m_voxelMap);
-    m_selection.Clear();
-    m_statusMessage = "Imported " + std::to_string(m_voxelMap.GetBlockCount()) + " blocks from 2D map";
-}
-
 void VoxelEditor3D::ClearMap() {
     auto all = m_voxelMap.GetAllBlocks();
     if (all.empty()) {
@@ -1171,17 +1143,13 @@ void VoxelEditor3D::RenderScene(int /*screenWidth*/, int /*screenHeight*/) {
 void VoxelEditor3D::RenderUI(
     int screenWidth,
     int screenHeight,
-    const FileDialogFn& openFileDialog,
-    const std::function<void()>& onSwitchTo2D,
-    const std::function<std::vector<BlockData>()>& getLegacy2DBlocks) {
+    const FileDialogFn& openFileDialog) {
 
     VoxelEditorUI::RenderToolsWindow(
         *this,
         screenWidth,
         screenHeight,
-        openFileDialog,
-        onSwitchTo2D,
-        getLegacy2DBlocks);
+        openFileDialog);
 }
 
 } // namespace Core3D

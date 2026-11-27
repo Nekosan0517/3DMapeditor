@@ -44,9 +44,7 @@ public:
     void RenderUI(
         int screenWidth,
         int screenHeight,
-        const FileDialogFn& openFileDialog,
-        const std::function<void()>& onSwitchTo2D,
-        const std::function<std::vector<BlockData>()>& getLegacy2DBlocks);
+        const FileDialogFn& openFileDialog);
 
     // Undoable editing actions
     void PlaceBlockAt(const VoxelCoord& coord);
@@ -81,7 +79,6 @@ public:
 
     // Scene utilities (undoable except JSON load)
     void PopulateDemoBlocks(bool recordHistory = false);
-    void ImportLegacy2DBlocks(const std::vector<BlockData>& legacyBlocks);
     void ClearMap();
     bool SaveToJson(const std::string& path);
     bool LoadFromJson(const std::string& path);
@@ -183,7 +180,7 @@ private:
     bool m_isCtrlHeld = false;
 
     // Status message for ImGui feedback
-    std::string m_statusMessage = "Ready (3D Voxel Mode)";
+    std::string m_statusMessage = "Ready";
 
     // Edge-detection & UI click-through suppression states
     bool m_prevLeftMouse = false;

@@ -1,6 +1,6 @@
 # 3DMapeditor
 
-DxLib + Dear ImGui + Assimp + nlohmann/json を用いた 2D/3D マップエディタです。
+DxLib + Dear ImGui + Assimp + nlohmann/json を用いた 3D ボクセルマップエディタです。
 
 - ディレクトリ構成・目的別のファイル索引: [`docs/INDEX.md`](docs/INDEX.md)
 - 設計・規約: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
@@ -24,7 +24,7 @@ cmake --preset x64-debug
 cmake --build --preset x64-debug
 ```
 
-実行バイナリは `build/x64-debug/Mapeditor.exe` に出力されます。作業ディレクトリはリポジトリルート（`assets/Images/` が参照できる位置）で実行してください。
+実行バイナリは `build/x64-debug/Mapeditor.exe` に出力されます。
 
 ## 索引の更新
 

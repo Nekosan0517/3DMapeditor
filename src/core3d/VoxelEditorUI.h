@@ -1,8 +1,6 @@
 #pragma once
 
 #include "core3d/VoxelEditor3D.h"
-#include <functional>
-#include <vector>
 
 namespace Core3D {
 
@@ -16,9 +14,7 @@ void RenderToolsWindow(
     VoxelEditor3D& editor,
     int screenWidth,
     int screenHeight,
-    const FileDialogFn& openFileDialog,
-    const std::function<void()>& onSwitchTo2D,
-    const std::function<std::vector<BlockData>()>& getLegacy2DBlocks);
+    const FileDialogFn& openFileDialog);
 
 } // namespace VoxelEditorUI
 

@@ -69,19 +69,6 @@ bool VoxelMap::RotateBlockCCW(const VoxelCoord& coord) {
     return true;
 }
 
-void VoxelMap::ImportFromLegacy2D(const std::vector<BlockData>& legacyBlocks) {
-    Clear();
-    for (const auto& b : legacyBlocks) {
-        VoxelBlock vb;
-        vb.coord = { b.gridX, b.layer, b.gridY };
-        vb.blockId = b.spriteFilename;
-        vb.facing = BlockFacing::North;
-        vb.quarterTurn = BlockQuarterTurn::Deg0;
-        vb.hasOrientation = false;
-        SetBlock(vb);
-    }
-}
-
 std::vector<VoxelBlock> VoxelMap::GetAllBlocks() const {
     std::vector<VoxelBlock> result;
     result.reserve(m_blocks.size());

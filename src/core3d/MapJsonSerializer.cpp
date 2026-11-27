@@ -7,57 +7,6 @@ namespace Core3D {
 
 using json = nlohmann::json;
 
-bool MapJsonSerializer::SaveLegacyBlocks(const std::string& filePath, const std::vector<BlockData>& blocks) {
-    json root;
-    root["format"] = "2d-legacy";
-    root["version"] = 1;
-    root["blocks"] = json::array();
-
-    for (const auto& block : blocks) {
-        root["blocks"].push_back({
-            { "gridX", block.gridX },
-            { "gridY", block.gridY },
-            { "layer", block.layer },
-            { "sprite", block.spriteFilename }
-        });
-    }
-
-    std::ofstream ofs(filePath);
-    if (!ofs.is_open()) {
-        return false;
-    }
-    ofs << root.dump(2);
-    return ofs.good();
-}
-
-bool MapJsonSerializer::LoadLegacyBlocks(const std::string& filePath, std::vector<BlockData>& outBlocks) {
-    std::ifstream ifs(filePath);
-    if (!ifs.is_open()) {
-        return false;
-    }
-
-    try {
-        json root = json::parse(ifs);
-        if (!root.contains("blocks") || !root["blocks"].is_array()) {
-            return false;
-        }
-
-        outBlocks.clear();
-        for (const auto& item : root["blocks"]) {
-            BlockData data;
-            data.gridX = item.value("gridX", 0);
-            data.gridY = item.value("gridY", 0);
-            data.layer = item.value("layer", 0);
-            data.spriteFilename = item.value("sprite", std::string{});
-            outBlocks.push_back(std::move(data));
-        }
-        return true;
-    }
-    catch (const json::exception&) {
-        return false;
-    }
-}
-
 bool MapJsonSerializer::SaveVoxelMap(const std::string& filePath, const VoxelMap& voxelMap) {
     json root;
     root["format"] = "3d-voxel-grid";

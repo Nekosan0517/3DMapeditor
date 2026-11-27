@@ -230,8 +230,7 @@ void DrawPaletteSection(VoxelEditor3D& editor, const FileDialogFn& openFileDialo
 
 void DrawGridAndIoSection(
     VoxelEditor3D& editor,
-    const FileDialogFn& openFileDialog,
-    const std::function<std::vector<BlockData>()>& getLegacy2DBlocks) {
+    const FileDialogFn& openFileDialog) {
 
     if (ImGui::CollapsingHeader("Grid, Display & Map I/O", ImGuiTreeNodeFlags_DefaultOpen)) {
         auto& opts = editor.GetRenderOptions();
@@ -259,10 +258,6 @@ void DrawGridAndIoSection(
 
         if (ImGui::Button("Add Demo Blocks")) {
             editor.PopulateDemoBlocks(true);
-        }
-        ImGui::SameLine();
-        if (ImGui::Button("Import 2D Map") && getLegacy2DBlocks) {
-            editor.ImportLegacy2DBlocks(getLegacy2DBlocks());
         }
         ImGui::SameLine();
         if (ImGui::Button("Clear")) {
@@ -295,9 +290,7 @@ void RenderToolsWindow(
     VoxelEditor3D& editor,
     int screenWidth,
     int /*screenHeight*/,
-    const FileDialogFn& openFileDialog,
-    const std::function<void()>& onSwitchTo2D,
-    const std::function<std::vector<BlockData>()>& getLegacy2DBlocks) {
+    const FileDialogFn& openFileDialog) {
 
     ImGui::SetNextWindowPos(ImVec2(static_cast<float>(screenWidth - 380), 10.0f), ImGuiCond_FirstUseEver);
     ImGui::SetNextWindowSize(ImVec2(370.0f, 680.0f), ImGuiCond_FirstUseEver);
@@ -307,10 +300,6 @@ void RenderToolsWindow(
         return;
     }
 
-    if (onSwitchTo2D && ImGui::Button("Switch to 2D Legacy Mode")) {
-        onSwitchTo2D();
-    }
-    ImGui::SameLine();
     if (ImGui::Button("Reset Camera (C)")) {
         editor.ResetCameraAndSelection();
     }
@@ -329,7 +318,7 @@ void RenderToolsWindow(
     DrawPaletteSection(editor, openFileDialog);
     ImGui::Separator();
 
-    DrawGridAndIoSection(editor, openFileDialog, getLegacy2DBlocks);
+    DrawGridAndIoSection(editor, openFileDialog);
 
     ImGui::End();
 }

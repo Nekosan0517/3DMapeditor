@@ -4,26 +4,28 @@
 
 ## 1. 全体構成
 
-**3Dボクセルエディタ層 (`core3d`)** を主軸とし、既存の **レガシー2Dマップエディタ層 (`editor` / `render` / `map`)** とモード切替で共存する C++20 / DxLib / Dear ImGui アプリケーションです。
+**3Dボクセルエディタ (`core3d`)** と **アプリケーション基盤 (`app`)** から構成される C++20 / DxLib / Dear ImGui アプリケーションです。
 
 ```mermaid
 flowchart TD
-    app["src/app/ (Win, Config, FileDialog, InputManager, Camera, HudOverlay, VoxelToolsPanel)"]
+    app["src/app/ (Win, Config, FileDialog)"]
     core3d_ctrl["src/core3d/ Controller & UI (VoxelEditor3D, VoxelEditorUI)"]
     core3d_edit["src/core3d/ Edit Logic (VoxelSelection, VoxelHistory, VoxelOperations)"]
     core3d_data["src/core3d/ Data & I/O (VoxelMap, VoxelTypes, BlockRegistry, MapJsonSerializer)"]
     core3d_gfx["src/core3d/ Rendering (VoxelRenderer3D, Camera3D, ModelLoader, ModelCache, ImGuiManager)"]
-    legacy2d["src/editor/ + src/render/ + src/map/ (Legacy 2D Editor)"]
 
     app --> core3d_ctrl
-    app --> legacy2d
+    app --> core3d_gfx
     core3d_ctrl --> core3d_edit
     core3d_ctrl --> core3d_data
     core3d_ctrl --> core3d_gfx
     core3d_edit --> core3d_data
     core3d_gfx --> core3d_data
-    core3d_data --> legacy2d
 ```
+
+### `src/app/` の責務
+- **エントリーポイント・設定**: `Win.cpp`（DxLib / ImGui 初期化とメインループ）、`Config.h`（ウィンドウサイズ等の定数）
+- **OS 連携**: `FileDialog`（Win32 `GetOpenFileNameA` / `GetSaveFileNameA` のラッパー）
 
 ### `src/core3d/` の責務分割
 - **状態・制御**: `VoxelEditor3D`（ツールモード・入力・編集アクションのオーケストレーション）
@@ -32,10 +34,7 @@ flowchart TD
 - **履歴**: `VoxelHistory`（`IVoxelCommand` / `VoxelBatchCommand` による原子的 Undo / Redo）
 - **一括操作**: `VoxelOperations`（`VoxelClipboard` によるコピー・Y軸回転・貼付、`VoxelFillShape` による平面・立方埋め尽くし）
 - **描画**: `VoxelRenderer3D`（グリッド・ボクセル・向き矢印・選択枠・ゴーストプレビュー）、`Camera3D`（オービットカメラ＋レイキャスト）
-- **データ・I/O**: `VoxelMap`, `VoxelTypes`, `BlockRegistry`, `MapJsonSerializer`, `ModelLoader`, `ModelCache`
-
-### レガシー 2D 層
-`EditorRenderer` は 1 クラスを 3 ファイルに分割しています：`EditorRenderer.cpp`（チャンクキャッシュ・レイヤー描画・`Draw` エントリ）、`EditorRendererOverlay.cpp`（グリッド/カーソル/選択/プレビュー/フラグ）、`EditorRendererMinimap.cpp`（ミニマップ）。
+- **データ・I/O**: `VoxelMap`, `VoxelTypes`, `BlockRegistry`, `MapJsonSerializer`, `ModelLoader`, `ModelCache`, `ImGuiManager`
 
 ## 2. ビルド・依存ライブラリ
 
@@ -45,11 +44,12 @@ flowchart TD
 
 ## 3. メインループ (`src/app/Win.cpp`)
 
-1. **初期化**: Direct3D 11 指定 → `DxLib_Init()` → `Core3D::ImGuiManager::Init()` → 2D層初期化 & アセット読込 → `Core3D::VoxelEditor3D` 生成（初期モードは `Voxel3D`）
-2. **更新・描画**（`EditorMode` で分岐）:
-   - **`Voxel3D` モード**: `VoxelEditor3D::Update()` → `VoxelEditor3D::RenderScene()` → `VoxelEditor3D::RenderUI()`
-   - **`Legacy2D` モード**: `InputManager::Update()` → `Camera/Edit::Update()` → `EditorRenderer::Draw()` → `HudOverlay::Draw()` → `VoxelToolsPanel::Draw()`
-3. **フレーム確定**: `ImGuiManager::EndFrameAndRender()` → `ScreenFlip()`
+1. **初期化**: Direct3D 11 指定 → `DxLib_Init()` → `Core3D::ImGuiManager::Init()` → `Core3D::VoxelEditor3D` 生成（初期デモ配置）
+2. **更新・描画**:
+   - `Core3D::ImGuiManager::BeginFrame()`
+   - `VoxelEditor3D::Update()` → `ClearDrawScreen()` → `VoxelEditor3D::RenderScene()` → `VoxelEditor3D::RenderUI()`
+   - `Core3D::ImGuiManager::EndFrameAndRender()` → `ScreenFlip()`
+3. **終了処理**: `Core3D::ImGuiManager::Shutdown()` → `DxLib_End()`
 
 ## 4. コーディング規約
 
@@ -60,10 +60,7 @@ flowchart TD
 
 ## 5. 今後の拡張ポイント
 
-- **3D 側の拡張**:
-  - `VoxelBatchCommand` の他に専用コマンド（例: 選択範囲移動コマンド、スポイト／置換コマンド）を `IVoxelCommand` 派生で追加可能
-  - `VoxelOperations` に斜面・階段・円柱・球体などの新しい `VoxelFillShape` を追加可能
-  - `VoxelMap` の `ConsumeDirtyChunks()` を利用したチャンク単位のメッシュ結合レンダリング最適化
-- **2D レガシー側の分割候補**:
-  - `src/editor/Edit.cpp`: コピー/カット/貼付をクリップボード担当に分離可能
-  - `src/editor/BlockActionHandler.cpp`: `HandleMouseInput()` の操作別分割
+- `VoxelBatchCommand` の他に専用コマンド（例: 選択範囲移動コマンド、スポイト／置換コマンド）を `IVoxelCommand` 派生で追加可能
+- `VoxelOperations` に斜面・階段・円柱・球体などの新しい `VoxelFillShape` を追加可能
+- `VoxelMap` の `ConsumeDirtyChunks()` を利用したチャンク単位のメッシュ結合レンダリング最適化
+- `VoxelEditor3D.cpp` が肥大化してきたため、ツール別ハンドラ（選択・移動・埋尽・入力）への分割候補
