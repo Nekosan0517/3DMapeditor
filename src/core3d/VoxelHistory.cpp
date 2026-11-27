@@ -1,0 +1,141 @@
+#include "core3d/VoxelHistory.h"
+
+#include <unordered_map>
+
+namespace Core3D {
+
+namespace {
+
+bool BlocksEqual(const VoxelBlock& a, const VoxelBlock& b) {
+    return a.coord == b.coord &&
+           a.blockId == b.blockId &&
+           a.modelPath == b.modelPath &&
+           a.facing == b.facing &&
+           a.quarterTurn == b.quarterTurn &&
+           a.hasOrientation == b.hasOrientation &&
+           a.metadata == b.metadata;
+}
+
+bool OptionalBlocksEqual(const std::optional<VoxelBlock>& a, const std::optional<VoxelBlock>& b) {
+    if (a.has_value() != b.has_value()) {
+        return false;
+    }
+    return !a.has_value() || BlocksEqual(*a, *b);
+}
+
+} // namespace
+
+VoxelBatchCommand::VoxelBatchCommand(std::string label, std::vector<VoxelChange> changes)
+    : m_label(std::move(label)), m_changes(std::move(changes)) {
+}
+
+void VoxelBatchCommand::Execute(VoxelMap& map) {
+    for (const auto& change : m_changes) {
+        if (change.after) {
+            map.SetBlock(*change.after);
+        }
+        else {
+            map.RemoveBlock(change.coord);
+        }
+    }
+}
+
+void VoxelBatchCommand::Unexecute(VoxelMap& map) {
+    for (auto it = m_changes.rbegin(); it != m_changes.rend(); ++it) {
+        if (it->before) {
+            map.SetBlock(*it->before);
+        }
+        else {
+            map.RemoveBlock(it->coord);
+        }
+    }
+}
+
+std::unique_ptr<VoxelBatchCommand> VoxelBatchCommand::CreateFromMutations(
+    std::string label,
+    const VoxelMap& map,
+    const std::vector<VoxelBlock>& blocksToSet,
+    const std::vector<VoxelCoord>& coordsToRemove) {
+
+    // Deduplicate final target state per coordinate (removals first, then sets).
+    std::unordered_map<VoxelCoord, std::optional<VoxelBlock>, VoxelCoordHash> targetByCoord;
+    targetByCoord.reserve(blocksToSet.size() + coordsToRemove.size());
+
+    for (const auto& coord : coordsToRemove) {
+        targetByCoord[coord] = std::nullopt;
+    }
+    for (const auto& block : blocksToSet) {
+        targetByCoord[block.coord] = block;
+    }
+
+    std::vector<VoxelChange> changes;
+    changes.reserve(targetByCoord.size());
+
+    for (auto& kv : targetByCoord) {
+        std::optional<VoxelBlock> before = map.GetBlock(kv.first);
+        if (OptionalBlocksEqual(before, kv.second)) {
+            continue;
+        }
+        changes.push_back(VoxelChange{ kv.first, std::move(before), std::move(kv.second) });
+    }
+
+    if (changes.empty()) {
+        return nullptr;
+    }
+
+    return std::make_unique<VoxelBatchCommand>(std::move(label), std::move(changes));
+}
+
+VoxelHistory::VoxelHistory(size_t maxEntries)
+    : m_maxEntries(maxEntries > 0 ? maxEntries : DEFAULT_MAX_HISTORY) {
+}
+
+void VoxelHistory::Clear() {
+    m_undoStack.clear();
+    m_redoStack.clear();
+}
+
+bool VoxelHistory::Execute(std::unique_ptr<IVoxelCommand> command, VoxelMap& map) {
+    if (!command) {
+        return false;
+    }
+    command->Execute(map);
+    m_undoStack.push_back(std::move(command));
+    while (m_undoStack.size() > m_maxEntries) {
+        m_undoStack.pop_front();
+    }
+    m_redoStack.clear();
+    return true;
+}
+
+bool VoxelHistory::Undo(VoxelMap& map) {
+    if (m_undoStack.empty()) {
+        return false;
+    }
+    auto cmd = std::move(m_undoStack.back());
+    m_undoStack.pop_back();
+    cmd->Unexecute(map);
+    m_redoStack.push_back(std::move(cmd));
+    return true;
+}
+
+bool VoxelHistory::Redo(VoxelMap& map) {
+    if (m_redoStack.empty()) {
+        return false;
+    }
+    auto cmd = std::move(m_redoStack.back());
+    m_redoStack.pop_back();
+    cmd->Execute(map);
+    m_undoStack.push_back(std::move(cmd));
+    return true;
+}
+
+std::string VoxelHistory::GetUndoLabel() const {
+    return m_undoStack.empty() ? std::string{} : m_undoStack.back()->GetLabel();
+}
+
+std::string VoxelHistory::GetRedoLabel() const {
+    return m_redoStack.empty() ? std::string{} : m_redoStack.back()->GetLabel();
+}
+
+} // namespace Core3D

@@ -3,6 +3,8 @@
 #include "core3d/BlockRegistry.h"
 #include "core3d/ModelCache.h"
 #include "core3d/VoxelMap.h"
+#include "core3d/VoxelSelection.h"
+#include <vector>
 
 namespace Core3D {
 
@@ -36,6 +38,20 @@ public:
         bool isDeleteMode);
 
     static void DrawSelectedHighlight(const VoxelCoord& coord, float voxelSize);
+
+    static void DrawSelectedBlocks(const std::vector<VoxelCoord>& coords, float voxelSize);
+
+    static void DrawBoundsBox(
+        const VoxelBounds& bounds,
+        float voxelSize,
+        unsigned int edgeColor,
+        bool drawFillOverlay = false);
+
+    static void DrawGhostBlocks(
+        const std::vector<VoxelBlock>& blocks,
+        const BlockRegistry& registry,
+        float voxelSize,
+        bool isPastePreview);
 
 private:
     static void DrawOrientationIndicator(

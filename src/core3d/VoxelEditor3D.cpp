@@ -5,11 +5,21 @@
 
 #include "DxLib.h"
 #include "core3d/MapJsonSerializer.h"
+#include "core3d/VoxelEditorUI.h"
 #include <algorithm>
 #include <filesystem>
-#include <imgui.h>
 
 namespace Core3D {
+
+const char* ToolModeToDisplayName(VoxelToolMode mode) {
+    switch (mode) {
+        case VoxelToolMode::Place:  return "Place";
+        case VoxelToolMode::Select: return "Select";
+        case VoxelToolMode::Fill:   return "Fill (Plane/Box)";
+        case VoxelToolMode::Paste:  return "Paste";
+    }
+    return "Place";
+}
 
 VoxelEditor3D::VoxelEditor3D() {
     m_camera.Reset();
@@ -42,7 +52,6 @@ void VoxelEditor3D::Update(bool allowMouseInput, bool allowKeyboardInput) {
     // Ensure DxLib camera matrices are up-to-date before ScreenToRay() raycasting.
     m_camera.ApplyToDxLib();
 
-    // Update hover before right-drag starts so we can pivot around hovered/selected block.
     if (allowMouseInput) {
         UpdateHoverTarget();
     }
@@ -51,20 +60,15 @@ void VoxelEditor3D::Update(bool allowMouseInput, bool allowKeyboardInput) {
         m_hoverPlaceCoord.reset();
     }
 
-    // On right mouse press, set camera orbit pivot to the selected block (or hovered block if none selected).
+    // On right mouse press, orbit around the explicitly selected pivot block (if any).
     if (canUseRightMouse && rightDown && !m_prevRightMouse) {
-        if (m_selectedBlockCoord && !m_voxelMap.HasBlock(*m_selectedBlockCoord)) {
-            m_selectedBlockCoord.reset();
-        }
-        if (!m_selectedBlockCoord && m_hoverHit) {
-            SelectBlockAt(m_hoverHit->hitCoord);
-        }
-        if (m_selectedBlockCoord) {
+        m_selection.PruneMissingBlocks(m_voxelMap);
+        if (auto pivotCoord = m_selection.GetPrimaryCoord()) {
             const float s = m_voxelMap.GetVoxelSize();
             VECTOR pivot = VGet(
-                static_cast<float>(m_selectedBlockCoord->x) * s,
-                static_cast<float>(m_selectedBlockCoord->y) * s,
-                static_cast<float>(m_selectedBlockCoord->z) * s);
+                static_cast<float>(pivotCoord->x) * s,
+                static_cast<float>(pivotCoord->y) * s,
+                static_cast<float>(pivotCoord->z) * s);
             m_camera.FocusOnPreservingPosition(pivot);
         }
     }
@@ -73,12 +77,11 @@ void VoxelEditor3D::Update(bool allowMouseInput, bool allowKeyboardInput) {
     m_camera.Update(canUseRightMouse);
     m_camera.ApplyToDxLib();
 
-    m_isDeleteModifierHeld =
-        allowKeyboardInput &&
-        (CheckHitKey(KEY_INPUT_LSHIFT) != 0 || CheckHitKey(KEY_INPUT_RSHIFT) != 0);
-    m_isSelectModifierHeld =
-        allowKeyboardInput &&
-        (CheckHitKey(KEY_INPUT_LCONTROL) != 0 || CheckHitKey(KEY_INPUT_RCONTROL) != 0);
+    UpdateKeyStates(allowKeyboardInput);
+    m_isShiftHeld = allowKeyboardInput &&
+        (m_currKeys[KEY_INPUT_LSHIFT] || m_currKeys[KEY_INPUT_RSHIFT]);
+    m_isCtrlHeld = allowKeyboardInput &&
+        (m_currKeys[KEY_INPUT_LCONTROL] || m_currKeys[KEY_INPUT_RCONTROL]);
 
     if (allowKeyboardInput) {
         HandleKeyboardShortcuts();
@@ -90,6 +93,34 @@ void VoxelEditor3D::Update(bool allowMouseInput, bool allowKeyboardInput) {
     else {
         m_prevLeftMouse = leftDown;
     }
+}
+
+void VoxelEditor3D::UpdateKeyStates(bool allowKeyboardInput) {
+    m_prevKeys = m_currKeys;
+    char keyBuf[256] = {};
+    if (allowKeyboardInput && GetHitKeyStateAll(keyBuf) == 0) {
+        for (size_t i = 0; i < 256; ++i) {
+            m_currKeys[i] = (keyBuf[i] != 0);
+        }
+    }
+    else {
+        m_currKeys.fill(false);
+    }
+}
+
+bool VoxelEditor3D::IsKeyJustPressed(int keyCode) const {
+    if (keyCode < 0 || keyCode >= 256) {
+        return false;
+    }
+    return m_currKeys[static_cast<size_t>(keyCode)] &&
+           !m_prevKeys[static_cast<size_t>(keyCode)];
+}
+
+bool VoxelEditor3D::IsLeftMouseJustPressed() {
+    bool now = (GetMouseInput() & MOUSE_INPUT_LEFT) != 0;
+    bool triggered = now && !m_prevLeftMouse;
+    m_prevLeftMouse = now;
+    return triggered;
 }
 
 void VoxelEditor3D::UpdateHoverTarget() {
@@ -112,18 +143,82 @@ void VoxelEditor3D::UpdateHoverTarget() {
     }
 }
 
-void VoxelEditor3D::HandleKeyboardShortcuts() {
-    bool shiftHeld = (CheckHitKey(KEY_INPUT_LSHIFT) != 0 || CheckHitKey(KEY_INPUT_RSHIFT) != 0);
+std::optional<VoxelCoord> VoxelEditor3D::GetCurrentGridCursorCoord(bool preferExistingBlock) const {
+    if (preferExistingBlock && m_hoverHit) {
+        return m_hoverHit->hitCoord;
+    }
+    if (m_hoverPlaceCoord) {
+        return m_hoverPlaceCoord;
+    }
+    if (m_hoverHit) {
+        return m_hoverHit->hitCoord;
+    }
+    return std::nullopt;
+}
 
+void VoxelEditor3D::HandleKeyboardShortcuts() {
+    // Ctrl shortcuts: Undo / Redo / Copy / Cut / Paste
+    if (m_isCtrlHeld) {
+        if (IsKeyJustPressed(KEY_INPUT_Z)) {
+            if (m_isShiftHeld) {
+                Redo();
+            }
+            else {
+                Undo();
+            }
+            return;
+        }
+        if (IsKeyJustPressed(KEY_INPUT_Y)) {
+            Redo();
+            return;
+        }
+        if (IsKeyJustPressed(KEY_INPUT_C)) {
+            CopySelection();
+            return;
+        }
+        if (IsKeyJustPressed(KEY_INPUT_X)) {
+            CutSelection();
+            return;
+        }
+        if (IsKeyJustPressed(KEY_INPUT_V)) {
+            EnterPasteMode();
+            return;
+        }
+        return;
+    }
+
+    // Tool switching: 1 = Place, 2 = Select, 3 = Fill
+    if (IsKeyJustPressed(KEY_INPUT_1)) {
+        SetToolMode(VoxelToolMode::Place);
+    }
+    if (IsKeyJustPressed(KEY_INPUT_2)) {
+        SetToolMode(VoxelToolMode::Select);
+    }
+    if (IsKeyJustPressed(KEY_INPUT_3)) {
+        SetToolMode(VoxelToolMode::Fill);
+    }
+
+    // Confirm Fill with Enter
+    if (m_toolMode == VoxelToolMode::Fill && IsKeyJustPressed(KEY_INPUT_RETURN)) {
+        ApplyFill();
+    }
+
+    // Rotate (R / Shift+R)
     if (IsKeyJustPressed(KEY_INPUT_R)) {
-        bool clockwise = !shiftHeld;
-        if (m_rotateHoveredOnR && m_hoverHit) {
+        bool clockwise = !m_isShiftHeld;
+        if (m_toolMode == VoxelToolMode::Paste && !m_clipboard.IsEmpty()) {
+            RotateClipboard(clockwise);
+        }
+        else if (m_selection.GetSelectedBlockCount() > 1) {
+            RotateSelectedBlocks(clockwise);
+        }
+        else if (m_rotateHoveredOnR && m_hoverHit) {
             if (RotateBlockAt(m_hoverHit->hitCoord, clockwise)) {
                 m_statusMessage = clockwise ? "Rotated hovered block +90 deg" : "Rotated hovered block -90 deg";
             }
         }
-        else if (m_selectedBlockCoord && m_voxelMap.HasBlock(*m_selectedBlockCoord)) {
-            if (RotateBlockAt(*m_selectedBlockCoord, clockwise)) {
+        else if (auto primary = m_selection.GetPrimaryCoord(); primary && m_voxelMap.HasBlock(*primary)) {
+            if (RotateBlockAt(*primary, clockwise)) {
                 m_statusMessage = clockwise ? "Rotated selected block +90 deg" : "Rotated selected block -90 deg";
             }
         }
@@ -138,23 +233,27 @@ void VoxelEditor3D::HandleKeyboardShortcuts() {
         }
     }
 
+    // Active Layer Y
     if (IsKeyJustPressed(KEY_INPUT_Q) || IsKeyJustPressed(KEY_INPUT_DOWN)) {
         m_activeLayerY -= 1;
     }
     if (IsKeyJustPressed(KEY_INPUT_E) || IsKeyJustPressed(KEY_INPUT_UP)) {
         m_activeLayerY += 1;
     }
+
+    // Camera & selection reset
     if (IsKeyJustPressed(KEY_INPUT_C)) {
-        ClearSelection();
-        m_camera.Reset();
-        m_statusMessage = "Camera & selection reset";
+        ResetCameraAndSelection();
     }
-    if (IsKeyJustPressed(KEY_INPUT_X)) {
-        if (m_hoverHit && RemoveBlockAt(m_hoverHit->hitCoord)) {
-            m_statusMessage = "Deleted hovered block";
-        }
-        else if (m_selectedBlockCoord && RemoveBlockAt(*m_selectedBlockCoord)) {
-            m_statusMessage = "Deleted selected block";
+
+    // Delete (X / Delete / Backspace)
+    if (IsKeyJustPressed(KEY_INPUT_X) ||
+        IsKeyJustPressed(KEY_INPUT_DELETE) ||
+        IsKeyJustPressed(KEY_INPUT_BACK)) {
+        if (!DeleteSelectedBlocks()) {
+            if (m_hoverHit && RemoveBlockAt(m_hoverHit->hitCoord)) {
+                m_statusMessage = "Deleted hovered block";
+            }
         }
     }
 }
@@ -164,22 +263,37 @@ void VoxelEditor3D::HandleMouseActions() {
         return;
     }
 
-    if (m_isSelectModifierHeld) {
+    // Ctrl+Click always selects/toggles blocks regardless of active tool (except Paste).
+    if (m_isCtrlHeld && m_toolMode != VoxelToolMode::Paste) {
         if (m_hoverHit) {
-            SelectBlockAt(m_hoverHit->hitCoord);
-            m_statusMessage = "Selected block at (" +
-                std::to_string(m_hoverHit->hitCoord.x) + ", " +
-                std::to_string(m_hoverHit->hitCoord.y) + ", " +
-                std::to_string(m_hoverHit->hitCoord.z) + ")";
+            if (m_isShiftHeld) {
+                ToggleBlockSelectionAt(m_hoverHit->hitCoord);
+            }
+            else {
+                SelectBlockAt(m_hoverHit->hitCoord);
+                m_statusMessage = "Selected block at (" +
+                    std::to_string(m_hoverHit->hitCoord.x) + ", " +
+                    std::to_string(m_hoverHit->hitCoord.y) + ", " +
+                    std::to_string(m_hoverHit->hitCoord.z) + ")";
+            }
         }
-        else {
+        else if (!m_isShiftHeld) {
             ClearSelection();
             m_statusMessage = "Selection cleared";
         }
         return;
     }
 
-    if (m_isDeleteModifierHeld) {
+    switch (m_toolMode) {
+        case VoxelToolMode::Place:  HandlePlaceToolClick();  break;
+        case VoxelToolMode::Select: HandleSelectToolClick(); break;
+        case VoxelToolMode::Fill:   HandleFillToolClick();   break;
+        case VoxelToolMode::Paste:  HandlePasteToolClick();  break;
+    }
+}
+
+void VoxelEditor3D::HandlePlaceToolClick() {
+    if (m_isShiftHeld) {
         if (m_hoverHit && RemoveBlockAt(m_hoverHit->hitCoord)) {
             m_statusMessage = "Deleted block";
         }
@@ -191,56 +305,450 @@ void VoxelEditor3D::HandleMouseActions() {
     }
 }
 
+void VoxelEditor3D::HandleSelectToolClick() {
+    auto cursor = GetCurrentGridCursorCoord(true);
+    if (!cursor) {
+        return;
+    }
+
+    if (m_isShiftHeld) {
+        if (m_hoverHit) {
+            ToggleBlockSelectionAt(m_hoverHit->hitCoord);
+        }
+        return;
+    }
+
+    if (!m_isSelectingBoxSecondCorner) {
+        m_selection.BeginBox(*cursor);
+        m_isSelectingBoxSecondCorner = true;
+        m_statusMessage = "Select box start: (" +
+            std::to_string(cursor->x) + ", " +
+            std::to_string(cursor->y) + ", " +
+            std::to_string(cursor->z) + ") - click end corner";
+    }
+    else {
+        m_selection.UpdateBox(*cursor);
+        m_selection.CaptureBlocksInBox(m_voxelMap);
+        m_isSelectingBoxSecondCorner = false;
+        m_statusMessage = "Selected " + std::to_string(m_selection.GetSelectedBlockCount()) + " blocks in box";
+    }
+}
+
+void VoxelEditor3D::HandleFillToolClick() {
+    auto cursor = GetCurrentGridCursorCoord(false);
+    if (!cursor) {
+        return;
+    }
+
+    if (!m_hasFillCornerA || m_hasFillCornerB) {
+        m_fillCornerA = *cursor;
+        m_fillCornerB = *cursor;
+        m_hasFillCornerA = true;
+        m_hasFillCornerB = false;
+        m_statusMessage = "Fill corner A: (" +
+            std::to_string(cursor->x) + ", " +
+            std::to_string(cursor->y) + ", " +
+            std::to_string(cursor->z) + ") - click corner B";
+    }
+    else {
+        m_fillCornerB = *cursor;
+        m_hasFillCornerB = true;
+        if (m_fillAutoApplyOnSecondClick) {
+            ApplyFill();
+        }
+        else {
+            auto bounds = VoxelBounds::FromCorners(m_fillCornerA, m_fillCornerB);
+            auto sz = bounds.GetSize();
+            m_statusMessage = "Fill region ready (" +
+                std::to_string(sz.x) + "x" + std::to_string(sz.y) + "x" + std::to_string(sz.z) +
+                ") - press Enter or Apply Fill";
+        }
+    }
+}
+
+void VoxelEditor3D::HandlePasteToolClick() {
+    auto cursor = GetCurrentGridCursorCoord(false);
+    if (!cursor) {
+        return;
+    }
+    PasteAt(*cursor);
+}
+
+VoxelBlock VoxelEditor3D::MakePlacementTemplateBlock(const VoxelCoord& coord) const {
+    VoxelBlock block;
+    block.coord = coord;
+
+    const auto& defs = m_registry.GetAll();
+    if (!defs.empty()) {
+        size_t idx = std::min(m_selectedBlockIndex, defs.size() - 1);
+        const BlockDefinition& def = defs[idx];
+        block.blockId = def.id;
+        block.modelPath = def.defaultModelPath;
+        block.hasOrientation = def.hasOrientation;
+        if (def.hasOrientation) {
+            block.facing = m_placementFacing;
+            block.quarterTurn = m_placementTurn;
+        }
+    }
+    return block;
+}
+
 void VoxelEditor3D::PlaceBlockAt(const VoxelCoord& coord) {
     const auto& defs = m_registry.GetAll();
     if (defs.empty()) {
         return;
     }
+
+    VoxelBlock block = MakePlacementTemplateBlock(coord);
     size_t idx = std::min(m_selectedBlockIndex, defs.size() - 1);
-    const BlockDefinition& def = defs[idx];
+    const std::string displayName = defs[idx].displayName;
 
-    VoxelBlock block;
-    block.coord = coord;
-    block.blockId = def.id;
-    block.modelPath = def.defaultModelPath;
-    block.hasOrientation = def.hasOrientation;
-    if (def.hasOrientation) {
-        block.facing = m_placementFacing;
-        block.quarterTurn = m_placementTurn;
+    auto cmd = VoxelBatchCommand::CreateFromMutations(
+        "Place " + displayName,
+        m_voxelMap,
+        { block },
+        {});
+
+    if (m_history.Execute(std::move(cmd), m_voxelMap)) {
+        SelectBlockAt(coord);
+        m_statusMessage = "Placed " + displayName + " at (" +
+            std::to_string(coord.x) + ", " +
+            std::to_string(coord.y) + ", " +
+            std::to_string(coord.z) + ")";
     }
-
-    m_voxelMap.SetBlock(block);
-    SelectBlockAt(coord);
-    m_statusMessage = "Placed " + def.displayName + " at (" +
-        std::to_string(coord.x) + ", " +
-        std::to_string(coord.y) + ", " +
-        std::to_string(coord.z) + ")";
 }
 
 bool VoxelEditor3D::RemoveBlockAt(const VoxelCoord& coord) {
-    bool removed = m_voxelMap.RemoveBlock(coord);
-    if (removed && m_selectedBlockCoord && *m_selectedBlockCoord == coord) {
-        m_selectedBlockCoord.reset();
+    if (!m_voxelMap.HasBlock(coord)) {
+        return false;
     }
-    return removed;
+
+    auto cmd = VoxelBatchCommand::CreateFromMutations(
+        "Delete Block",
+        m_voxelMap,
+        {},
+        { coord });
+
+    if (m_history.Execute(std::move(cmd), m_voxelMap)) {
+        m_selection.RemoveBlock(coord);
+        return true;
+    }
+    return false;
+}
+
+bool VoxelEditor3D::DeleteSelectedBlocks() {
+    auto blocks = m_selection.CollectSelectedBlocks(m_voxelMap);
+    if (blocks.empty()) {
+        return false;
+    }
+
+    std::vector<VoxelCoord> coords;
+    coords.reserve(blocks.size());
+    for (const auto& b : blocks) {
+        coords.push_back(b.coord);
+    }
+
+    auto cmd = VoxelBatchCommand::CreateFromMutations(
+        "Delete " + std::to_string(coords.size()) + " Block(s)",
+        m_voxelMap,
+        {},
+        coords);
+
+    if (m_history.Execute(std::move(cmd), m_voxelMap)) {
+        m_selection.Clear();
+        m_isSelectingBoxSecondCorner = false;
+        m_statusMessage = "Deleted " + std::to_string(coords.size()) + " selected block(s)";
+        return true;
+    }
+    return false;
 }
 
 bool VoxelEditor3D::RotateBlockAt(const VoxelCoord& coord, bool clockwise) {
-    return clockwise ? m_voxelMap.RotateBlockCW(coord) : m_voxelMap.RotateBlockCCW(coord);
+    auto existing = m_voxelMap.GetBlock(coord);
+    if (!existing) {
+        return false;
+    }
+
+    VoxelBlock rotated = *existing;
+    if (clockwise) {
+        RotateBlockClockwise(rotated.facing, rotated.quarterTurn);
+    }
+    else {
+        RotateBlockCounterClockwise(rotated.facing, rotated.quarterTurn);
+    }
+    rotated.hasOrientation = true;
+
+    auto cmd = VoxelBatchCommand::CreateFromMutations(
+        clockwise ? "Rotate Block +90" : "Rotate Block -90",
+        m_voxelMap,
+        { rotated },
+        {});
+
+    return m_history.Execute(std::move(cmd), m_voxelMap);
+}
+
+bool VoxelEditor3D::RotateSelectedBlocks(bool clockwise) {
+    auto blocks = m_selection.CollectSelectedBlocks(m_voxelMap);
+    if (blocks.empty()) {
+        return false;
+    }
+
+    for (auto& b : blocks) {
+        if (clockwise) {
+            RotateBlockClockwise(b.facing, b.quarterTurn);
+        }
+        else {
+            RotateBlockCounterClockwise(b.facing, b.quarterTurn);
+        }
+        b.hasOrientation = true;
+    }
+
+    auto cmd = VoxelBatchCommand::CreateFromMutations(
+        clockwise ? "Rotate Selected +90" : "Rotate Selected -90",
+        m_voxelMap,
+        blocks,
+        {});
+
+    if (m_history.Execute(std::move(cmd), m_voxelMap)) {
+        m_statusMessage = "Rotated " + std::to_string(blocks.size()) + " selected block(s)";
+        return true;
+    }
+    return false;
 }
 
 void VoxelEditor3D::SelectBlockAt(const VoxelCoord& coord) {
     if (m_voxelMap.HasBlock(coord)) {
-        m_selectedBlockCoord = coord;
+        m_selection.SelectSingle(coord);
+        m_isSelectingBoxSecondCorner = false;
+    }
+}
+
+void VoxelEditor3D::ToggleBlockSelectionAt(const VoxelCoord& coord) {
+    if (m_voxelMap.HasBlock(coord)) {
+        m_selection.ToggleBlock(coord);
+        m_statusMessage = "Selected blocks: " + std::to_string(m_selection.GetSelectedBlockCount());
     }
 }
 
 void VoxelEditor3D::ClearSelection() {
-    m_selectedBlockCoord.reset();
+    m_selection.Clear();
+    m_isSelectingBoxSecondCorner = false;
 }
 
-void VoxelEditor3D::PopulateDemoBlocks() {
-    m_voxelMap.Clear();
+bool VoxelEditor3D::CopySelection() {
+    auto blocks = m_selection.CollectSelectedBlocks(m_voxelMap);
+    if (blocks.empty()) {
+        m_statusMessage = "Copy failed: no blocks selected";
+        return false;
+    }
+
+    m_clipboard.CopyFrom(blocks);
+    auto dims = m_clipboard.GetDimensions();
+    m_statusMessage = "Copied " + std::to_string(blocks.size()) + " block(s) [" +
+        std::to_string(dims.x) + "x" + std::to_string(dims.y) + "x" + std::to_string(dims.z) + "]";
+    return true;
+}
+
+bool VoxelEditor3D::CutSelection() {
+    if (!CopySelection()) {
+        return false;
+    }
+
+    auto blocks = m_selection.CollectSelectedBlocks(m_voxelMap);
+    std::vector<VoxelCoord> coords;
+    coords.reserve(blocks.size());
+    for (const auto& b : blocks) {
+        coords.push_back(b.coord);
+    }
+
+    auto cmd = VoxelBatchCommand::CreateFromMutations(
+        "Cut " + std::to_string(coords.size()) + " Block(s)",
+        m_voxelMap,
+        {},
+        coords);
+
+    if (m_history.Execute(std::move(cmd), m_voxelMap)) {
+        m_selection.Clear();
+        m_isSelectingBoxSecondCorner = false;
+        m_statusMessage = "Cut " + std::to_string(coords.size()) + " block(s) to clipboard";
+        return true;
+    }
+    return false;
+}
+
+bool VoxelEditor3D::EnterPasteMode() {
+    if (m_clipboard.IsEmpty()) {
+        m_statusMessage = "Paste failed: clipboard is empty";
+        return false;
+    }
+    m_toolMode = VoxelToolMode::Paste;
+    m_statusMessage = "Paste mode (" + std::to_string(m_clipboard.GetBlockCount()) +
+        " blocks) - Left Click to place, R to rotate";
+    return true;
+}
+
+bool VoxelEditor3D::PasteAt(const VoxelCoord& anchorCoord) {
+    if (m_clipboard.IsEmpty()) {
+        return false;
+    }
+
+    auto placed = m_clipboard.InstantiateAt(anchorCoord);
+    auto cmd = VoxelBatchCommand::CreateFromMutations(
+        "Paste " + std::to_string(placed.size()) + " Block(s)",
+        m_voxelMap,
+        placed,
+        {});
+
+    if (m_history.Execute(std::move(cmd), m_voxelMap)) {
+        m_selection.Clear();
+        m_statusMessage = "Pasted " + std::to_string(placed.size()) + " block(s) at (" +
+            std::to_string(anchorCoord.x) + ", " +
+            std::to_string(anchorCoord.y) + ", " +
+            std::to_string(anchorCoord.z) + ")";
+        return true;
+    }
+    return false;
+}
+
+void VoxelEditor3D::RotateClipboard(bool clockwise) {
+    if (m_clipboard.IsEmpty()) {
+        return;
+    }
+    m_clipboard.RotateY(clockwise);
+    auto dims = m_clipboard.GetDimensions();
+    m_statusMessage = std::string(clockwise ? "Rotated clipboard +90 deg [" : "Rotated clipboard -90 deg [") +
+        std::to_string(dims.x) + "x" + std::to_string(dims.y) + "x" + std::to_string(dims.z) + "]";
+}
+
+std::optional<VoxelBounds> VoxelEditor3D::GetActiveFillBounds() const {
+    if (!m_hasFillCornerA) {
+        return std::nullopt;
+    }
+    if (m_hasFillCornerB) {
+        return VoxelBounds::FromCorners(m_fillCornerA, m_fillCornerB);
+    }
+    if (auto cursor = GetCurrentGridCursorCoord(false)) {
+        return VoxelBounds::FromCorners(m_fillCornerA, *cursor);
+    }
+    return VoxelBounds::FromCorners(m_fillCornerA, m_fillCornerA);
+}
+
+bool VoxelEditor3D::ApplyFill() {
+    auto bounds = GetActiveFillBounds();
+    if (!bounds) {
+        m_statusMessage = "Fill failed: set corners A and B first";
+        return false;
+    }
+
+    VoxelBlock tmpl = MakePlacementTemplateBlock({});
+    bool truncated = false;
+    auto blocks = BuildFillBlocks(*bounds, m_fillShape, tmpl, &truncated);
+    if (blocks.empty()) {
+        return false;
+    }
+
+    std::string label = std::string("Fill ") + FillShapeToDisplayName(m_fillShape) +
+        " (" + std::to_string(blocks.size()) + ")";
+
+    auto cmd = VoxelBatchCommand::CreateFromMutations(
+        std::move(label),
+        m_voxelMap,
+        blocks,
+        {});
+
+    if (m_history.Execute(std::move(cmd), m_voxelMap)) {
+        m_statusMessage = "Filled " + std::to_string(blocks.size()) + " block(s) [" +
+            FillShapeToDisplayName(m_fillShape) + "]";
+        if (truncated) {
+            m_statusMessage += " (capped at limit)";
+        }
+        return true;
+    }
+    m_statusMessage = "Fill: no blocks changed";
+    return false;
+}
+
+bool VoxelEditor3D::ClearFillRegion() {
+    auto bounds = GetActiveFillBounds();
+    if (!bounds) {
+        m_statusMessage = "Clear region failed: set corners A and B first";
+        return false;
+    }
+
+    std::vector<VoxelCoord> toRemove;
+    for (const auto& block : m_voxelMap.GetAllBlocks()) {
+        if (bounds->Contains(block.coord)) {
+            toRemove.push_back(block.coord);
+        }
+    }
+
+    if (toRemove.empty()) {
+        m_statusMessage = "Clear region: no blocks in bounds";
+        return false;
+    }
+
+    auto cmd = VoxelBatchCommand::CreateFromMutations(
+        "Clear Region (" + std::to_string(toRemove.size()) + ")",
+        m_voxelMap,
+        {},
+        toRemove);
+
+    if (m_history.Execute(std::move(cmd), m_voxelMap)) {
+        m_selection.PruneMissingBlocks(m_voxelMap);
+        m_statusMessage = "Cleared " + std::to_string(toRemove.size()) + " block(s) in fill region";
+        return true;
+    }
+    return false;
+}
+
+void VoxelEditor3D::SetFillCorners(const VoxelCoord& cornerA, const VoxelCoord& cornerB) {
+    m_fillCornerA = cornerA;
+    m_fillCornerB = cornerB;
+    m_hasFillCornerA = true;
+    m_hasFillCornerB = true;
+}
+
+void VoxelEditor3D::ResetFillCorners() {
+    m_hasFillCornerA = false;
+    m_hasFillCornerB = false;
+}
+
+void VoxelEditor3D::SetFillHasBothCorners(bool enabled) {
+    m_hasFillCornerA = enabled;
+    m_hasFillCornerB = enabled;
+}
+
+bool VoxelEditor3D::Undo() {
+    if (!m_history.CanUndo()) {
+        m_statusMessage = "Nothing to Undo";
+        return false;
+    }
+    std::string label = m_history.GetUndoLabel();
+    if (m_history.Undo(m_voxelMap)) {
+        m_selection.PruneMissingBlocks(m_voxelMap);
+        m_statusMessage = "Undo: " + label;
+        return true;
+    }
+    return false;
+}
+
+bool VoxelEditor3D::Redo() {
+    if (!m_history.CanRedo()) {
+        m_statusMessage = "Nothing to Redo";
+        return false;
+    }
+    std::string label = m_history.GetRedoLabel();
+    if (m_history.Redo(m_voxelMap)) {
+        m_selection.PruneMissingBlocks(m_voxelMap);
+        m_statusMessage = "Redo: " + label;
+        return true;
+    }
+    return false;
+}
+
+void VoxelEditor3D::PopulateDemoBlocks(bool recordHistory) {
+    std::vector<VoxelBlock> demoBlocks;
+    demoBlocks.reserve(28);
 
     // 5x5 floor of stone & grass
     for (int x = -2; x <= 2; ++x) {
@@ -248,7 +756,7 @@ void VoxelEditor3D::PopulateDemoBlocks() {
             VoxelBlock floor;
             floor.coord = { x, 0, z };
             floor.blockId = ((x + z) % 2 == 0) ? "stone" : "grass";
-            m_voxelMap.SetBlock(floor);
+            demoBlocks.push_back(std::move(floor));
         }
     }
 
@@ -258,14 +766,14 @@ void VoxelEditor3D::PopulateDemoBlocks() {
     stairs.blockId = "stairs";
     stairs.hasOrientation = true;
     stairs.facing = BlockFacing::East;
-    m_voxelMap.SetBlock(stairs);
+    demoBlocks.push_back(std::move(stairs));
 
     VoxelBlock sw;
     sw.coord = { -1, 1, 1 };
     sw.blockId = "switch";
     sw.hasOrientation = true;
     sw.facing = BlockFacing::South;
-    m_voxelMap.SetBlock(sw);
+    demoBlocks.push_back(std::move(sw));
 
     VoxelBlock spawner;
     spawner.coord = { 1, 1, -1 };
@@ -273,9 +781,141 @@ void VoxelEditor3D::PopulateDemoBlocks() {
     spawner.hasOrientation = true;
     spawner.facing = BlockFacing::Up;
     spawner.quarterTurn = BlockQuarterTurn::Deg90;
-    m_voxelMap.SetBlock(spawner);
+    demoBlocks.push_back(std::move(spawner));
 
+    if (recordHistory) {
+        std::vector<VoxelCoord> existingCoords;
+        for (const auto& b : m_voxelMap.GetAllBlocks()) {
+            existingCoords.push_back(b.coord);
+        }
+        auto cmd = VoxelBatchCommand::CreateFromMutations(
+            "Populate Demo Scene",
+            m_voxelMap,
+            demoBlocks,
+            existingCoords);
+        m_history.Execute(std::move(cmd), m_voxelMap);
+    }
+    else {
+        m_voxelMap.Clear();
+        for (const auto& b : demoBlocks) {
+            m_voxelMap.SetBlock(b);
+        }
+        m_history.Clear();
+    }
+
+    m_selection.Clear();
     m_statusMessage = "Populated demo voxel scene";
+}
+
+void VoxelEditor3D::ImportLegacy2DBlocks(const std::vector<BlockData>& legacyBlocks) {
+    std::vector<VoxelCoord> existingCoords;
+    for (const auto& b : m_voxelMap.GetAllBlocks()) {
+        existingCoords.push_back(b.coord);
+    }
+
+    std::vector<VoxelBlock> imported;
+    imported.reserve(legacyBlocks.size());
+    for (const auto& b : legacyBlocks) {
+        VoxelBlock vb;
+        vb.coord = { b.gridX, b.layer, b.gridY };
+        vb.blockId = b.spriteFilename;
+        vb.facing = BlockFacing::North;
+        vb.quarterTurn = BlockQuarterTurn::Deg0;
+        vb.hasOrientation = false;
+        imported.push_back(std::move(vb));
+    }
+
+    auto cmd = VoxelBatchCommand::CreateFromMutations(
+        "Import 2D Map",
+        m_voxelMap,
+        imported,
+        existingCoords);
+    m_history.Execute(std::move(cmd), m_voxelMap);
+    m_selection.Clear();
+    m_statusMessage = "Imported " + std::to_string(m_voxelMap.GetBlockCount()) + " blocks from 2D map";
+}
+
+void VoxelEditor3D::ClearMap() {
+    auto all = m_voxelMap.GetAllBlocks();
+    if (all.empty()) {
+        m_statusMessage = "Map is already empty";
+        return;
+    }
+
+    std::vector<VoxelCoord> coords;
+    coords.reserve(all.size());
+    for (const auto& b : all) {
+        coords.push_back(b.coord);
+    }
+
+    auto cmd = VoxelBatchCommand::CreateFromMutations(
+        "Clear Map",
+        m_voxelMap,
+        {},
+        coords);
+
+    if (m_history.Execute(std::move(cmd), m_voxelMap)) {
+        m_selection.Clear();
+        m_statusMessage = "Cleared 3D voxel map";
+    }
+}
+
+bool VoxelEditor3D::SaveToJson(const std::string& path) {
+    bool ok = MapJsonSerializer::SaveVoxelMap(path, m_voxelMap);
+    m_statusMessage = ok ? ("Saved: " + path) : "Failed to save Voxel JSON";
+    return ok;
+}
+
+bool VoxelEditor3D::LoadFromJson(const std::string& path) {
+    bool ok = MapJsonSerializer::LoadVoxelMap(path, m_voxelMap);
+    if (ok) {
+        m_history.Clear();
+        m_selection.Clear();
+        m_statusMessage = "Loaded " + std::to_string(m_voxelMap.GetBlockCount()) + " blocks";
+    }
+    else {
+        m_statusMessage = "Failed to load Voxel JSON";
+    }
+    return ok;
+}
+
+bool VoxelEditor3D::RegisterModelBlock(const std::string& path) {
+    std::string err;
+    auto loaded = m_modelCache.GetOrLoad(path, &err);
+    if (!loaded) {
+        m_statusMessage = "Model load failed: " + err;
+        return false;
+    }
+
+    std::string stem = std::filesystem::path(path).stem().string();
+    std::string blockId = "model_" + stem;
+    m_registry.Register({ blockId, "Model: " + stem + " (Oriented)", { 230, 210, 140 }, true, path });
+    m_selectedBlockIndex = m_registry.GetAll().size() - 1;
+    m_statusMessage = "Registered model (" + std::to_string(loaded->totalTriangles) + " tris): " + stem;
+    return true;
+}
+
+void VoxelEditor3D::ResetCameraAndSelection() {
+    ClearSelection();
+    m_camera.Reset();
+    m_statusMessage = "Camera & selection reset";
+}
+
+void VoxelEditor3D::SetToolMode(VoxelToolMode mode) {
+    if (mode == VoxelToolMode::Paste && m_clipboard.IsEmpty()) {
+        m_statusMessage = "Clipboard is empty (copy blocks first with Ctrl+C)";
+        return;
+    }
+    m_toolMode = mode;
+    m_isSelectingBoxSecondCorner = false;
+    m_statusMessage = std::string("Tool: ") + ToolModeToDisplayName(mode);
+}
+
+void VoxelEditor3D::SetSelectedBlockIndex(size_t idx) {
+    const auto& defs = m_registry.GetAll();
+    if (!defs.empty()) {
+        m_selectedBlockIndex = std::min(idx, defs.size() - 1);
+    }
 }
 
 void VoxelEditor3D::RenderScene(int /*screenWidth*/, int /*screenHeight*/) {
@@ -283,224 +923,105 @@ void VoxelEditor3D::RenderScene(int /*screenWidth*/, int /*screenHeight*/) {
 
     VoxelRenderer3D::Begin3DPass();
 
-    VoxelRenderer3D::DrawGrid(m_activeLayerY, m_voxelMap.GetVoxelSize(), m_renderOptions);
+    const float voxelSize = m_voxelMap.GetVoxelSize();
+    VoxelRenderer3D::DrawGrid(m_activeLayerY, voxelSize, m_renderOptions);
     VoxelRenderer3D::DrawVoxelMap(m_voxelMap, m_registry, m_modelCache, m_renderOptions);
 
-    if (m_selectedBlockCoord && m_voxelMap.HasBlock(*m_selectedBlockCoord)) {
-        VoxelRenderer3D::DrawSelectedHighlight(*m_selectedBlockCoord, m_voxelMap.GetVoxelSize());
+    // 1. Selected blocks & selection range box
+    if (m_selection.HasSelectedBlocks()) {
+        VoxelRenderer3D::DrawSelectedBlocks(m_selection.GetSelectedCoords(), voxelSize);
     }
 
-    if (m_isDeleteModifierHeld && m_hoverHit) {
-        VoxelRenderer3D::DrawHoverPreview(
-            m_hoverHit->hitCoord,
-            BlockFacing::North,
-            BlockQuarterTurn::Deg0,
-            false,
-            m_voxelMap.GetVoxelSize(),
-            true);
+    if (m_isSelectingBoxSecondCorner && m_selection.GetBoxAnchorA()) {
+        auto cursor = GetCurrentGridCursorCoord(true);
+        VoxelCoord endC = cursor ? *cursor : *m_selection.GetBoxAnchorA();
+        VoxelBounds liveBox = VoxelBounds::FromCorners(*m_selection.GetBoxAnchorA(), endC);
+        VoxelRenderer3D::DrawBoundsBox(liveBox, voxelSize, GetColor(255, 215, 70), true);
     }
-    else if (m_hoverPlaceCoord) {
-        const auto& defs = m_registry.GetAll();
-        bool hasOrient = (!defs.empty() && m_selectedBlockIndex < defs.size())
-            ? defs[m_selectedBlockIndex].hasOrientation
-            : false;
+    else if (auto boxBounds = m_selection.GetBoxBounds()) {
+        VoxelRenderer3D::DrawBoundsBox(*boxBounds, voxelSize, GetColor(255, 190, 50), false);
+    }
 
-        VoxelRenderer3D::DrawHoverPreview(
-            *m_hoverPlaceCoord,
-            m_placementFacing,
-            m_placementTurn,
-            hasOrient,
-            m_voxelMap.GetVoxelSize(),
-            false);
+    // 2. Tool-specific 3D previews
+    if (m_toolMode == VoxelToolMode::Paste && !m_clipboard.IsEmpty()) {
+        if (auto cursor = GetCurrentGridCursorCoord(false)) {
+            auto ghostBlocks = m_clipboard.InstantiateAt(*cursor);
+            VoxelRenderer3D::DrawGhostBlocks(ghostBlocks, m_registry, voxelSize, true);
+        }
+    }
+    else if (m_toolMode == VoxelToolMode::Fill) {
+        if (auto fillBounds = GetActiveFillBounds()) {
+            VoxelRenderer3D::DrawBoundsBox(*fillBounds, voxelSize, GetColor(75, 215, 255), false);
+            VoxelBlock tmpl = MakePlacementTemplateBlock({});
+            auto previewBlocks = BuildFillBlocks(*fillBounds, m_fillShape, tmpl);
+            VoxelRenderer3D::DrawGhostBlocks(previewBlocks, m_registry, voxelSize, false);
+        }
+        else if (m_hoverPlaceCoord) {
+            VoxelRenderer3D::DrawHoverPreview(
+                *m_hoverPlaceCoord,
+                m_placementFacing,
+                m_placementTurn,
+                false,
+                voxelSize,
+                false);
+        }
+    }
+    else if (m_toolMode == VoxelToolMode::Select) {
+        if (auto cursor = GetCurrentGridCursorCoord(true)) {
+            VoxelRenderer3D::DrawHoverPreview(
+                *cursor,
+                BlockFacing::North,
+                BlockQuarterTurn::Deg0,
+                false,
+                voxelSize,
+                false);
+        }
+    }
+    else {
+        // Place mode hover preview
+        if (m_isShiftHeld && m_hoverHit) {
+            VoxelRenderer3D::DrawHoverPreview(
+                m_hoverHit->hitCoord,
+                BlockFacing::North,
+                BlockQuarterTurn::Deg0,
+                false,
+                voxelSize,
+                true);
+        }
+        else if (m_hoverPlaceCoord) {
+            const auto& defs = m_registry.GetAll();
+            bool hasOrient = (!defs.empty() && m_selectedBlockIndex < defs.size())
+                ? defs[m_selectedBlockIndex].hasOrientation
+                : false;
+
+            VoxelRenderer3D::DrawHoverPreview(
+                *m_hoverPlaceCoord,
+                m_placementFacing,
+                m_placementTurn,
+                hasOrient,
+                voxelSize,
+                false);
+        }
     }
 
     VoxelRenderer3D::End3DPass();
-    RenderHudOverlay();
-}
-
-void VoxelEditor3D::RenderHudOverlay() const {
-    const unsigned int titleColor = GetColor(160, 220, 255);
-    const unsigned int textColor = GetColor(225, 225, 225);
-    int y = 10;
-    const int step = 18;
-
-    DrawFormatString(10, y, titleColor, "[3D Voxel Editor]"); y += step;
-    DrawFormatString(10, y, textColor, "  Orbit (Pivot Selected): Right Drag | Pan: Middle Drag | Zoom: Wheel"); y += step;
-    DrawFormatString(10, y, textColor, "  Place: Left Click | Select: Ctrl+Click | Delete: Shift+Click / X"); y += step;
-    DrawFormatString(10, y, textColor, "  Rotate (+90/-90): R / Shift+R | Layer Y: Q/E or Down/Up | Reset: C"); y += step;
-    DrawFormatString(10, y, textColor, "  Active Layer Y: %d | Blocks: %zu", m_activeLayerY, m_voxelMap.GetBlockCount());
+    VoxelEditorUI::RenderHudOverlay(*this);
 }
 
 void VoxelEditor3D::RenderUI(
     int screenWidth,
-    int /*screenHeight*/,
+    int screenHeight,
     const FileDialogFn& openFileDialog,
     const std::function<void()>& onSwitchTo2D,
     const std::function<std::vector<BlockData>()>& getLegacy2DBlocks) {
 
-    ImGui::SetNextWindowPos(ImVec2(static_cast<float>(screenWidth - 360), 10.0f), ImGuiCond_FirstUseEver);
-    ImGui::SetNextWindowSize(ImVec2(350.0f, 540.0f), ImGuiCond_FirstUseEver);
-
-    if (!ImGui::Begin("3D Voxel Editor Tools")) {
-        ImGui::End();
-        return;
-    }
-
-    if (onSwitchTo2D && ImGui::Button("Switch to 2D Legacy Mode")) {
-        onSwitchTo2D();
-    }
-    ImGui::SameLine();
-    if (ImGui::Button("Reset Camera (C)")) {
-        ClearSelection();
-        m_camera.Reset();
-        m_statusMessage = "Camera & selection reset";
-    }
-    if (m_selectedBlockCoord) {
-        ImGui::Text("Selected Pivot: (%d, %d, %d)",
-            m_selectedBlockCoord->x, m_selectedBlockCoord->y, m_selectedBlockCoord->z);
-        ImGui::SameLine();
-        if (ImGui::SmallButton("Clear##Sel")) {
-            ClearSelection();
-        }
-    }
-    else {
-        ImGui::TextDisabled("Selected Pivot: None (Ctrl+Click block)");
-    }
-    ImGui::TextWrapped("Status: %s", m_statusMessage.c_str());
-    ImGui::Separator();
-
-    // --- Block Palette ---
-    ImGui::Text("Block Palette");
-    const auto& defs = m_registry.GetAll();
-    for (size_t i = 0; i < defs.size(); ++i) {
-        const auto& def = defs[i];
-        bool selected = (i == m_selectedBlockIndex);
-
-        ImGui::PushID(static_cast<int>(i));
-        ImVec4 swatch(def.color.r / 255.0f, def.color.g / 255.0f, def.color.b / 255.0f, 1.0f);
-        ImGui::ColorButton("##swatch", swatch, ImGuiColorEditFlags_NoTooltip, ImVec2(14, 14));
-        ImGui::SameLine();
-        if (ImGui::Selectable(def.displayName.c_str(), selected)) {
-            m_selectedBlockIndex = i;
-        }
-        ImGui::PopID();
-    }
-
-    if (ImGui::Button("Register Assimp 3D Model as Block...") && openFileDialog) {
-        std::string path = openFileDialog(
-            false,
-            "3D Models (*.fbx;*.gltf;*.glb;*.obj;*.dae)\0*.fbx;*.gltf;*.glb;*.obj;*.dae\0All Files (*.*)\0*.*\0",
-            "",
-            "glb");
-        if (!path.empty()) {
-            std::string err;
-            auto loaded = m_modelCache.GetOrLoad(path, &err);
-            if (loaded) {
-                std::string stem = std::filesystem::path(path).stem().string();
-                std::string blockId = "model_" + stem;
-                m_registry.Register({ blockId, "Model: " + stem + " (Oriented)", { 230, 210, 140 }, true, path });
-                m_selectedBlockIndex = m_registry.GetAll().size() - 1;
-                m_statusMessage = "Registered model (" + std::to_string(loaded->totalTriangles) + " tris): " + stem;
-            }
-            else {
-                m_statusMessage = "Model load failed: " + err;
-            }
-        }
-    }
-
-    ImGui::Separator();
-
-    // --- Orientation & Simple Rotation ---
-    ImGui::Text("Orientation & 90-deg Rotation");
-    const char* facingNames[] = { "North (+Z)", "East (+X)", "South (-Z)", "West (-X)", "Up (+Y)", "Down (-Y)" };
-    int facingIdx = static_cast<int>(m_placementFacing);
-    if (ImGui::Combo("Facing", &facingIdx, facingNames, 6)) {
-        m_placementFacing = static_cast<BlockFacing>(facingIdx);
-    }
-    ImGui::Text("Quarter Turn: %d deg", QuarterTurnToDegrees(m_placementTurn));
-    if (ImGui::Button("Rotate CCW (-90)")) {
-        RotateBlockCounterClockwise(m_placementFacing, m_placementTurn);
-    }
-    ImGui::SameLine();
-    if (ImGui::Button("Rotate CW (+90)")) {
-        RotateBlockClockwise(m_placementFacing, m_placementTurn);
-    }
-    ImGui::Checkbox("R key rotates hovered block", &m_rotateHoveredOnR);
-
-    ImGui::Separator();
-
-    // --- Edit Grid & Display Options ---
-    ImGui::Text("Edit Grid & Display");
-    ImGui::InputInt("Active Layer Y", &m_activeLayerY);
-    ImGui::Checkbox("Show Grid", &m_renderOptions.showGrid);
-    ImGui::SameLine();
-    ImGui::Checkbox("Wireframe", &m_renderOptions.showWireframe);
-    ImGui::Checkbox("Show Orientation Arrows", &m_renderOptions.showOrientationIndicators);
-
-    ImGui::Separator();
-
-    // --- Map I/O & Utilities ---
-    ImGui::Text("Map Data (JSON / Demo)");
-    if (ImGui::Button("Save Voxel JSON") && openFileDialog) {
-        std::string path = openFileDialog(true, "JSON Files (*.json)\0*.json\0All Files (*.*)\0*.*\0", "voxel_map.json", "json");
-        if (!path.empty()) {
-            m_statusMessage = MapJsonSerializer::SaveVoxelMap(path, m_voxelMap)
-                ? ("Saved: " + path)
-                : "Failed to save Voxel JSON";
-        }
-    }
-    ImGui::SameLine();
-    if (ImGui::Button("Load Voxel JSON") && openFileDialog) {
-        std::string path = openFileDialog(false, "JSON Files (*.json)\0*.json\0All Files (*.*)\0*.*\0", "voxel_map.json", "json");
-        if (!path.empty()) {
-            m_statusMessage = MapJsonSerializer::LoadVoxelMap(path, m_voxelMap)
-                ? ("Loaded " + std::to_string(m_voxelMap.GetBlockCount()) + " blocks")
-                : "Failed to load Voxel JSON";
-        }
-    }
-
-    if (ImGui::Button("Add Demo Blocks")) {
-        PopulateDemoBlocks();
-    }
-    ImGui::SameLine();
-    if (ImGui::Button("Import 2D Map") && getLegacy2DBlocks) {
-        m_voxelMap.ImportFromLegacy2D(getLegacy2DBlocks());
-        m_statusMessage = "Imported " + std::to_string(m_voxelMap.GetBlockCount()) + " blocks from 2D map";
-    }
-    ImGui::SameLine();
-    if (ImGui::Button("Clear")) {
-        m_voxelMap.Clear();
-        m_statusMessage = "Cleared 3D voxel map";
-    }
-
-    ImGui::End();
-}
-
-bool VoxelEditor3D::IsKeyJustPressed(int keyCode) {
-    bool now = (CheckHitKey(keyCode) != 0);
-    bool* prev = nullptr;
-
-    switch (keyCode) {
-        case KEY_INPUT_R:    prev = &m_prevKeyR; break;
-        case KEY_INPUT_Q:    prev = &m_prevKeyQ; break;
-        case KEY_INPUT_E:    prev = &m_prevKeyE; break;
-        case KEY_INPUT_UP:   prev = &m_prevKeyUp; break;
-        case KEY_INPUT_DOWN: prev = &m_prevKeyDown; break;
-        case KEY_INPUT_C:    prev = &m_prevKeyC; break;
-        case KEY_INPUT_X:    prev = &m_prevKeyX; break;
-        default: return false;
-    }
-
-    bool triggered = now && !(*prev);
-    *prev = now;
-    return triggered;
-}
-
-bool VoxelEditor3D::IsLeftMouseJustPressed() {
-    bool now = (GetMouseInput() & MOUSE_INPUT_LEFT) != 0;
-    bool triggered = now && !m_prevLeftMouse;
-    m_prevLeftMouse = now;
-    return triggered;
+    VoxelEditorUI::RenderToolsWindow(
+        *this,
+        screenWidth,
+        screenHeight,
+        openFileDialog,
+        onSwitchTo2D,
+        getLegacy2DBlocks);
 }
 
 } // namespace Core3D

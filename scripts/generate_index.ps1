@@ -123,14 +123,20 @@ foreach ($mod in $orderedModules) {
             $lineNo = $i + 1
             $line = $lines[$i]
 
-            # Track top-level named namespaces so free functions are listed as Ns::Func()
+            # Track top-level and nested named namespaces so free functions are listed as Ns::Func()
             if ($line -match '^namespace\s+([A-Za-z_][A-Za-z0-9_:]*)\s*\{?') {
-                $currentNs = $Matches[1]
-                if ($isHeader) { [void]$symbols.Add("``namespace $currentNs`` (L$lineNo)") }
+                $nsPart = $Matches[1]
+                $currentNs = if ($currentNs) { "$currentNs::$nsPart" } else { $nsPart }
+                if ($isHeader) { [void]$symbols.Add("``namespace $nsPart`` (L$lineNo)") }
                 continue
             }
-            if ($line -match '^\}\s*//\s*namespace\s+[A-Za-z_]') {
-                $currentNs = ""
+            if ($line -match '^\}\s*//\s*namespace\s+([A-Za-z_][A-Za-z0-9_:]*)') {
+                $closingNs = $Matches[1]
+                if ($currentNs -eq $closingNs) {
+                    $currentNs = ""
+                } elseif ($currentNs.EndsWith("::$closingNs")) {
+                    $currentNs = $currentNs.Substring(0, $currentNs.Length - $closingNs.Length - 2)
+                }
                 continue
             }
 
@@ -153,13 +159,19 @@ foreach ($mod in $orderedModules) {
             if (-not $isHeader) {
                 if ($line -notmatch '^\s*[:,\.]' -and $line -notmatch $reSkipCtrl -and $line -match $reCppFunc) {
                     $funcName = $Matches[1]
-                    # Verify it's a definition (ends with '{' or next non-empty line starts with '{' or ':')
+                    # Verify it's a definition (ends with '{', or multi-line signature reaches '{' / ':' before ';')
                     $trimmed = $line.Trim()
                     $isDef = $trimmed.EndsWith('{') -or ($trimmed -match '\)\s*(const\s*)?(noexcept\s*)?\{')
-                    if (-not $isDef -and ($i + 1) -lt $lineCount) {
-                        $nextLine = $lines[$i + 1].Trim()
-                        if ($nextLine.StartsWith('{') -or $nextLine.StartsWith(':')) {
-                            $isDef = $true
+                    if (-not $isDef) {
+                        $maxLookahead = [Math]::Min($lineCount - 1, $i + 15)
+                        for ($k = $i + 1; $k -le $maxLookahead; $k++) {
+                            $peek = $lines[$k].Trim()
+                            if ([string]::IsNullOrWhiteSpace($peek) -or $peek.StartsWith('//')) { continue }
+                            if ($peek.Contains(';')) { break }
+                            if ($peek.EndsWith('{') -or $peek.StartsWith('{') -or $peek.StartsWith(':')) {
+                                $isDef = $true
+                                break
+                            }
                         }
                     }
                     if ($isDef -and -not [string]::IsNullOrWhiteSpace($funcName)) {

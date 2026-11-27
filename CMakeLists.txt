@@ -67,8 +67,12 @@ set(CORE3D_SOURCES
     src/core3d/ModelCache.cpp
     src/core3d/ModelLoader.cpp
     src/core3d/VoxelEditor3D.cpp
+    src/core3d/VoxelEditorUI.cpp
+    src/core3d/VoxelHistory.cpp
     src/core3d/VoxelMap.cpp
+    src/core3d/VoxelOperations.cpp
     src/core3d/VoxelRenderer3D.cpp
+    src/core3d/VoxelSelection.cpp
 )
 
 add_executable(Mapeditor WIN32

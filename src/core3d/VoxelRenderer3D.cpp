@@ -144,6 +144,101 @@ void VoxelRenderer3D::DrawSelectedHighlight(const VoxelCoord& coord, float voxel
     DrawCube3D(pos1, pos2, selColor, selColor, FALSE);
 }
 
+void VoxelRenderer3D::DrawSelectedBlocks(const std::vector<VoxelCoord>& coords, float voxelSize) {
+    for (const auto& coord : coords) {
+        DrawSelectedHighlight(coord, voxelSize);
+    }
+}
+
+void VoxelRenderer3D::DrawBoundsBox(
+    const VoxelBounds& bounds,
+    float voxelSize,
+    unsigned int edgeColor,
+    bool drawFillOverlay) {
+
+    const float half = voxelSize * 0.54f;
+    VECTOR pos1 = VGet(
+        static_cast<float>(bounds.min.x) * voxelSize - half,
+        static_cast<float>(bounds.min.y) * voxelSize - half,
+        static_cast<float>(bounds.min.z) * voxelSize - half);
+    VECTOR pos2 = VGet(
+        static_cast<float>(bounds.max.x) * voxelSize + half,
+        static_cast<float>(bounds.max.y) * voxelSize + half,
+        static_cast<float>(bounds.max.z) * voxelSize + half);
+
+    if (drawFillOverlay) {
+        SetDrawBlendMode(DX_BLENDMODE_ALPHA, 55);
+        DrawCube3D(pos1, pos2, edgeColor, edgeColor, TRUE);
+        SetDrawBlendMode(DX_BLENDMODE_NOBLEND, 0);
+    }
+    DrawCube3D(pos1, pos2, edgeColor, edgeColor, FALSE);
+}
+
+void VoxelRenderer3D::DrawGhostBlocks(
+    const std::vector<VoxelBlock>& blocks,
+    const BlockRegistry& registry,
+    float voxelSize,
+    bool isPastePreview) {
+
+    if (blocks.empty()) {
+        return;
+    }
+
+    // Cap per-voxel ghost drawing to keep frame rate responsive on massive fill previews.
+    constexpr size_t MAX_DETAILED_GHOSTS = 1500;
+    const size_t step = (blocks.size() > MAX_DETAILED_GHOSTS)
+        ? (blocks.size() / MAX_DETAILED_GHOSTS) + 1
+        : 1;
+
+    const float half = voxelSize * 0.49f;
+    const unsigned int wireColor = isPastePreview
+        ? GetColor(95, 255, 165)
+        : GetColor(90, 210, 255);
+    const unsigned int specColor = GetColor(30, 30, 30);
+
+    SetDrawBlendMode(DX_BLENDMODE_ALPHA, 115);
+    for (size_t i = 0; i < blocks.size(); i += step) {
+        const auto& block = blocks[i];
+        const BlockDefinition* def = registry.Find(block.blockId);
+        ColorRGB rgb = def ? def->color : ColorRGB{ 160, 220, 255 };
+
+        VECTOR pos1 = VGet(
+            static_cast<float>(block.coord.x) * voxelSize - half,
+            static_cast<float>(block.coord.y) * voxelSize - half,
+            static_cast<float>(block.coord.z) * voxelSize - half);
+        VECTOR pos2 = VGet(
+            static_cast<float>(block.coord.x) * voxelSize + half,
+            static_cast<float>(block.coord.y) * voxelSize + half,
+            static_cast<float>(block.coord.z) * voxelSize + half);
+
+        DrawCube3D(pos1, pos2, GetColor(rgb.r, rgb.g, rgb.b), specColor, TRUE);
+    }
+    SetDrawBlendMode(DX_BLENDMODE_NOBLEND, 0);
+
+    for (size_t i = 0; i < blocks.size(); i += step) {
+        const auto& block = blocks[i];
+        VECTOR pos1 = VGet(
+            static_cast<float>(block.coord.x) * voxelSize - half,
+            static_cast<float>(block.coord.y) * voxelSize - half,
+            static_cast<float>(block.coord.z) * voxelSize - half);
+        VECTOR pos2 = VGet(
+            static_cast<float>(block.coord.x) * voxelSize + half,
+            static_cast<float>(block.coord.y) * voxelSize + half,
+            static_cast<float>(block.coord.z) * voxelSize + half);
+
+        DrawCube3D(pos1, pos2, wireColor, wireColor, FALSE);
+
+        if (isPastePreview && block.hasOrientation) {
+            DrawOrientationIndicator(
+                block.coord,
+                block.facing,
+                block.quarterTurn,
+                voxelSize,
+                GetColor(110, 255, 175));
+        }
+    }
+}
+
 void VoxelRenderer3D::DrawOrientationIndicator(
     const VoxelCoord& coord,
     BlockFacing facing,
