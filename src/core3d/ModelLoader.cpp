@@ -1,0 +1,125 @@
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include "core3d/ModelLoader.h"
+
+#include <assimp/Importer.hpp>
+#include <assimp/postprocess.h>
+#include <assimp/scene.h>
+
+namespace Core3D {
+
+std::optional<ModelData3D> ModelLoader::Load(const std::string& filePath, std::string* outError) {
+    Assimp::Importer importer;
+
+    const unsigned int flags =
+        aiProcess_Triangulate |
+        aiProcess_GenSmoothNormals |
+        aiProcess_JoinIdenticalVertices |
+        aiProcess_ConvertToLeftHanded |
+        aiProcess_PreTransformVertices;
+
+    const aiScene* scene = importer.ReadFile(filePath, flags);
+    if (!scene || !scene->mRootNode || (scene->mFlags & AI_SCENE_FLAGS_INCOMPLETE)) {
+        if (outError) {
+            *outError = importer.GetErrorString();
+        }
+        return std::nullopt;
+    }
+
+    ModelData3D model;
+    model.sourcePath = filePath;
+    model.meshes.reserve(scene->mNumMeshes);
+
+    for (unsigned int m = 0; m < scene->mNumMeshes; ++m) {
+        const aiMesh* aiM = scene->mMeshes[m];
+        if (!aiM || aiM->mNumVertices == 0) {
+            continue;
+        }
+
+        MeshData3D mesh;
+        mesh.name = aiM->mName.C_Str();
+        mesh.vertices.resize(aiM->mNumVertices);
+
+        for (unsigned int v = 0; v < aiM->mNumVertices; ++v) {
+            VERTEX3D& dst = mesh.vertices[v];
+            dst.pos = VGet(aiM->mVertices[v].x, aiM->mVertices[v].y, aiM->mVertices[v].z);
+
+            if (aiM->HasNormals()) {
+                dst.norm = VGet(aiM->mNormals[v].x, aiM->mNormals[v].y, aiM->mNormals[v].z);
+            }
+            else {
+                dst.norm = VGet(0.0f, 1.0f, 0.0f);
+            }
+
+            dst.dif = GetColorU8(255, 255, 255, 255);
+            dst.spc = GetColorU8(0, 0, 0, 0);
+
+            if (aiM->HasTextureCoords(0)) {
+                dst.u = aiM->mTextureCoords[0][v].x;
+                dst.v = aiM->mTextureCoords[0][v].y;
+            }
+            else {
+                dst.u = 0.0f;
+                dst.v = 0.0f;
+            }
+            dst.su = 0.0f;
+            dst.sv = 0.0f;
+        }
+
+        mesh.indices.reserve(aiM->mNumFaces * 3);
+        for (unsigned int f = 0; f < aiM->mNumFaces; ++f) {
+            const aiFace& face = aiM->mFaces[f];
+            if (face.mNumIndices == 3) {
+                mesh.indices.push_back(static_cast<unsigned short>(face.mIndices[0]));
+                mesh.indices.push_back(static_cast<unsigned short>(face.mIndices[1]));
+                mesh.indices.push_back(static_cast<unsigned short>(face.mIndices[2]));
+            }
+        }
+
+        if (aiM->mMaterialIndex < scene->mNumMaterials) {
+            const aiMaterial* mat = scene->mMaterials[aiM->mMaterialIndex];
+            aiString texPath;
+            if (mat && mat->GetTexture(aiTextureType_DIFFUSE, 0, &texPath) == AI_SUCCESS) {
+                mesh.diffuseTexturePath = texPath.C_Str();
+            }
+        }
+
+        model.totalVertices += mesh.vertices.size();
+        model.totalTriangles += mesh.indices.size() / 3;
+        model.meshes.push_back(std::move(mesh));
+    }
+
+    return model;
+}
+
+void ModelLoader::Draw(const ModelData3D& model, int graphHandle) {
+    for (const auto& mesh : model.meshes) {
+        if (mesh.vertices.empty() || mesh.indices.empty()) {
+            continue;
+        }
+        DrawPolygonIndexed3D(
+            mesh.vertices.data(),
+            static_cast<int>(mesh.vertices.size()),
+            mesh.indices.data(),
+            static_cast<int>(mesh.indices.size() / 3),
+            graphHandle,
+            TRUE);
+    }
+}
+
+void ModelLoader::DrawTransformed(const ModelData3D& model, const MATRIX& worldMatrix, int graphHandle) {
+    SetTransformToWorld(&worldMatrix);
+    Draw(model, graphHandle);
+    MATRIX ident = MGetIdent();
+    SetTransformToWorld(&ident);
+}
+
+std::string ModelLoader::GetSupportedExtensions() {
+    Assimp::Importer importer;
+    aiString ext;
+    importer.GetExtensionList(ext);
+    return std::string(ext.C_Str());
+}
+
+} // namespace Core3D

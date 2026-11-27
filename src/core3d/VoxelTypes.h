@@ -1,0 +1,172 @@
+#pragma once
+
+#include "DxLib.h"
+#include <cmath>
+#include <cstdint>
+#include <functional>
+#include <map>
+#include <string>
+
+namespace Core3D {
+
+// Integer 3D grid coordinate (Y-up: X/Z horizontal plane, Y vertical layer).
+struct VoxelCoord {
+    int x = 0;
+    int y = 0;
+    int z = 0;
+
+    bool operator==(const VoxelCoord& other) const = default;
+    bool operator<(const VoxelCoord& other) const {
+        if (y != other.y) return y < other.y;
+        if (z != other.z) return z < other.z;
+        return x < other.x;
+    }
+};
+
+struct VoxelCoordHash {
+    size_t operator()(const VoxelCoord& c) const noexcept {
+        size_t h1 = std::hash<int>{}(c.x);
+        size_t h2 = std::hash<int>{}(c.y);
+        size_t h3 = std::hash<int>{}(c.z);
+        return h1 ^ (h2 * 0x9e3779b97f4a7c15ULL + 0x9e3779b9 + (h1 << 6) + (h1 >> 2))
+                  ^ (h3 * 0x517cc1b727220a95ULL);
+    }
+};
+
+// 3D chunk coordinate (16x16x16 voxels per chunk).
+struct VoxelChunkCoord {
+    int cx = 0;
+    int cy = 0;
+    int cz = 0;
+
+    bool operator==(const VoxelChunkCoord& other) const = default;
+    bool operator<(const VoxelChunkCoord& other) const {
+        if (cy != other.cy) return cy < other.cy;
+        if (cz != other.cz) return cz < other.cz;
+        return cx < other.cx;
+    }
+};
+
+// Primary facing direction for functional blocks (stairs, doors, switches, spawners, etc.).
+enum class BlockFacing : uint8_t {
+    North = 0, // +Z
+    East  = 1, // +X
+    South = 2, // -Z
+    West  = 3, // -X
+    Up    = 4, // +Y
+    Down  = 5  // -Y
+};
+
+// 90-degree step rotation around the facing/local axis.
+enum class BlockQuarterTurn : uint8_t {
+    Deg0   = 0,
+    Deg90  = 1,
+    Deg180 = 2,
+    Deg270 = 3
+};
+
+struct VoxelBlock {
+    VoxelCoord coord{};
+    std::string blockId;
+    std::string modelPath;
+    BlockFacing facing = BlockFacing::North;
+    BlockQuarterTurn quarterTurn = BlockQuarterTurn::Deg0;
+    bool hasOrientation = false;
+    std::map<std::string, std::string> metadata;
+};
+
+inline const char* FacingToString(BlockFacing facing) {
+    switch (facing) {
+        case BlockFacing::North: return "north";
+        case BlockFacing::East:  return "east";
+        case BlockFacing::South: return "south";
+        case BlockFacing::West:  return "west";
+        case BlockFacing::Up:    return "up";
+        case BlockFacing::Down:  return "down";
+    }
+    return "north";
+}
+
+inline BlockFacing StringToFacing(const std::string& str) {
+    if (str == "east")  return BlockFacing::East;
+    if (str == "south") return BlockFacing::South;
+    if (str == "west")  return BlockFacing::West;
+    if (str == "up")    return BlockFacing::Up;
+    if (str == "down")  return BlockFacing::Down;
+    return BlockFacing::North;
+}
+
+inline int QuarterTurnToDegrees(BlockQuarterTurn turn) {
+    return static_cast<int>(turn) * 90;
+}
+
+inline BlockQuarterTurn DegreesToQuarterTurn(int degrees) {
+    int normalized = ((degrees % 360) + 360) % 360;
+    return static_cast<BlockQuarterTurn>((normalized / 90) % 4);
+}
+
+// Rotate horizontal facing 90 degrees clockwise (North -> East -> South -> West).
+// For Up/Down facing, rotates quarterTurn instead.
+inline void RotateBlockClockwise(BlockFacing& facing, BlockQuarterTurn& turn) {
+    switch (facing) {
+        case BlockFacing::North: facing = BlockFacing::East;  break;
+        case BlockFacing::East:  facing = BlockFacing::South; break;
+        case BlockFacing::South: facing = BlockFacing::West;  break;
+        case BlockFacing::West:  facing = BlockFacing::North; break;
+        case BlockFacing::Up:
+        case BlockFacing::Down:
+            turn = static_cast<BlockQuarterTurn>((static_cast<uint8_t>(turn) + 1) % 4);
+            break;
+    }
+}
+
+// Rotate horizontal facing 90 degrees counter-clockwise (North -> West -> South -> East).
+inline void RotateBlockCounterClockwise(BlockFacing& facing, BlockQuarterTurn& turn) {
+    switch (facing) {
+        case BlockFacing::North: facing = BlockFacing::West;  break;
+        case BlockFacing::West:  facing = BlockFacing::South; break;
+        case BlockFacing::South: facing = BlockFacing::East;  break;
+        case BlockFacing::East:  facing = BlockFacing::North; break;
+        case BlockFacing::Up:
+        case BlockFacing::Down:
+            turn = static_cast<BlockQuarterTurn>((static_cast<uint8_t>(turn) + 3) % 4);
+            break;
+    }
+}
+
+// Build a DxLib world transform matrix for a voxel block at grid coord with facing and quarter turn.
+inline MATRIX GetVoxelWorldMatrix(
+    const VoxelCoord& coord,
+    float voxelSize,
+    BlockFacing facing,
+    BlockQuarterTurn quarterTurn) {
+
+    constexpr float kHalfPi = 1.57079632679f;
+    MATRIX rot = MGetIdent();
+
+    switch (facing) {
+        case BlockFacing::North: rot = MGetRotY(0.0f);           break;
+        case BlockFacing::East:  rot = MGetRotY(kHalfPi);        break;
+        case BlockFacing::South: rot = MGetRotY(kHalfPi * 2.0f); break;
+        case BlockFacing::West:  rot = MGetRotY(kHalfPi * 3.0f); break;
+        case BlockFacing::Up:    rot = MGetRotX(-kHalfPi);       break;
+        case BlockFacing::Down:  rot = MGetRotX(kHalfPi);        break;
+    }
+
+    if (quarterTurn != BlockQuarterTurn::Deg0) {
+        float roll = static_cast<float>(static_cast<uint8_t>(quarterTurn)) * kHalfPi;
+        MATRIX localRot = (facing == BlockFacing::Up || facing == BlockFacing::Down)
+            ? MGetRotY(roll)
+            : MGetRotZ(roll);
+        rot = MMult(localRot, rot);
+    }
+
+    MATRIX trans = MGetTranslate(VGet(
+        static_cast<float>(coord.x) * voxelSize,
+        static_cast<float>(coord.y) * voxelSize,
+        static_cast<float>(coord.z) * voxelSize));
+
+    return MMult(rot, trans);
+}
+
+} // namespace Core3D
