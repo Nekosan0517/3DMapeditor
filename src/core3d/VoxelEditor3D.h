@@ -28,7 +28,8 @@ enum class VoxelToolMode : uint8_t {
     Place = 0,
     Select = 1,
     Fill = 2,
-    Paste = 3
+    Move = 3,
+    Paste = 4
 };
 
 const char* ToolModeToDisplayName(VoxelToolMode mode);
@@ -53,6 +54,7 @@ public:
     bool DeleteSelectedBlocks();
     bool RotateBlockAt(const VoxelCoord& coord, bool clockwise);
     bool RotateSelectedBlocks(bool clockwise);
+    bool MoveSelectedBlocks(const VoxelCoord& delta);
 
     // Selection actions
     void SelectBlockAt(const VoxelCoord& coord);
@@ -133,6 +135,7 @@ private:
     void HandleSelectToolClick();
     void HandleFillToolClick();
     void HandlePasteToolClick();
+    void UpdateMoveToolDrag(bool canUseLeftMouse, bool leftDown);
 
     void UpdateKeyStates(bool allowKeyboardInput);
     bool IsKeyJustPressed(int keyCode) const;
@@ -158,6 +161,12 @@ private:
 
     // Select-box 2-click state
     bool m_isSelectingBoxSecondCorner = false;
+
+    // Move tool drag state
+    bool m_isDraggingMove = false;
+    int m_moveDragPlaneY = 0;
+    VoxelCoord m_moveStartCoord{ 0, 0, 0 };
+    VoxelCoord m_moveDelta{ 0, 0, 0 };
 
     // Bulk fill state
     VoxelFillShape m_fillShape = VoxelFillShape::PlaneXZ;

@@ -16,6 +16,7 @@ const char* ToolModeToDisplayName(VoxelToolMode mode) {
         case VoxelToolMode::Place:  return "Place";
         case VoxelToolMode::Select: return "Select";
         case VoxelToolMode::Fill:   return "Fill (Plane/Box)";
+        case VoxelToolMode::Move:   return "Move";
         case VoxelToolMode::Paste:  return "Paste";
     }
     return "Place";
@@ -93,6 +94,8 @@ void VoxelEditor3D::Update(bool allowMouseInput, bool allowKeyboardInput) {
     else {
         m_prevLeftMouse = leftDown;
     }
+
+    UpdateMoveToolDrag(canUseLeftMouse, leftDown);
 }
 
 void VoxelEditor3D::UpdateKeyStates(bool allowKeyboardInput) {
@@ -187,7 +190,7 @@ void VoxelEditor3D::HandleKeyboardShortcuts() {
         return;
     }
 
-    // Tool switching: 1 = Place, 2 = Select, 3 = Fill
+    // Tool switching: 1 = Place, 2 = Select, 3 = Fill, 4 = Move
     if (IsKeyJustPressed(KEY_INPUT_1)) {
         SetToolMode(VoxelToolMode::Place);
     }
@@ -196,6 +199,9 @@ void VoxelEditor3D::HandleKeyboardShortcuts() {
     }
     if (IsKeyJustPressed(KEY_INPUT_3)) {
         SetToolMode(VoxelToolMode::Fill);
+    }
+    if (IsKeyJustPressed(KEY_INPUT_4)) {
+        SetToolMode(VoxelToolMode::Move);
     }
 
     // Confirm Fill with Enter
@@ -236,9 +242,15 @@ void VoxelEditor3D::HandleKeyboardShortcuts() {
     // Active Layer Y
     if (IsKeyJustPressed(KEY_INPUT_Q) || IsKeyJustPressed(KEY_INPUT_DOWN)) {
         m_activeLayerY -= 1;
+        if (m_isDraggingMove) {
+            m_moveDragPlaneY -= 1;
+        }
     }
     if (IsKeyJustPressed(KEY_INPUT_E) || IsKeyJustPressed(KEY_INPUT_UP)) {
         m_activeLayerY += 1;
+        if (m_isDraggingMove) {
+            m_moveDragPlaneY += 1;
+        }
     }
 
     // Camera & selection reset
@@ -288,6 +300,23 @@ void VoxelEditor3D::HandleMouseActions() {
         case VoxelToolMode::Place:  HandlePlaceToolClick();  break;
         case VoxelToolMode::Select: HandleSelectToolClick(); break;
         case VoxelToolMode::Fill:   HandleFillToolClick();   break;
+        case VoxelToolMode::Move: {
+            m_selection.PruneMissingBlocks(m_voxelMap);
+            if (!m_selection.HasSelectedBlocks() && !m_selection.HasBox()) {
+                m_statusMessage = "Move: no blocks selected (use Select tool or Ctrl+Click)";
+                break;
+            }
+            auto cursor = GetCurrentGridCursorCoord(true);
+            if (!cursor) {
+                break;
+            }
+            m_isDraggingMove = true;
+            m_moveStartCoord = *cursor;
+            m_moveDragPlaneY = cursor->y;
+            m_moveDelta = { 0, 0, 0 };
+            m_statusMessage = "Dragging selection... (release Left Mouse to place, Q/E for Y)";
+            break;
+        }
         case VoxelToolMode::Paste:  HandlePasteToolClick();  break;
     }
 }
@@ -330,7 +359,59 @@ void VoxelEditor3D::HandleSelectToolClick() {
         m_selection.UpdateBox(*cursor);
         m_selection.CaptureBlocksInBox(m_voxelMap);
         m_isSelectingBoxSecondCorner = false;
-        m_statusMessage = "Selected " + std::to_string(m_selection.GetSelectedBlockCount()) + " blocks in box";
+        if (m_selection.HasSelectedBlocks()) {
+            m_toolMode = VoxelToolMode::Move;
+            m_statusMessage = "Selected " + std::to_string(m_selection.GetSelectedBlockCount()) +
+                " block(s) -> Move mode (Left Drag to move)";
+        }
+        else {
+            m_statusMessage = "No blocks in box";
+        }
+    }
+}
+
+void VoxelEditor3D::UpdateMoveToolDrag(bool canUseLeftMouse, bool leftDown) {
+    if (!m_isDraggingMove) {
+        return;
+    }
+
+    if (!canUseLeftMouse) {
+        if (!leftDown) {
+            m_isDraggingMove = false;
+            m_moveDelta = { 0, 0, 0 };
+            m_statusMessage = "Move cancelled";
+        }
+        return;
+    }
+
+    if (leftDown) {
+        int mx = 0;
+        int my = 0;
+        GetMousePoint(&mx, &my);
+        Ray3D ray = m_camera.ScreenToRay(mx, my);
+        if (auto planeCoord = RaycastEditPlane(
+                ray,
+                m_moveDragPlaneY,
+                m_voxelMap.GetVoxelSize(),
+                m_renderOptions.gridHalfExtent)) {
+            m_moveDelta = {
+                planeCoord->x - m_moveStartCoord.x,
+                planeCoord->y - m_moveStartCoord.y,
+                planeCoord->z - m_moveStartCoord.z
+            };
+        }
+        return;
+    }
+
+    // Left mouse released: commit move if delta is non-zero.
+    m_isDraggingMove = false;
+    VoxelCoord delta = m_moveDelta;
+    m_moveDelta = { 0, 0, 0 };
+    if (delta.x != 0 || delta.y != 0 || delta.z != 0) {
+        MoveSelectedBlocks(delta);
+    }
+    else {
+        m_statusMessage = "Move: drag to relocate selected blocks";
     }
 }
 
@@ -516,6 +597,56 @@ bool VoxelEditor3D::RotateSelectedBlocks(bool clockwise) {
     return false;
 }
 
+bool VoxelEditor3D::MoveSelectedBlocks(const VoxelCoord& delta) {
+    if (delta.x == 0 && delta.y == 0 && delta.z == 0) {
+        return false;
+    }
+
+    auto blocks = m_selection.CollectSelectedBlocks(m_voxelMap);
+    if (blocks.empty()) {
+        return false;
+    }
+
+    std::vector<VoxelCoord> oldCoords;
+    oldCoords.reserve(blocks.size());
+    std::vector<VoxelBlock> movedBlocks;
+    movedBlocks.reserve(blocks.size());
+
+    for (const auto& b : blocks) {
+        oldCoords.push_back(b.coord);
+        VoxelBlock moved = b;
+        moved.coord.x += delta.x;
+        moved.coord.y += delta.y;
+        moved.coord.z += delta.z;
+        movedBlocks.push_back(std::move(moved));
+    }
+
+    auto cmd = VoxelBatchCommand::CreateFromMutations(
+        "Move " + std::to_string(movedBlocks.size()) + " Block(s)",
+        m_voxelMap,
+        movedBlocks,
+        oldCoords);
+
+    if (m_history.Execute(std::move(cmd), m_voxelMap)) {
+        auto oldBox = m_selection.GetBoxBounds();
+        m_selection.Clear();
+        for (const auto& b : movedBlocks) {
+            m_selection.AddBlock(b.coord);
+        }
+        if (oldBox) {
+            m_selection.SetBox(
+                { oldBox->min.x + delta.x, oldBox->min.y + delta.y, oldBox->min.z + delta.z },
+                { oldBox->max.x + delta.x, oldBox->max.y + delta.y, oldBox->max.z + delta.z });
+        }
+        m_statusMessage = "Moved " + std::to_string(movedBlocks.size()) + " block(s) by (" +
+            std::to_string(delta.x) + ", " +
+            std::to_string(delta.y) + ", " +
+            std::to_string(delta.z) + ")";
+        return true;
+    }
+    return false;
+}
+
 void VoxelEditor3D::SelectBlockAt(const VoxelCoord& coord) {
     if (m_voxelMap.HasBlock(coord)) {
         m_selection.SelectSingle(coord);
@@ -533,6 +664,8 @@ void VoxelEditor3D::ToggleBlockSelectionAt(const VoxelCoord& coord) {
 void VoxelEditor3D::ClearSelection() {
     m_selection.Clear();
     m_isSelectingBoxSecondCorner = false;
+    m_isDraggingMove = false;
+    m_moveDelta = { 0, 0, 0 };
 }
 
 bool VoxelEditor3D::CopySelection() {
@@ -908,7 +1041,14 @@ void VoxelEditor3D::SetToolMode(VoxelToolMode mode) {
     }
     m_toolMode = mode;
     m_isSelectingBoxSecondCorner = false;
-    m_statusMessage = std::string("Tool: ") + ToolModeToDisplayName(mode);
+    m_isDraggingMove = false;
+    m_moveDelta = { 0, 0, 0 };
+    if (mode == VoxelToolMode::Move && !m_selection.HasSelectedBlocks() && !m_selection.HasBox()) {
+        m_statusMessage = "Tool: Move (select blocks first with Select or Ctrl+Click)";
+    }
+    else {
+        m_statusMessage = std::string("Tool: ") + ToolModeToDisplayName(mode);
+    }
 }
 
 void VoxelEditor3D::SetSelectedBlockIndex(size_t idx) {
@@ -961,6 +1101,26 @@ void VoxelEditor3D::RenderScene(int /*screenWidth*/, int /*screenHeight*/) {
                 *m_hoverPlaceCoord,
                 m_placementFacing,
                 m_placementTurn,
+                false,
+                voxelSize,
+                false);
+        }
+    }
+    else if (m_toolMode == VoxelToolMode::Move) {
+        if (m_isDraggingMove) {
+            auto blocks = m_selection.CollectSelectedBlocks(m_voxelMap);
+            for (auto& b : blocks) {
+                b.coord.x += m_moveDelta.x;
+                b.coord.y += m_moveDelta.y;
+                b.coord.z += m_moveDelta.z;
+            }
+            VoxelRenderer3D::DrawGhostBlocks(blocks, m_registry, voxelSize, true);
+        }
+        else if (auto cursor = GetCurrentGridCursorCoord(true)) {
+            VoxelRenderer3D::DrawHoverPreview(
+                *cursor,
+                BlockFacing::North,
+                BlockQuarterTurn::Deg0,
                 false,
                 voxelSize,
                 false);

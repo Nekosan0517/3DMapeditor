@@ -12,7 +12,7 @@ namespace VoxelEditorUI {
 namespace {
 
 void DrawToolAndHistorySection(VoxelEditor3D& editor) {
-    ImGui::Text("Tool Mode (Keys: 1 / 2 / 3)");
+    ImGui::Text("Tool Mode (Keys: 1 / 2 / 3 / 4)");
 
     const VoxelToolMode current = editor.GetToolMode();
     auto drawModeButton = [&](const char* label, VoxelToolMode mode) {
@@ -33,6 +33,8 @@ void DrawToolAndHistorySection(VoxelEditor3D& editor) {
     drawModeButton("2:Select", VoxelToolMode::Select);
     ImGui::SameLine();
     drawModeButton("3:Fill", VoxelToolMode::Fill);
+    ImGui::SameLine();
+    drawModeButton("4:Move", VoxelToolMode::Move);
     ImGui::SameLine();
     ImGui::BeginDisabled(editor.GetClipboard().IsEmpty());
     drawModeButton("Paste", VoxelToolMode::Paste);
@@ -279,7 +281,7 @@ void RenderHudOverlay(const VoxelEditor3D& editor) {
 
     DrawFormatString(10, y, titleColor, "[3D Voxel Editor] Tool: %s", ToolModeToDisplayName(editor.GetToolMode())); y += step;
     DrawFormatString(10, y, textColor, "  Camera: Right Drag Orbit | Middle Drag Pan | Wheel Zoom | C Reset"); y += step;
-    DrawFormatString(10, y, textColor, "  Tools: [1] Place | [2] Select Box | [3] Bulk Fill (Enter=Apply)"); y += step;
+    DrawFormatString(10, y, textColor, "  Tools: [1] Place | [2] Select Box | [3] Bulk Fill (Enter) | [4] Move (Drag)"); y += step;
     DrawFormatString(10, y, textColor, "  Edit: Ctrl+Click Select | Ctrl+Shift+Click Multi | Shift+Click/Del Delete"); y += step;
     DrawFormatString(10, y, textColor, "  Commands: Ctrl+C Copy | Ctrl+X Cut | Ctrl+V Paste | Ctrl+Z/Y Undo/Redo | R Rotate"); y += step;
     DrawFormatString(10, y, textColor, "  Layer Y: %d (Q/E or Down/Up) | Blocks: %zu | Selected: %zu | Clip: %zu",
