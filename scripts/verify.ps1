@@ -11,7 +11,18 @@ $RepoRoot = Split-Path -Parent $PSScriptRoot
 Push-Location $RepoRoot
 
 try {
-    $vsRoot = "C:\Program Files\Microsoft Visual Studio\2022\Community"
+    $vsRoot = $null
+    $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+    if (Test-Path $vswhere) {
+        $detected = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath 2>$null
+        if ($detected -and (Test-Path $detected)) {
+            $vsRoot = $detected.Trim()
+        }
+    }
+    if (-not $vsRoot) {
+        $vsRoot = "C:\Program Files\Microsoft Visual Studio\2022\Community"
+    }
+
     $vcvars = Join-Path $vsRoot "VC\Auxiliary\Build\vcvars64.bat"
     $cmake  = Join-Path $vsRoot "Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\cmake.exe"
 
@@ -46,13 +57,33 @@ try {
             Write-Host "[verify] Updating SYMBOL_INDEX.md..."
             & $indexScript
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        } else {
+            Write-Host "[verify] Checking SYMBOL_INDEX.md..."
+            & $indexScript -Check
+            if ($LASTEXITCODE -ne 0) {
+                Write-Error "[verify] SYMBOL_INDEX.md is out of date. Re-run with -FixIndex."
+                exit $LASTEXITCODE
+            }
         }
-        Write-Host "[verify] Checking SYMBOL_INDEX.md..."
-        & $indexScript -Check
-        if ($LASTEXITCODE -ne 0) {
-            Write-Error "[verify] SYMBOL_INDEX.md is out of date. Re-run with -FixIndex."
-            exit $LASTEXITCODE
+    }
+
+    # Check 15KB (15360 bytes) limit on project Markdown files
+    $maxMdBytes = 15360
+    $mdTargets = @()
+    $mdTargets += Get-ChildItem -Path $RepoRoot -File -Filter *.md -ErrorAction SilentlyContinue
+    foreach ($sub in @("docs", "src", ".agents")) {
+        $p = Join-Path $RepoRoot $sub
+        if (Test-Path $p) {
+            $mdTargets += Get-ChildItem -Path $p -Recurse -File -Filter *.md -ErrorAction SilentlyContinue
         }
+    }
+    $oversized = $mdTargets | Where-Object { $_.Length -gt $maxMdBytes }
+    if ($oversized) {
+        foreach ($f in $oversized) {
+            $rel = $f.FullName.Substring($RepoRoot.Length + 1).Replace('\', '/')
+            Write-Host ("[verify] MD size limit exceeded (> {0} bytes): {1} ({2} bytes)" -f $maxMdBytes, $rel, $f.Length)
+        }
+        exit 1
     }
 
     Write-Host "[verify] OK"
