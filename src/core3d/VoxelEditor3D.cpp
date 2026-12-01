@@ -484,7 +484,9 @@ void VoxelEditor3D::PlaceBlockAt(const VoxelCoord& coord) {
         {});
 
     if (m_history.Execute(std::move(cmd), m_voxelMap)) {
-        SelectBlockAt(coord);
+        if (m_autoFollowPlacedBlock) {
+            SelectBlockAt(coord);
+        }
         m_statusMessage = "Placed " + displayName + " at (" +
             std::to_string(coord.x) + ", " +
             std::to_string(coord.y) + ", " +

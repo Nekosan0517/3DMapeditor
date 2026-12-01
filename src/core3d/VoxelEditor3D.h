@@ -108,6 +108,7 @@ public:
     BlockFacing& PlacementFacing() { return m_placementFacing; }
     BlockQuarterTurn& PlacementTurn() { return m_placementTurn; }
     bool& RotateHoveredOnR() { return m_rotateHoveredOnR; }
+    bool& AutoFollowPlacedBlock() { return m_autoFollowPlacedBlock; }
 
     VoxelFillShape& FillShape() { return m_fillShape; }
     VoxelFillShape GetFillShape() const { return m_fillShape; }
@@ -156,6 +157,7 @@ private:
     BlockFacing m_placementFacing = BlockFacing::North;
     BlockQuarterTurn m_placementTurn = BlockQuarterTurn::Deg0;
     bool m_rotateHoveredOnR = true;
+    bool m_autoFollowPlacedBlock = false;
 
     // Select-box 2-click state
     bool m_isSelectingBoxSecondCorner = false;

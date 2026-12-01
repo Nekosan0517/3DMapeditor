@@ -303,6 +303,8 @@ void RenderToolsWindow(
     if (ImGui::Button("Reset Camera (C)")) {
         editor.ResetCameraAndSelection();
     }
+    ImGui::SameLine();
+    ImGui::Checkbox("Auto-Follow on Place", &editor.AutoFollowPlacedBlock());
     ImGui::TextWrapped("Status: %s", editor.GetStatusMessage().c_str());
     ImGui::Separator();
 
