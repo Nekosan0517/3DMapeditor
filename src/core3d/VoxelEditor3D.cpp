@@ -76,8 +76,12 @@ void VoxelEditor3D::Update(bool allowMouseInput, bool allowKeyboardInput) {
     m_isCtrlHeld = allowKeyboardInput &&
         (m_currKeys[KEY_INPUT_LCONTROL] || m_currKeys[KEY_INPUT_RCONTROL]);
 
+    const int prevActiveLayerY = m_activeLayerY;
     if (allowKeyboardInput) {
         HandleKeyboardShortcuts();
+    }
+    if (allowMouseInput && m_activeLayerY != prevActiveLayerY) {
+        UpdateHoverTarget();
     }
 
     if (canUseLeftMouse) {
@@ -124,10 +128,15 @@ void VoxelEditor3D::UpdateHoverTarget() {
     GetMousePoint(&mx, &my);
 
     Ray3D ray = m_camera.ScreenToRay(mx, my);
-    m_hoverHit = RaycastVoxelMap(ray, m_voxelMap);
+    m_hoverHit = RaycastVoxelMap(ray, m_voxelMap, m_activeLayerY);
 
     if (m_hoverHit) {
-        m_hoverPlaceCoord = m_hoverHit->adjacentCoord;
+        if (m_hoverHit->adjacentCoord.y >= m_activeLayerY) {
+            m_hoverPlaceCoord = m_hoverHit->adjacentCoord;
+        }
+        else {
+            m_hoverPlaceCoord = std::nullopt;
+        }
     }
     else {
         m_hoverPlaceCoord = RaycastEditPlane(

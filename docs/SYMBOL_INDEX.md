@@ -8,8 +8,8 @@
 | Module | Files | Total Lines |
 |--------|------:|------------:|
 | `src/app/` | 4 | 147 |
-| `src/core3d/` | 27 | 4182 |
-| **Total** | **31** | **4329** |
+| `src/core3d/` | 27 | 4201 |
+| **Total** | **31** | **4348** |
 
 ## `src/app/`
 
@@ -36,11 +36,11 @@
 ### `src/core3d/BlockRegistry.h` (43 lines)
 - **Symbols**: `namespace Core3D` (L8), `struct ColorRGB` (L10), `struct BlockDefinition` (L18), `class BlockRegistry` (L27)
 
-### `src/core3d/Camera3D.cpp` (275 lines)
+### `src/core3d/Camera3D.cpp` (281 lines)
 - **Includes**: `core3d/Camera3D.h`
-- **Symbols**: `Core3D::IntersectRayAABB()` (L24), `Camera3D::Reset()` (L81), `Camera3D::FocusOn()` (L89), `Camera3D::UpdateFocusTransition()` (L99), `Camera3D::Update()` (L115), `Camera3D::GetPosition()` (L180), `Camera3D::ApplyToDxLib()` (L193), `Camera3D::ScreenToRay()` (L198), `Core3D::RaycastVoxelMap()` (L212), `Core3D::RaycastEditPlane()` (L248)
+- **Symbols**: `Core3D::IntersectRayAABB()` (L24), `Camera3D::Reset()` (L81), `Camera3D::FocusOn()` (L89), `Camera3D::UpdateFocusTransition()` (L99), `Camera3D::Update()` (L115), `Camera3D::GetPosition()` (L180), `Camera3D::ApplyToDxLib()` (L193), `Camera3D::ScreenToRay()` (L198), `Core3D::RaycastVoxelMap()` (L212), `Core3D::RaycastEditPlane()` (L254)
 
-### `src/core3d/Camera3D.h` (63 lines)
+### `src/core3d/Camera3D.h` (67 lines)
 - **Includes**: `core3d/VoxelMap.h`
 - **Symbols**: `namespace Core3D` (L8), `struct Ray3D` (L10), `struct VoxelRaycastHit` (L15), `class Camera3D` (L23)
 
@@ -74,9 +74,9 @@
 ### `src/core3d/ModelLoader.h` (40 lines)
 - **Symbols**: `namespace Core3D` (L8), `struct MeshData3D` (L10), `struct ModelData3D` (L17), `class ModelLoader` (L25)
 
-### `src/core3d/VoxelEditor3D.cpp` (1180 lines)
+### `src/core3d/VoxelEditor3D.cpp` (1189 lines)
 - **Includes**: `core3d/VoxelEditor3D.h`, `core3d/MapJsonSerializer.h`, `core3d/VoxelEditorUI.h`
-- **Symbols**: `Core3D::ToolModeToDisplayName()` (L14), `VoxelEditor3D::Update()` (L29), `VoxelEditor3D::UpdateKeyStates()` (L93), `VoxelEditor3D::IsKeyJustPressed()` (L106), `VoxelEditor3D::IsLeftMouseJustPressed()` (L114), `VoxelEditor3D::UpdateHoverTarget()` (L121), `VoxelEditor3D::GetCurrentGridCursorCoord()` (L141), `VoxelEditor3D::HandleKeyboardShortcuts()` (L154), `VoxelEditor3D::HandleMouseActions()` (L265), `VoxelEditor3D::HandlePlaceToolClick()` (L316), `VoxelEditor3D::HandleSelectToolClick()` (L329), `VoxelEditor3D::UpdateMoveToolDrag()` (L366), `VoxelEditor3D::HandleFillToolClick()` (L411), `VoxelEditor3D::HandlePasteToolClick()` (L443), `VoxelEditor3D::MakePlacementTemplateBlock()` (L451), `VoxelEditor3D::PlaceBlockAt()` (L470), `VoxelEditor3D::RemoveBlockAt()` (L497), `VoxelEditor3D::DeleteSelectedBlocks()` (L515), `VoxelEditor3D::RotateBlockAt()` (L542), `VoxelEditor3D::RotateSelectedBlocks()` (L566), `VoxelEditor3D::MoveSelectedBlocks()` (L595), `VoxelEditor3D::FocusCameraOnSelection()` (L646), `VoxelEditor3D::SelectBlockAt()` (L672), `VoxelEditor3D::ToggleBlockSelectionAt()` (L680), `VoxelEditor3D::ClearSelection()` (L688), `VoxelEditor3D::CopySelection()` (L695), `VoxelEditor3D::CutSelection()` (L709), `VoxelEditor3D::EnterPasteMode()` (L736), `VoxelEditor3D::PasteAt()` (L747), `VoxelEditor3D::RotateClipboard()` (L770), `VoxelEditor3D::GetActiveFillBounds()` (L780), `VoxelEditor3D::ApplyFill()` (L793), `VoxelEditor3D::ClearFillRegion()` (L828), `VoxelEditor3D::SetFillCorners()` (L861), `VoxelEditor3D::ResetFillCorners()` (L868), `VoxelEditor3D::SetFillHasBothCorners()` (L873), `VoxelEditor3D::Undo()` (L878), `VoxelEditor3D::Redo()` (L892), `VoxelEditor3D::PopulateDemoBlocks()` (L906), `VoxelEditor3D::ClearMap()` (L967), `VoxelEditor3D::SaveToJson()` (L992), `VoxelEditor3D::LoadFromJson()` (L998), `VoxelEditor3D::RegisterModelBlock()` (L1011), `VoxelEditor3D::ResetCameraAndSelection()` (L1027), `VoxelEditor3D::SetToolMode()` (L1033), `VoxelEditor3D::SetSelectedBlockIndex()` (L1050), `VoxelEditor3D::RenderScene()` (L1057), `VoxelEditor3D::RenderUI()` (L1167)
+- **Symbols**: `Core3D::ToolModeToDisplayName()` (L14), `VoxelEditor3D::Update()` (L29), `VoxelEditor3D::UpdateKeyStates()` (L97), `VoxelEditor3D::IsKeyJustPressed()` (L110), `VoxelEditor3D::IsLeftMouseJustPressed()` (L118), `VoxelEditor3D::UpdateHoverTarget()` (L125), `VoxelEditor3D::GetCurrentGridCursorCoord()` (L150), `VoxelEditor3D::HandleKeyboardShortcuts()` (L163), `VoxelEditor3D::HandleMouseActions()` (L274), `VoxelEditor3D::HandlePlaceToolClick()` (L325), `VoxelEditor3D::HandleSelectToolClick()` (L338), `VoxelEditor3D::UpdateMoveToolDrag()` (L375), `VoxelEditor3D::HandleFillToolClick()` (L420), `VoxelEditor3D::HandlePasteToolClick()` (L452), `VoxelEditor3D::MakePlacementTemplateBlock()` (L460), `VoxelEditor3D::PlaceBlockAt()` (L479), `VoxelEditor3D::RemoveBlockAt()` (L506), `VoxelEditor3D::DeleteSelectedBlocks()` (L524), `VoxelEditor3D::RotateBlockAt()` (L551), `VoxelEditor3D::RotateSelectedBlocks()` (L575), `VoxelEditor3D::MoveSelectedBlocks()` (L604), `VoxelEditor3D::FocusCameraOnSelection()` (L655), `VoxelEditor3D::SelectBlockAt()` (L681), `VoxelEditor3D::ToggleBlockSelectionAt()` (L689), `VoxelEditor3D::ClearSelection()` (L697), `VoxelEditor3D::CopySelection()` (L704), `VoxelEditor3D::CutSelection()` (L718), `VoxelEditor3D::EnterPasteMode()` (L745), `VoxelEditor3D::PasteAt()` (L756), `VoxelEditor3D::RotateClipboard()` (L779), `VoxelEditor3D::GetActiveFillBounds()` (L789), `VoxelEditor3D::ApplyFill()` (L802), `VoxelEditor3D::ClearFillRegion()` (L837), `VoxelEditor3D::SetFillCorners()` (L870), `VoxelEditor3D::ResetFillCorners()` (L877), `VoxelEditor3D::SetFillHasBothCorners()` (L882), `VoxelEditor3D::Undo()` (L887), `VoxelEditor3D::Redo()` (L901), `VoxelEditor3D::PopulateDemoBlocks()` (L915), `VoxelEditor3D::ClearMap()` (L976), `VoxelEditor3D::SaveToJson()` (L1001), `VoxelEditor3D::LoadFromJson()` (L1007), `VoxelEditor3D::RegisterModelBlock()` (L1020), `VoxelEditor3D::ResetCameraAndSelection()` (L1036), `VoxelEditor3D::SetToolMode()` (L1042), `VoxelEditor3D::SetSelectedBlockIndex()` (L1059), `VoxelEditor3D::RenderScene()` (L1066), `VoxelEditor3D::RenderUI()` (L1176)
 
 ### `src/core3d/VoxelEditor3D.h` (198 lines)
 - **Includes**: `core3d/BlockRegistry.h`, `core3d/Camera3D.h`, `core3d/ModelCache.h`, `core3d/VoxelHistory.h`, `core3d/VoxelMap.h`, `core3d/VoxelOperations.h`, `core3d/VoxelRenderer3D.h`, `core3d/VoxelSelection.h`

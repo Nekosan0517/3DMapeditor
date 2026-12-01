@@ -56,7 +56,11 @@ private:
 };
 
 // Pure raycast utilities decoupled from Camera3D for easy testing or algorithm swaps (e.g. DDA).
-std::optional<VoxelRaycastHit> RaycastVoxelMap(const Ray3D& ray, const VoxelMap& map);
+// When minLayerY is specified, blocks below *minLayerY are ignored so rays never penetrate below the active layer.
+std::optional<VoxelRaycastHit> RaycastVoxelMap(
+    const Ray3D& ray,
+    const VoxelMap& map,
+    std::optional<int> minLayerY = std::nullopt);
 std::optional<VoxelCoord> RaycastEditPlane(const Ray3D& ray, int activeLayerY, float voxelSize, int maxGridExtent);
 
 } // namespace Core3D

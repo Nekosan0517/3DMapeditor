@@ -209,7 +209,10 @@ Ray3D Camera3D::ScreenToRay(int screenX, int screenY) const {
     return Ray3D{ nearPos, dir };
 }
 
-std::optional<VoxelRaycastHit> RaycastVoxelMap(const Ray3D& ray, const VoxelMap& map) {
+std::optional<VoxelRaycastHit> RaycastVoxelMap(
+    const Ray3D& ray,
+    const VoxelMap& map,
+    std::optional<int> minLayerY) {
     const float s = map.GetVoxelSize();
     const float half = s * 0.5f;
 
@@ -217,6 +220,9 @@ std::optional<VoxelRaycastHit> RaycastVoxelMap(const Ray3D& ray, const VoxelMap&
     float bestT = std::numeric_limits<float>::max();
 
     for (const auto& block : map.GetAllBlocks()) {
+        if (minLayerY && block.coord.y < *minLayerY) {
+            continue;
+        }
         VECTOR center = VGet(
             static_cast<float>(block.coord.x) * s,
             static_cast<float>(block.coord.y) * s,
