@@ -73,6 +73,11 @@ if(MSVC)
         /Zc:__cplusplus
         /utf-8   # all sources are UTF-8 (no BOM)
     )
+    # Workaround for CMake on Japanese Windows + Ninja: fix garbled /showIncludes prefix
+    # so Ninja accurately tracks header dependencies when /utf-8 is enabled.
+    if(CMAKE_GENERATOR STREQUAL "Ninja" AND CMAKE_CL_SHOWINCLUDES_PREFIX MATCHES "繝｡繝｢")
+        set(CMAKE_CL_SHOWINCLUDES_PREFIX "メモ: インクルード ファイル:  ")
+    endif()
     target_compile_definitions(Mapeditor PRIVATE
         _MBCS
         _CRT_SECURE_NO_WARNINGS
