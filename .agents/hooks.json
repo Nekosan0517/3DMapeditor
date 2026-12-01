@@ -1,0 +1,16 @@
+{
+  "token-efficiency-guard": {
+    "PreToolUse": [
+      {
+        "matcher": "run_command|read_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node ./hooks/guard.js",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}
