@@ -1,36 +1,26 @@
 # 3DMapeditor
 
-DxLib + Dear ImGui + Assimp + nlohmann/json を用いた 3D ボクセルマップエディタです。
+DxLib + Dear ImGui + Assimp + nlohmann/json 製 3D ボクセルマップエディタ。
 
-- ディレクトリ構成・目的別のファイル索引: [`docs/INDEX.md`](docs/INDEX.md)
-- 設計・規約: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
+- 索引: [`docs/INDEX.md`](docs/INDEX.md)
+- 設計・独自仕様: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 
 ## セットアップ
 
-DxLib（NuGet パッケージ）は git 管理外です。初回のみ復元してください。
+DxLib（git 管理外）初回復元:
 
 ```powershell
 .\scripts\restore_dxlib.ps1
 ```
 
-vcpkg の依存（imgui / nlohmann-json / assimp）は CMake 構成時に `build/vcpkg_installed/` へ自動インストールされます。
+vcpkg 依存（imgui / nlohmann-json / assimp）は CMake 構成時に `build/vcpkg_installed/` へ自動展開。
 
-## ビルドと実行
-
-VS Code のタスク（`.vscode/tasks.json`）または Visual Studio 2022 の Developer Command Prompt から CMake Preset を使ってビルドします。
-
-```bat
-cmake --preset x64-debug
-cmake --build --preset x64-debug
-```
-
-実行バイナリは `build/x64-debug/Mapeditor.exe` に出力されます。
-
-## 索引の更新
-
-ソースファイルの追加・移動・関数の追加/削除後は `docs/SYMBOL_INDEX.md` を再生成してください。
+## ビルド・検証
 
 ```powershell
-.\scripts\generate_index.ps1          # 再生成
-.\scripts\generate_index.ps1 -Check   # 最新か検証のみ（古ければ exit 1）
+.\scripts\verify.ps1                 # x64-debug ビルド + 索引・MD容量検証
+.\scripts\verify.ps1 -FixIndex       # 索引自動更新込み
+.\scripts\verify.ps1 -Configure      # CMake 再構成込み
 ```
+
+出力バイナリ: `build/x64-debug/Mapeditor.exe`

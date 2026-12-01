@@ -1,66 +1,45 @@
-# 3DMapeditor アーキテクチャ概要 (`docs/ARCHITECTURE.md`)
+# 3DMapeditor アーキテクチャ要点
 
-> ファイル単位の行数・シンボル位置は [`SYMBOL_INDEX.md`](SYMBOL_INDEX.md) を参照（本書には書かない＝陳腐化防止）。
+> 行数・シンボル位置は [`SYMBOL_INDEX.md`](SYMBOL_INDEX.md) 参照。
 
-## 1. 全体構成
-
-**3Dボクセルエディタ (`core3d`)** と **アプリケーション基盤 (`app`)** から構成される C++20 / DxLib / Dear ImGui アプリケーションです。
+## 依存構造
 
 ```mermaid
 flowchart TD
     app["src/app/ (Win, Config, FileDialog)"]
-    core3d_ctrl["src/core3d/ Controller & UI (VoxelEditor3D, VoxelEditorUI)"]
-    core3d_edit["src/core3d/ Edit Logic (VoxelSelection, VoxelHistory, VoxelOperations)"]
-    core3d_data["src/core3d/ Data & I/O (VoxelMap, VoxelTypes, BlockRegistry, MapJsonSerializer)"]
-    core3d_gfx["src/core3d/ Rendering (VoxelRenderer3D, Camera3D, ModelLoader, ModelCache, ImGuiManager)"]
+    ctrl["src/core3d/ Control & UI (VoxelEditor3D 4-TU, VoxelEditorUI)"]
+    edit["src/core3d/ Edit (VoxelSelection, VoxelHistory, VoxelOperations)"]
+    data["src/core3d/ Data & I/O (VoxelMap, VoxelTypes, BlockRegistry, MapJsonSerializer)"]
+    gfx["src/core3d/ Rendering (VoxelRenderer3D, Camera3D, ModelLoader, ModelCache, ImGuiManager)"]
 
-    app --> core3d_ctrl
-    app --> core3d_gfx
-    core3d_ctrl --> core3d_edit
-    core3d_ctrl --> core3d_data
-    core3d_ctrl --> core3d_gfx
-    core3d_edit --> core3d_data
-    core3d_gfx --> core3d_data
+    app --> ctrl
+    app --> gfx
+    ctrl --> edit
+    ctrl --> data
+    ctrl --> gfx
+    edit --> data
+    gfx --> data
 ```
 
-### `src/app/` の責務
-- **エントリーポイント・設定**: `Win.cpp`（DxLib / ImGui 初期化とメインループ）、`Config.h`（ウィンドウサイズ等の定数）
-- **OS 連携**: `FileDialog`（Win32 `GetOpenFileNameA` / `GetSaveFileNameA` のラッパー）
+- `VoxelEditor3D` 実装は 4 TU に分割（`VoxelEditor3D.cpp` / `VoxelEditorInput.cpp` / `VoxelEditorActions.cpp` / `VoxelEditorBulkOps.cpp`）
 
-### `src/core3d/` の責務分割
-- **状態・制御**: `VoxelEditor3D`（ツールモード・入力・編集アクションのオーケストレーション）
-- **UI**: `VoxelEditorUI`（ImGui ツールパネル & DxLib HUD オーバーレイ）
-- **選択**: `VoxelSelection`（単体／複数ブロック選択、`VoxelBounds` 3D範囲ボックス）
-- **履歴**: `VoxelHistory`（`IVoxelCommand` / `VoxelBatchCommand` による原子的 Undo / Redo）
-- **一括操作**: `VoxelOperations`（`VoxelClipboard` によるコピー・Y軸回転・貼付、`VoxelFillShape` による平面・立方埋め尽くし）
-- **描画**: `VoxelRenderer3D`（グリッド・ボクセル・向き矢印・選択枠・ゴーストプレビュー）、`Camera3D`（オービットカメラ＋レイキャスト）
-- **データ・I/O**: `VoxelMap`, `VoxelTypes`, `BlockRegistry`, `MapJsonSerializer`, `ModelLoader`, `ModelCache`, `ImGuiManager`
+## メインループ (`src/app/Win.cpp`)
 
-## 2. ビルド・依存ライブラリ
+1. 初期化: Direct3D 11 指定 → `DxLib_Init()` → `ImGuiManager::Init()` → `VoxelEditor3D` 生成
+2. フレーム: `ImGuiManager::BeginFrame()` → `Update()` → `ClearDrawScreen()` → `RenderScene()` → `RenderUI()` → `ImGuiManager::EndFrameAndRender()` → `ScreenFlip()`
+3. 終了: `ImGuiManager::Shutdown()` → `DxLib_End()`
 
-- **ビルド**: CMake 3.21+ (`CMakeLists.txt` + `CMakePresets.json`) + Ninja + MSVC (`cl.exe`, C++20, `/utf-8`)
-- **DxLib**: `packages/DxLib.vc.3.2.4.3/build/native`（NuGet。git 管理外、`scripts/restore_dxlib.ps1` で復元。Direct3D 11 で初期化）
-- **vcpkg** (`vcpkg.json`): Dear ImGui (`dx11-binding`, `win32-binding`)、nlohmann/json、Assimp。インストール先は `build/vcpkg_installed/`
+## 独自仕様・ビルド制約（コードから推測しにくい点）
 
-## 3. メインループ (`src/app/Win.cpp`)
+- **ビルド系**: CMake 3.21+ / Ninja / MSVC C++20 (`/utf-8`)。`cmake` / `git` は PATH 未登録のため `.\scripts\verify.ps1` / `.\scripts\git.cmd` 必須
+- **日本語 Windows + Ninja 回避**: `/utf-8` 下での `/showIncludes` 文字化け対策として `CMakeLists.txt` で `CMAKE_CL_SHOWINCLUDES_PREFIX` を補正済み
+- **DxLib / 文字コード**: DxLib は `packages/DxLib.vc.3.2.4.3/build/native`（git 管理外、`.\scripts\restore_dxlib.ps1` で復元）。`_MBCS` 動作のため画面文字列は ASCII 限定
+- **vcpkg**: `vcpkg.json`（ImGui DX11/Win32, nlohmann/json, Assimp）は `build/vcpkg_installed/` へ自動展開
+- **インクルードパス**: `src/` のみ登録（ファイル名単体 `#include` はビルドエラー）
+- **編集履歴原則**: `VoxelMap` 変更は `VoxelBatchCommand` + `VoxelHistory::Execute()` 経由必須
 
-1. **初期化**: Direct3D 11 指定 → `DxLib_Init()` → `Core3D::ImGuiManager::Init()` → `Core3D::VoxelEditor3D` 生成（初期デモ配置）
-2. **更新・描画**:
-   - `Core3D::ImGuiManager::BeginFrame()`
-   - `VoxelEditor3D::Update()` → `ClearDrawScreen()` → `VoxelEditor3D::RenderScene()` → `VoxelEditor3D::RenderUI()`
-   - `Core3D::ImGuiManager::EndFrameAndRender()` → `ScreenFlip()`
-3. **終了処理**: `Core3D::ImGuiManager::Shutdown()` → `DxLib_End()`
+## 拡張ポイント
 
-## 4. コーディング規約
-
-- **文字コード**: 全ソースは **UTF-8（BOMなし）**。MSVC には `/utf-8` を指定済み。`scripts/*.ps1` のみ Windows PowerShell 5.1 対応のため UTF-8（BOM付き）。
-- **インクルード**: 自プロジェクトのヘッダは必ず `src/` 相対（例: `#include "core3d/VoxelMap.h"`）。CMake のインクルードパスは `src/` のみなので、ファイル名だけの `#include` はビルドエラーになる。
-- **文字列リテラル**: DxLib は `_MBCS`（Shift-JIS 想定）で動作しているため、画面表示する文字列リテラルは現状 ASCII のみ。日本語を表示する場合は `SetUseCharCodeFormat(DX_CHARCODEFORMAT_UTF8)` の導入を先に検討すること。
-- **3D 編集操作の原則**: `VoxelMap` を変更する編集操作は必ず `VoxelBatchCommand` 経由で `VoxelHistory::Execute()` を通すこと（Undo/Redo の一貫性を維持するため）。
-
-## 5. 今後の拡張ポイント
-
-- `VoxelBatchCommand` の他に専用コマンド（例: 選択範囲移動コマンド、スポイト／置換コマンド）を `IVoxelCommand` 派生で追加可能
-- `VoxelOperations` に斜面・階段・円柱・球体などの新しい `VoxelFillShape` を追加可能
-- `VoxelMap` の `ConsumeDirtyChunks()` を利用したチャンク単位のメッシュ結合レンダリング最適化
-- `VoxelEditor3D.cpp` が肥大化してきたため、ツール別ハンドラ（選択・移動・埋尽・入力）への分割候補
+- `IVoxelCommand` 派生による専用コマンド追加（選択移動・スポイト・置換）
+- `VoxelOperations` への新 `VoxelFillShape` 追加（斜面・階段・円柱・球体）
+- `VoxelMap::ConsumeDirtyChunks()` 利用のチャンク単位メッシュ結合描画最適化
