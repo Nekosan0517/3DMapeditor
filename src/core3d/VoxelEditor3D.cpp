@@ -61,17 +61,9 @@ void VoxelEditor3D::Update(bool allowMouseInput, bool allowKeyboardInput) {
         m_hoverPlaceCoord.reset();
     }
 
-    // On right mouse press, orbit around the explicitly selected pivot block (if any).
+    // On right mouse press, smoothly re-center on the selected block(s) if panned away.
     if (canUseRightMouse && rightDown && !m_prevRightMouse) {
-        m_selection.PruneMissingBlocks(m_voxelMap);
-        if (auto pivotCoord = m_selection.GetPrimaryCoord()) {
-            const float s = m_voxelMap.GetVoxelSize();
-            VECTOR pivot = VGet(
-                static_cast<float>(pivotCoord->x) * s,
-                static_cast<float>(pivotCoord->y) * s,
-                static_cast<float>(pivotCoord->z) * s);
-            m_camera.FocusOnPreservingPosition(pivot);
-        }
+        FocusCameraOnSelection();
     }
     m_prevRightMouse = rightDown;
 
@@ -360,6 +352,7 @@ void VoxelEditor3D::HandleSelectToolClick() {
         m_selection.CaptureBlocksInBox(m_voxelMap);
         m_isSelectingBoxSecondCorner = false;
         if (m_selection.HasSelectedBlocks()) {
+            FocusCameraOnSelection();
             m_toolMode = VoxelToolMode::Move;
             m_statusMessage = "Selected " + std::to_string(m_selection.GetSelectedBlockCount()) +
                 " block(s) -> Move mode (Left Drag to move)";
@@ -638,6 +631,7 @@ bool VoxelEditor3D::MoveSelectedBlocks(const VoxelCoord& delta) {
                 { oldBox->min.x + delta.x, oldBox->min.y + delta.y, oldBox->min.z + delta.z },
                 { oldBox->max.x + delta.x, oldBox->max.y + delta.y, oldBox->max.z + delta.z });
         }
+        FocusCameraOnSelection();
         m_statusMessage = "Moved " + std::to_string(movedBlocks.size()) + " block(s) by (" +
             std::to_string(delta.x) + ", " +
             std::to_string(delta.y) + ", " +
@@ -647,16 +641,44 @@ bool VoxelEditor3D::MoveSelectedBlocks(const VoxelCoord& delta) {
     return false;
 }
 
+void VoxelEditor3D::FocusCameraOnSelection() {
+    m_selection.PruneMissingBlocks(m_voxelMap);
+    const auto coords = m_selection.GetSelectedCoords();
+    if (coords.empty()) {
+        return;
+    }
+
+    VoxelCoord minC = coords.front();
+    VoxelCoord maxC = coords.front();
+    for (const auto& c : coords) {
+        minC.x = std::min(minC.x, c.x);
+        minC.y = std::min(minC.y, c.y);
+        minC.z = std::min(minC.z, c.z);
+        maxC.x = std::max(maxC.x, c.x);
+        maxC.y = std::max(maxC.y, c.y);
+        maxC.z = std::max(maxC.z, c.z);
+    }
+
+    const float s = m_voxelMap.GetVoxelSize();
+    VECTOR pivot = VGet(
+        static_cast<float>(minC.x + maxC.x) * 0.5f * s,
+        static_cast<float>(minC.y + maxC.y) * 0.5f * s,
+        static_cast<float>(minC.z + maxC.z) * 0.5f * s);
+    m_camera.FocusOn(pivot);
+}
+
 void VoxelEditor3D::SelectBlockAt(const VoxelCoord& coord) {
     if (m_voxelMap.HasBlock(coord)) {
         m_selection.SelectSingle(coord);
         m_isSelectingBoxSecondCorner = false;
+        FocusCameraOnSelection();
     }
 }
 
 void VoxelEditor3D::ToggleBlockSelectionAt(const VoxelCoord& coord) {
     if (m_voxelMap.HasBlock(coord)) {
         m_selection.ToggleBlock(coord);
+        FocusCameraOnSelection();
         m_statusMessage = "Selected blocks: " + std::to_string(m_selection.GetSelectedBlockCount());
     }
 }

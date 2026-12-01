@@ -2,6 +2,7 @@
 
 #include "DxLib.h"
 #include "core3d/VoxelMap.h"
+#include <chrono>
 #include <optional>
 
 namespace Core3D {
@@ -24,7 +25,7 @@ public:
     Camera3D();
 
     void Reset();
-    void FocusOnPreservingPosition(const VECTOR& newTarget);
+    void FocusOn(const VECTOR& newTarget);
     void Update(bool allowInput);
     void ApplyToDxLib() const;
 
@@ -38,10 +39,16 @@ public:
     Ray3D ScreenToRay(int screenX, int screenY) const;
 
 private:
+    void UpdateFocusTransition(float dt);
+
     VECTOR m_target{ 0.0f, 0.0f, 0.0f };
+    std::optional<VECTOR> m_focusTarget;
     float m_yaw = -0.785398f;   // -45 deg
     float m_pitch = 0.610865f;  // ~35 deg
     float m_distance = 18.0f;
+
+    std::chrono::steady_clock::time_point m_lastUpdateTime{};
+    bool m_hasLastUpdateTime = false;
 
     int m_prevMouseX = 0;
     int m_prevMouseY = 0;

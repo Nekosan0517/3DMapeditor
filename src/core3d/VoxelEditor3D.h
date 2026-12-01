@@ -127,6 +127,7 @@ private:
 
     void HandleKeyboardShortcuts();
     void UpdateHoverTarget();
+    void FocusCameraOnSelection();
     void HandleMouseActions();
     void HandlePlaceToolClick();
     void HandleSelectToolClick();

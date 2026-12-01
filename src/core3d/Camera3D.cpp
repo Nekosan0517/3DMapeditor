@@ -17,6 +17,9 @@ constexpr float kMaxDistance = 120.0f;
 constexpr float kOrbitSensitivity = 0.0065f;
 constexpr float kPanSensitivity = 0.0018f;
 constexpr float kZoomFactor = 0.88f;
+constexpr float kFocusSmoothSpeed = 16.0f;
+constexpr float kFocusSnapEpsilon = 0.005f;
+constexpr float kMaxDeltaTime = 0.1f;
 
 bool IntersectRayAABB(
     const Ray3D& ray,
@@ -77,28 +80,48 @@ Camera3D::Camera3D() {
 
 void Camera3D::Reset() {
     m_target = VGet(0.0f, 0.0f, 0.0f);
+    m_focusTarget.reset();
     m_yaw = -0.785398f;
     m_pitch = 0.610865f;
     m_distance = 18.0f;
 }
 
-void Camera3D::FocusOnPreservingPosition(const VECTOR& newTarget) {
-    VECTOR currentPos = GetPosition();
-    VECTOR offset = VSub(currentPos, newTarget);
-    float dist = VSize(offset);
+void Camera3D::FocusOn(const VECTOR& newTarget) {
+    VECTOR diff = VSub(newTarget, m_target);
+    if (VSize(diff) <= kFocusSnapEpsilon) {
+        m_target = newTarget;
+        m_focusTarget.reset();
+        return;
+    }
+    m_focusTarget = newTarget;
+}
 
-    m_target = newTarget;
-    if (dist < 0.05f) {
+void Camera3D::UpdateFocusTransition(float dt) {
+    if (!m_focusTarget) {
         return;
     }
 
-    m_distance = std::clamp(dist, kMinDistance, kMaxDistance);
-    float sinPitch = std::clamp(offset.y / dist, -1.0f, 1.0f);
-    m_pitch = std::clamp(std::asin(sinPitch), kMinPitch, kMaxPitch);
-    m_yaw = std::atan2(offset.x, -offset.z);
+    VECTOR diff = VSub(*m_focusTarget, m_target);
+    if (VSize(diff) <= kFocusSnapEpsilon) {
+        m_target = *m_focusTarget;
+        m_focusTarget.reset();
+        return;
+    }
+
+    const float alpha = 1.0f - std::exp(-kFocusSmoothSpeed * dt);
+    m_target = VAdd(m_target, VScale(diff, alpha));
 }
 
 void Camera3D::Update(bool allowInput) {
+    const auto now = std::chrono::steady_clock::now();
+    float dt = 1.0f / 60.0f;
+    if (m_hasLastUpdateTime) {
+        dt = std::chrono::duration<float>(now - m_lastUpdateTime).count();
+        dt = std::clamp(dt, 0.0f, kMaxDeltaTime);
+    }
+    m_lastUpdateTime = now;
+    m_hasLastUpdateTime = true;
+
     int mouseX = 0;
     int mouseY = 0;
     GetMousePoint(&mouseX, &mouseY);
@@ -117,6 +140,7 @@ void Camera3D::Update(bool allowInput) {
     if (!allowInput) {
         // Consume wheel delta while hovering UI so it does not leak later.
         GetMouseWheelRotVol();
+        UpdateFocusTransition(dt);
         return;
     }
 
@@ -131,6 +155,7 @@ void Camera3D::Update(bool allowInput) {
 
     // Middle drag: pan target along camera right & up axes
     if ((mouseButtons & MOUSE_INPUT_MIDDLE) != 0) {
+        m_focusTarget.reset();
         VECTOR pos = GetPosition();
         VECTOR forward = VNorm(VSub(m_target, pos));
         VECTOR worldUp = VGet(0.0f, 1.0f, 0.0f);
@@ -148,6 +173,8 @@ void Camera3D::Update(bool allowInput) {
         float scale = std::pow(kZoomFactor, static_cast<float>(wheel));
         m_distance = std::clamp(m_distance * scale, kMinDistance, kMaxDistance);
     }
+
+    UpdateFocusTransition(dt);
 }
 
 VECTOR Camera3D::GetPosition() const {
