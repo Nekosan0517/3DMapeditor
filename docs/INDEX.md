@@ -10,7 +10,10 @@
 ### 3D ボクセルエディタ (`src/core3d/`)
 | やりたいこと / 調査対象 | まず読むファイル | 関連ファイル |
 |---|---|---|
-| 3Dエディタ本体（ツール切替・入力・配置/削除/移動/回転/コピペ/埋尽の統合） | `src/core3d/VoxelEditor3D.h` / `.cpp` | `VoxelEditorUI.h`, `VoxelSelection.h`, `VoxelHistory.h`, `VoxelOperations.h` |
+| 3Dエディタ本体（フレーム更新・ホバー/レイキャスト・3Dシーン描画統括） | `src/core3d/VoxelEditor3D.h` / `.cpp` | `VoxelEditorUI.h`, `VoxelRenderer3D.h`, `Camera3D.h` |
+| 3Dエディタ入力処理（キーボードショートカット・マウス/ツール操作・移動ドラッグ） | `src/core3d/VoxelEditorInput.cpp` | `src/core3d/VoxelEditor3D.h` |
+| 3Dエディタ基本編集（配置・削除・回転・移動・選択・カメラフォーカス・Undo/Redo） | `src/core3d/VoxelEditorActions.cpp` | `src/core3d/VoxelEditor3D.h`, `VoxelHistory.h`, `VoxelSelection.h` |
+| 3Dエディタ一括操作（コピペ・埋尽・デモ生成・全消去・JSON入出力・モデル登録） | `src/core3d/VoxelEditorBulkOps.cpp` | `src/core3d/VoxelEditor3D.h`, `VoxelOperations.h`, `MapJsonSerializer.h` |
 | 3Dエディタの ImGui ツールパネル & HUD オーバーレイ | `src/core3d/VoxelEditorUI.h` / `.cpp` | `src/core3d/VoxelEditor3D.h` |
 | 3D複数ブロック選択・3D範囲ボックス (`VoxelBounds`, `VoxelSelection`) | `src/core3d/VoxelSelection.h` / `.cpp` | `src/core3d/VoxelMap.h` |
 | 3D Undo / Redo コマンド履歴 (`IVoxelCommand`, `VoxelBatchCommand`, `VoxelHistory`) | `src/core3d/VoxelHistory.h` / `.cpp` | `src/core3d/VoxelMap.h` |
@@ -41,7 +44,7 @@
 | `src/core3d/` | 3Dボクセルエディタ本体、選択・履歴・コピペ・埋尽・描画・カメラ・モデル読込・JSON・ImGui | 読む |
 | `src/app/` | エントリーポイント (`WinMain`)、設定、Win32ファイルダイアログ | 読む |
 | `docs/` | この索引・シンボル索引（自動生成）・設計概要 | 読む |
-| `scripts/` | `generate_index.ps1`（索引生成/検証）、`restore_dxlib.ps1`（DxLib復元） | 必要時のみ |
+| `scripts/` | `verify.ps1`（ビルド+索引検証）、`git.ps1`（Gitラッパー）、`generate_index.ps1`（索引生成/検証）、`restore_dxlib.ps1`（DxLib復元） | 必要時のみ |
 | `packages/` | DxLib NuGet パッケージ（git 管理外・編集禁止） | 読まない |
 | `build/` | CMake 出力 + `build/vcpkg_installed/`（vcpkg 依存） | 読まない |
 
