@@ -53,7 +53,7 @@ void VoxelEditor3D::HandleKeyboardShortcuts() {
         SetToolMode(VoxelToolMode::Move);
     }
 
-    // Cancel active drag / box-select / fill step with Escape
+    // Reset / cancel active tool state with Escape
     if (IsKeyJustPressed(KEY_INPUT_ESCAPE)) {
         if (m_isDraggingMove) {
             CancelTransientToolStates();
@@ -72,6 +72,16 @@ void VoxelEditor3D::HandleKeyboardShortcuts() {
         }
         else if (m_toolMode == VoxelToolMode::Fill && m_fillStep != FillSelectionStep::Idle) {
             ResetFillCorners(true);
+        }
+        else if (m_toolMode == VoxelToolMode::Paste) {
+            SetToolMode(VoxelToolMode::Place);
+        }
+        else if (!m_selection.IsEmpty()) {
+            ClearSelection(true);
+            m_statusMessage = "Selection cleared";
+        }
+        else if (m_toolMode != VoxelToolMode::Place) {
+            SetToolMode(VoxelToolMode::Place);
         }
         return;
     }

@@ -302,7 +302,6 @@ void VoxelEditor3D::RenderScene(int /*screenWidth*/, int /*screenHeight*/) {
         VoxelRenderer3D::DrawFillOriginGrid(m_fillCornerA, voxelSize, m_renderOptions);
     }
     else if (m_toolMode == VoxelToolMode::Fill && m_fillStep == FillSelectionStep::SelectHeightY) {
-        VoxelRenderer3D::DrawFillOriginGrid(m_fillCornerA, voxelSize, m_renderOptions);
         const VoxelCoord verticalAnchor{ m_fillCornerB.x, m_fillCornerA.y, m_fillCornerB.z };
         const int previewY = m_fillHoverHeightY.value_or(m_fillCornerA.y);
         VoxelRenderer3D::DrawFillVerticalGrid(
