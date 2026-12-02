@@ -210,7 +210,7 @@ void VoxelEditor3D::HandleSelectToolClick() {
         m_isSelectingBoxSecondCorner = false;
         if (m_selection.HasSelectedBlocks()) {
             FocusCameraOnSelection();
-            m_toolMode = VoxelToolMode::Move;
+            SetToolMode(VoxelToolMode::Move);
             m_statusMessage = "Selected " + std::to_string(m_selection.GetSelectedBlockCount()) +
                 " block(s) -> Move mode (Left Drag to move)";
         }

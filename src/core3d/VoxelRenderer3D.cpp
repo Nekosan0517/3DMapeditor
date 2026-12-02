@@ -109,7 +109,7 @@ void VoxelRenderer3D::DrawHoverPreview(
     BlockQuarterTurn quarterTurn,
     bool hasOrientation,
     float voxelSize,
-    bool isDeleteMode) {
+    HoverPreviewMode mode) {
 
     const float half = voxelSize * 0.51f;
     VECTOR pos1 = VGet(
@@ -121,10 +121,16 @@ void VoxelRenderer3D::DrawHoverPreview(
         static_cast<float>(coord.y) * voxelSize + half,
         static_cast<float>(coord.z) * voxelSize + half);
 
-    unsigned int color = isDeleteMode ? GetColor(255, 75, 75) : GetColor(80, 235, 255);
+    unsigned int color = GetColor(80, 235, 255);
+    switch (mode) {
+        case HoverPreviewMode::Delete: color = GetColor(255, 75, 75);  break;
+        case HoverPreviewMode::Select: color = GetColor(255, 165, 40); break;
+        case HoverPreviewMode::Normal:
+        default:                       color = GetColor(80, 235, 255); break;
+    }
     DrawCube3D(pos1, pos2, color, color, FALSE);
 
-    if (!isDeleteMode && hasOrientation) {
+    if (mode == HoverPreviewMode::Normal && hasOrientation) {
         DrawOrientationIndicator(coord, facing, quarterTurn, voxelSize, GetColor(80, 255, 160));
     }
 }

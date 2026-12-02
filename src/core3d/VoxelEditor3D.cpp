@@ -48,7 +48,13 @@ void VoxelEditor3D::Update(bool allowMouseInput, bool allowKeyboardInput) {
     const bool canUseLeftMouse = allowMouseInput && !m_suppressLeftUntilRelease;
     const bool canUseRightMouse = allowMouseInput && !m_suppressRightUntilRelease;
 
-    // Ensure DxLib camera matrices are up-to-date before ScreenToRay() raycasting.
+    // On right mouse press, smoothly re-center on the selected block(s) if panned away.
+    if (canUseRightMouse && rightDown && !m_prevRightMouse) {
+        FocusCameraOnSelection();
+    }
+    m_prevRightMouse = rightDown;
+
+    m_camera.Update(canUseRightMouse);
     m_camera.ApplyToDxLib();
 
     if (allowMouseInput) {
@@ -59,26 +65,17 @@ void VoxelEditor3D::Update(bool allowMouseInput, bool allowKeyboardInput) {
         m_hoverPlaceCoord.reset();
     }
 
-    // On right mouse press, smoothly re-center on the selected block(s) if panned away.
-    if (canUseRightMouse && rightDown && !m_prevRightMouse) {
-        FocusCameraOnSelection();
-    }
-    m_prevRightMouse = rightDown;
-
-    m_camera.Update(canUseRightMouse);
-    m_camera.ApplyToDxLib();
-
     UpdateKeyStates(allowKeyboardInput);
     m_isShiftHeld = allowKeyboardInput &&
         (m_currKeys[KEY_INPUT_LSHIFT] || m_currKeys[KEY_INPUT_RSHIFT]);
     m_isCtrlHeld = allowKeyboardInput &&
         (m_currKeys[KEY_INPUT_LCONTROL] || m_currKeys[KEY_INPUT_RCONTROL]);
 
-    const int prevActiveLayerY = m_activeLayerY;
     if (allowKeyboardInput) {
         HandleKeyboardShortcuts();
     }
-    if (allowMouseInput && m_activeLayerY != prevActiveLayerY) {
+    if (allowMouseInput) {
+        m_camera.ApplyToDxLib();
         UpdateHoverTarget();
     }
 
@@ -90,12 +87,17 @@ void VoxelEditor3D::Update(bool allowMouseInput, bool allowKeyboardInput) {
     }
 
     UpdateMoveToolDrag(canUseLeftMouse, leftDown);
+
+    if (allowMouseInput) {
+        m_camera.ApplyToDxLib();
+        UpdateHoverTarget();
+    }
 }
 
-void VoxelEditor3D::UpdateKeyStates(bool allowKeyboardInput) {
+void VoxelEditor3D::UpdateKeyStates(bool /*allowKeyboardInput*/) {
     m_prevKeys = m_currKeys;
     char keyBuf[256] = {};
-    if (allowKeyboardInput && GetHitKeyStateAll(keyBuf) == 0) {
+    if (GetHitKeyStateAll(keyBuf) == 0) {
         for (size_t i = 0; i < 256; ++i) {
             m_currKeys[i] = (keyBuf[i] != 0);
         }
@@ -169,8 +171,15 @@ void VoxelEditor3D::SetToolMode(VoxelToolMode mode) {
         m_statusMessage = "Clipboard is empty (copy blocks first with Ctrl+C)";
         return;
     }
+    if (m_isSelectingBoxSecondCorner) {
+        m_selection.ClearBox();
+        m_isSelectingBoxSecondCorner = false;
+    }
+    if (mode != VoxelToolMode::Fill && m_hasFillCornerA && !m_hasFillCornerB) {
+        m_hasFillCornerA = false;
+        m_hasFillCornerB = false;
+    }
     m_toolMode = mode;
-    m_isSelectingBoxSecondCorner = false;
     m_isDraggingMove = false;
     m_moveDelta = { 0, 0, 0 };
     if (mode == VoxelToolMode::Move && !m_selection.HasSelectedBlocks() && !m_selection.HasBox()) {
@@ -219,6 +228,17 @@ void VoxelEditor3D::RenderScene(int /*screenWidth*/, int /*screenHeight*/) {
             VoxelRenderer3D::DrawGhostBlocks(ghostBlocks, m_registry, voxelSize, true);
         }
     }
+    else if (m_isCtrlHeld && m_toolMode != VoxelToolMode::Paste && !m_isDraggingMove) {
+        if (m_hoverHit) {
+            VoxelRenderer3D::DrawHoverPreview(
+                m_hoverHit->hitCoord,
+                BlockFacing::North,
+                BlockQuarterTurn::Deg0,
+                false,
+                voxelSize,
+                HoverPreviewMode::Select);
+        }
+    }
     else if (m_toolMode == VoxelToolMode::Fill) {
         if (auto fillBounds = GetActiveFillBounds()) {
             VoxelRenderer3D::DrawBoundsBox(*fillBounds, voxelSize, GetColor(75, 215, 255), false);
@@ -233,7 +253,7 @@ void VoxelEditor3D::RenderScene(int /*screenWidth*/, int /*screenHeight*/) {
                 m_placementTurn,
                 false,
                 voxelSize,
-                false);
+                HoverPreviewMode::Normal);
         }
     }
     else if (m_toolMode == VoxelToolMode::Move) {
@@ -253,30 +273,43 @@ void VoxelEditor3D::RenderScene(int /*screenWidth*/, int /*screenHeight*/) {
                 BlockQuarterTurn::Deg0,
                 false,
                 voxelSize,
-                false);
+                HoverPreviewMode::Normal);
         }
     }
     else if (m_toolMode == VoxelToolMode::Select) {
-        if (auto cursor = GetCurrentGridCursorCoord(true)) {
+        if (m_isShiftHeld) {
+            if (m_hoverHit) {
+                VoxelRenderer3D::DrawHoverPreview(
+                    m_hoverHit->hitCoord,
+                    BlockFacing::North,
+                    BlockQuarterTurn::Deg0,
+                    false,
+                    voxelSize,
+                    HoverPreviewMode::Select);
+            }
+        }
+        else if (auto cursor = GetCurrentGridCursorCoord(true)) {
             VoxelRenderer3D::DrawHoverPreview(
                 *cursor,
                 BlockFacing::North,
                 BlockQuarterTurn::Deg0,
                 false,
                 voxelSize,
-                false);
+                HoverPreviewMode::Normal);
         }
     }
     else {
         // Place mode hover preview
-        if (m_isShiftHeld && m_hoverHit) {
-            VoxelRenderer3D::DrawHoverPreview(
-                m_hoverHit->hitCoord,
-                BlockFacing::North,
-                BlockQuarterTurn::Deg0,
-                false,
-                voxelSize,
-                true);
+        if (m_isShiftHeld) {
+            if (m_hoverHit) {
+                VoxelRenderer3D::DrawHoverPreview(
+                    m_hoverHit->hitCoord,
+                    BlockFacing::North,
+                    BlockQuarterTurn::Deg0,
+                    false,
+                    voxelSize,
+                    HoverPreviewMode::Delete);
+            }
         }
         else if (m_hoverPlaceCoord) {
             const auto& defs = m_registry.GetAll();
@@ -290,7 +323,7 @@ void VoxelEditor3D::RenderScene(int /*screenWidth*/, int /*screenHeight*/) {
                 m_placementTurn,
                 hasOrient,
                 voxelSize,
-                false);
+                HoverPreviewMode::Normal);
         }
     }
 

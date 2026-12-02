@@ -15,6 +15,12 @@ struct VoxelRenderOptions {
     bool showOrientationIndicators = true;
 };
 
+enum class HoverPreviewMode {
+    Normal,
+    Delete,
+    Select,
+};
+
 // Stateless 3D renderer for voxel maps, edit grids, orientation arrows, and hover previews.
 class VoxelRenderer3D {
 public:
@@ -35,7 +41,7 @@ public:
         BlockQuarterTurn quarterTurn,
         bool hasOrientation,
         float voxelSize,
-        bool isDeleteMode);
+        HoverPreviewMode mode = HoverPreviewMode::Normal);
 
     static void DrawSelectedHighlight(const VoxelCoord& coord, float voxelSize);
 

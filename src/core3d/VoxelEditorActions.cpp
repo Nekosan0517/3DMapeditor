@@ -93,8 +93,7 @@ bool VoxelEditor3D::DeleteSelectedBlocks() {
         coords);
 
     if (m_history.Execute(std::move(cmd), m_voxelMap)) {
-        m_selection.Clear();
-        m_isSelectingBoxSecondCorner = false;
+        ClearSelection();
         m_statusMessage = "Deleted " + std::to_string(coords.size()) + " selected block(s)";
         return true;
     }
@@ -241,6 +240,10 @@ void VoxelEditor3D::SelectBlockAt(const VoxelCoord& coord) {
 
 void VoxelEditor3D::ToggleBlockSelectionAt(const VoxelCoord& coord) {
     if (m_voxelMap.HasBlock(coord)) {
+        if (m_isSelectingBoxSecondCorner) {
+            m_selection.ClearBox();
+            m_isSelectingBoxSecondCorner = false;
+        }
         m_selection.ToggleBlock(coord);
         FocusCameraOnSelection();
         m_statusMessage = "Selected blocks: " + std::to_string(m_selection.GetSelectedBlockCount());
@@ -261,6 +264,8 @@ bool VoxelEditor3D::Undo() {
     }
     std::string label = m_history.GetUndoLabel();
     if (m_history.Undo(m_voxelMap)) {
+        m_isDraggingMove = false;
+        m_moveDelta = { 0, 0, 0 };
         m_selection.PruneMissingBlocks(m_voxelMap);
         m_statusMessage = "Undo: " + label;
         return true;
@@ -275,6 +280,8 @@ bool VoxelEditor3D::Redo() {
     }
     std::string label = m_history.GetRedoLabel();
     if (m_history.Redo(m_voxelMap)) {
+        m_isDraggingMove = false;
+        m_moveDelta = { 0, 0, 0 };
         m_selection.PruneMissingBlocks(m_voxelMap);
         m_statusMessage = "Redo: " + label;
         return true;

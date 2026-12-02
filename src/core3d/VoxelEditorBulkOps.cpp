@@ -43,8 +43,7 @@ bool VoxelEditor3D::CutSelection() {
         coords);
 
     if (m_history.Execute(std::move(cmd), m_voxelMap)) {
-        m_selection.Clear();
-        m_isSelectingBoxSecondCorner = false;
+        ClearSelection();
         m_statusMessage = "Cut " + std::to_string(coords.size()) + " block(s) to clipboard";
         return true;
     }
@@ -56,7 +55,7 @@ bool VoxelEditor3D::EnterPasteMode() {
         m_statusMessage = "Paste failed: clipboard is empty";
         return false;
     }
-    m_toolMode = VoxelToolMode::Paste;
+    SetToolMode(VoxelToolMode::Paste);
     m_statusMessage = "Paste mode (" + std::to_string(m_clipboard.GetBlockCount()) +
         " blocks) - Left Click to place, R to rotate";
     return true;
@@ -75,7 +74,7 @@ bool VoxelEditor3D::PasteAt(const VoxelCoord& anchorCoord) {
         {});
 
     if (m_history.Execute(std::move(cmd), m_voxelMap)) {
-        m_selection.Clear();
+        ClearSelection();
         m_statusMessage = "Pasted " + std::to_string(placed.size()) + " block(s) at (" +
             std::to_string(anchorCoord.x) + ", " +
             std::to_string(anchorCoord.y) + ", " +
@@ -186,6 +185,9 @@ void VoxelEditor3D::SetFillCorners(const VoxelCoord& cornerA, const VoxelCoord& 
 void VoxelEditor3D::ResetFillCorners() {
     m_hasFillCornerA = false;
     m_hasFillCornerB = false;
+    m_fillCornerA = { 0, 0, 0 };
+    m_fillCornerB = { 0, 0, 0 };
+    m_statusMessage = "Fill corners reset";
 }
 
 void VoxelEditor3D::SetFillHasBothCorners(bool enabled) {
@@ -250,7 +252,7 @@ void VoxelEditor3D::PopulateDemoBlocks(bool recordHistory) {
         m_history.Clear();
     }
 
-    m_selection.Clear();
+    ClearSelection();
     m_statusMessage = "Populated demo voxel scene";
 }
 
@@ -274,7 +276,7 @@ void VoxelEditor3D::ClearMap() {
         coords);
 
     if (m_history.Execute(std::move(cmd), m_voxelMap)) {
-        m_selection.Clear();
+        ClearSelection();
         m_statusMessage = "Cleared 3D voxel map";
     }
 }
@@ -289,7 +291,8 @@ bool VoxelEditor3D::LoadFromJson(const std::string& path) {
     bool ok = MapJsonSerializer::LoadVoxelMap(path, m_voxelMap);
     if (ok) {
         m_history.Clear();
-        m_selection.Clear();
+        ClearSelection();
+        ResetFillCorners();
         m_statusMessage = "Loaded " + std::to_string(m_voxelMap.GetBlockCount()) + " blocks";
     }
     else {
@@ -309,7 +312,13 @@ bool VoxelEditor3D::RegisterModelBlock(const std::string& path) {
     std::string stem = std::filesystem::path(path).stem().string();
     std::string blockId = "model_" + stem;
     m_registry.Register({ blockId, "Model: " + stem + " (Oriented)", { 230, 210, 140 }, true, path });
-    m_selectedBlockIndex = m_registry.GetAll().size() - 1;
+    const auto& defs = m_registry.GetAll();
+    for (size_t i = 0; i < defs.size(); ++i) {
+        if (defs[i].id == blockId) {
+            m_selectedBlockIndex = i;
+            break;
+        }
+    }
     m_statusMessage = "Registered model (" + std::to_string(loaded->totalTriangles) + " tris): " + stem;
     return true;
 }

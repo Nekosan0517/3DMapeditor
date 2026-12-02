@@ -42,9 +42,6 @@ bool ImGuiManager::Init() {
     IMGUI_CHECKVERSION();
     ImGui::CreateContext();
 
-    ImGuiIO& io = ImGui::GetIO();
-    io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
-
     ImGui::StyleColorsDark();
 
     if (!ImGui_ImplWin32_Init(hwnd)) {
