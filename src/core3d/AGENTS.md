@@ -7,7 +7,8 @@
 - **`VoxelEditor3D` 実装配置**:
   - 統括・更新・状態管理: `VoxelEditor3D.cpp`
   - 描画統括（3Dパス・UI呼出）: `VoxelEditorRender.cpp`
-  - 入力・ショートカット・ドラッグ: `VoxelEditorInput.cpp`
+  - キーボードショートカット: `VoxelEditorShortcuts.cpp`
+  - マウス操作・ツールクリック・ドラッグ: `VoxelEditorInput.cpp`
   - 基本編集・選択・Undo/Redo: `VoxelEditorActions.cpp`
   - Fill 範囲・形状操作: `VoxelEditorFillOps.cpp`
   - コピペ・デモ・JSON・モデル登録: `VoxelEditorBulkOps.cpp`

@@ -45,6 +45,7 @@ set(CORE3D_SOURCES
     src/core3d/VoxelEditorFillOps.cpp
     src/core3d/VoxelEditorInput.cpp
     src/core3d/VoxelEditorRender.cpp
+    src/core3d/VoxelEditorShortcuts.cpp
     src/core3d/VoxelEditorUI.cpp
     src/core3d/VoxelGridRenderer.cpp
     src/core3d/VoxelHistory.cpp
