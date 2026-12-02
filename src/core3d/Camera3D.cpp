@@ -277,4 +277,73 @@ std::optional<VoxelCoord> RaycastEditPlane(const Ray3D& ray, int activeLayerY, f
     return VoxelCoord{ gridX, activeLayerY, gridZ };
 }
 
+std::optional<VoxelCoord> RaycastHorizontalPlaneAtOrigin(
+    const Ray3D& ray,
+    const VoxelCoord& origin,
+    float voxelSize,
+    int maxGridExtent) {
+
+    if (std::fabs(ray.direction.y) < 1e-5f) {
+        return std::nullopt;
+    }
+
+    const float planeY = (static_cast<float>(origin.y) - 0.5f) * voxelSize;
+    const float t = (planeY - ray.origin.y) / ray.direction.y;
+    if (t < 0.0f) {
+        return std::nullopt;
+    }
+
+    const float hitX = ray.origin.x + ray.direction.x * t;
+    const float hitZ = ray.origin.z + ray.direction.z * t;
+
+    const int gridX = static_cast<int>(std::lround(hitX / voxelSize));
+    const int gridZ = static_cast<int>(std::lround(hitZ / voxelSize));
+
+    if (std::abs(gridX - origin.x) > maxGridExtent || std::abs(gridZ - origin.z) > maxGridExtent) {
+        return std::nullopt;
+    }
+
+    return VoxelCoord{ gridX, origin.y, gridZ };
+}
+
+bool ShouldUseXYVerticalPlane(const Camera3D& camera) {
+    const VECTOR pos = camera.GetPosition();
+    const VECTOR target = camera.GetTarget();
+    const float dx = target.x - pos.x;
+    const float dz = target.z - pos.z;
+    return std::fabs(dz) >= std::fabs(dx);
+}
+
+std::optional<int> RaycastVerticalHeight(
+    const Ray3D& ray,
+    const VoxelCoord& anchor,
+    bool useXYPlane,
+    float voxelSize,
+    int maxVerticalExtent) {
+
+    float t = -1.0f;
+    if (useXYPlane) {
+        if (std::fabs(ray.direction.z) < 1e-5f) {
+            return std::nullopt;
+        }
+        const float planeZ = static_cast<float>(anchor.z) * voxelSize;
+        t = (planeZ - ray.origin.z) / ray.direction.z;
+    }
+    else {
+        if (std::fabs(ray.direction.x) < 1e-5f) {
+            return std::nullopt;
+        }
+        const float planeX = static_cast<float>(anchor.x) * voxelSize;
+        t = (planeX - ray.origin.x) / ray.direction.x;
+    }
+
+    if (t < 0.0f) {
+        return std::nullopt;
+    }
+
+    const float hitY = ray.origin.y + ray.direction.y * t;
+    const int gridY = static_cast<int>(std::lround(hitY / voxelSize));
+    return std::clamp(gridY, anchor.y - maxVerticalExtent, anchor.y + maxVerticalExtent);
+}
+
 } // namespace Core3D

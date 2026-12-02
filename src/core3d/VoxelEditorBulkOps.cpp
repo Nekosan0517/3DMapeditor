@@ -41,9 +41,16 @@ bool VoxelEditor3D::CutSelection() {
         m_voxelMap,
         {},
         coords);
+    if (!cmd) {
+        return false;
+    }
 
-    if (m_history.Execute(std::move(cmd), m_voxelMap)) {
-        ClearSelection();
+    const auto beforeState = CaptureEditorStateSnapshot();
+    auto afterState = beforeState;
+    afterState.selection = {};
+    afterState.isSelectingBoxSecondCorner = false;
+
+    if (ExecuteWithStateHistory(cmd->GetLabel(), std::move(cmd), beforeState, afterState)) {
         m_statusMessage = "Cut " + std::to_string(coords.size()) + " block(s) to clipboard";
         return true;
     }
@@ -72,9 +79,16 @@ bool VoxelEditor3D::PasteAt(const VoxelCoord& anchorCoord) {
         m_voxelMap,
         placed,
         {});
+    if (!cmd) {
+        return false;
+    }
 
-    if (m_history.Execute(std::move(cmd), m_voxelMap)) {
-        ClearSelection();
+    const auto beforeState = CaptureEditorStateSnapshot();
+    auto afterState = beforeState;
+    afterState.selection = {};
+    afterState.isSelectingBoxSecondCorner = false;
+
+    if (ExecuteWithStateHistory(cmd->GetLabel(), std::move(cmd), beforeState, afterState)) {
         m_statusMessage = "Pasted " + std::to_string(placed.size()) + " block(s) at (" +
             std::to_string(anchorCoord.x) + ", " +
             std::to_string(anchorCoord.y) + ", " +
@@ -95,22 +109,29 @@ void VoxelEditor3D::RotateClipboard(bool clockwise) {
 }
 
 std::optional<VoxelBounds> VoxelEditor3D::GetActiveFillBounds() const {
-    if (!m_hasFillCornerA) {
-        return std::nullopt;
+    switch (m_fillStep) {
+        case FillSelectionStep::Idle:
+            return std::nullopt;
+        case FillSelectionStep::SelectPlaneXZ: {
+            VoxelCoord endC = m_fillHoverPlaneCoord.value_or(m_fillCornerA);
+            endC.y = m_fillCornerA.y;
+            return VoxelBounds::FromCorners(m_fillCornerA, endC);
+        }
+        case FillSelectionStep::SelectHeightY: {
+            VoxelCoord endC = m_fillCornerB;
+            endC.y = m_fillHoverHeightY.value_or(m_fillCornerA.y);
+            return VoxelBounds::FromCorners(m_fillCornerA, endC);
+        }
+        case FillSelectionStep::Ready:
+            return VoxelBounds::FromCorners(m_fillCornerA, m_fillCornerB);
     }
-    if (m_hasFillCornerB) {
-        return VoxelBounds::FromCorners(m_fillCornerA, m_fillCornerB);
-    }
-    if (auto cursor = GetCurrentGridCursorCoord(false)) {
-        return VoxelBounds::FromCorners(m_fillCornerA, *cursor);
-    }
-    return VoxelBounds::FromCorners(m_fillCornerA, m_fillCornerA);
+    return std::nullopt;
 }
 
 bool VoxelEditor3D::ApplyFill() {
     auto bounds = GetActiveFillBounds();
     if (!bounds) {
-        m_statusMessage = "Fill failed: set corners A and B first";
+        m_statusMessage = "Fill failed: pick Origin, Plane XZ, and Height Y first";
         return false;
     }
 
@@ -125,12 +146,20 @@ bool VoxelEditor3D::ApplyFill() {
         " (" + std::to_string(blocks.size()) + ")";
 
     auto cmd = VoxelBatchCommand::CreateFromMutations(
-        std::move(label),
+        label,
         m_voxelMap,
         blocks,
         {});
+    if (!cmd) {
+        m_statusMessage = "Fill: no blocks changed";
+        return false;
+    }
 
-    if (m_history.Execute(std::move(cmd), m_voxelMap)) {
+    const auto beforeState = CaptureEditorStateSnapshot();
+    auto afterState = beforeState;
+    afterState.fill.step = FillSelectionStep::Idle;
+
+    if (ExecuteWithStateHistory(label, std::move(cmd), beforeState, afterState)) {
         m_statusMessage = "Filled " + std::to_string(blocks.size()) + " block(s) [" +
             FillShapeToDisplayName(m_fillShape) + "]";
         if (truncated) {
@@ -145,7 +174,7 @@ bool VoxelEditor3D::ApplyFill() {
 bool VoxelEditor3D::ClearFillRegion() {
     auto bounds = GetActiveFillBounds();
     if (!bounds) {
-        m_statusMessage = "Clear region failed: set corners A and B first";
+        m_statusMessage = "Clear region failed: pick fill region first";
         return false;
     }
 
@@ -161,38 +190,91 @@ bool VoxelEditor3D::ClearFillRegion() {
         return false;
     }
 
+    std::string label = "Clear Region (" + std::to_string(toRemove.size()) + ")";
     auto cmd = VoxelBatchCommand::CreateFromMutations(
-        "Clear Region (" + std::to_string(toRemove.size()) + ")",
+        label,
         m_voxelMap,
         {},
         toRemove);
+    if (!cmd) {
+        return false;
+    }
 
-    if (m_history.Execute(std::move(cmd), m_voxelMap)) {
-        m_selection.PruneMissingBlocks(m_voxelMap);
+    const auto beforeState = CaptureEditorStateSnapshot();
+    auto afterState = beforeState;
+    afterState.fill.step = FillSelectionStep::Idle;
+
+    if (ExecuteWithStateHistory(label, std::move(cmd), beforeState, afterState)) {
         m_statusMessage = "Cleared " + std::to_string(toRemove.size()) + " block(s) in fill region";
         return true;
     }
     return false;
 }
 
-void VoxelEditor3D::SetFillCorners(const VoxelCoord& cornerA, const VoxelCoord& cornerB) {
+void VoxelEditor3D::SetFillCorners(const VoxelCoord& cornerA, const VoxelCoord& cornerB, bool recordHistory) {
+    if (recordHistory) {
+        const auto beforeState = CaptureEditorStateSnapshot();
+        auto afterState = beforeState;
+        afterState.toolMode = VoxelToolMode::Fill;
+        if (afterState.isSelectingBoxSecondCorner) {
+            VoxelSelection nextSel;
+            nextSel.RestoreSnapshot(afterState.selection);
+            nextSel.ClearBox();
+            afterState.selection = nextSel.CaptureSnapshot();
+            afterState.isSelectingBoxSecondCorner = false;
+        }
+        afterState.fill.step = FillSelectionStep::Ready;
+        afterState.fill.cornerA = cornerA;
+        afterState.fill.cornerB = cornerB;
+        if (ExecuteWithStateHistory("Fill: Set Region", nullptr, beforeState, afterState)) {
+            m_statusMessage = "Fill region updated";
+            return;
+        }
+    }
     m_fillCornerA = cornerA;
     m_fillCornerB = cornerB;
-    m_hasFillCornerA = true;
-    m_hasFillCornerB = true;
+    m_fillStep = FillSelectionStep::Ready;
 }
 
-void VoxelEditor3D::ResetFillCorners() {
-    m_hasFillCornerA = false;
-    m_hasFillCornerB = false;
+void VoxelEditor3D::SetFillCornerA(const VoxelCoord& cornerA) {
+    SetFillCorners(cornerA, m_fillCornerB, true);
+}
+
+void VoxelEditor3D::SetFillCornerB(const VoxelCoord& cornerB) {
+    SetFillCorners(m_fillCornerA, cornerB, true);
+}
+
+void VoxelEditor3D::SetFillShape(VoxelFillShape shape) {
+    if (m_fillShape == shape) {
+        return;
+    }
+    const auto beforeState = CaptureEditorStateSnapshot();
+    auto afterState = beforeState;
+    afterState.fill.shape = shape;
+    ExecuteWithStateHistory(
+        std::string("Fill Shape: ") + FillShapeToDisplayName(shape),
+        nullptr,
+        beforeState,
+        afterState);
+}
+
+void VoxelEditor3D::ResetFillCorners(bool recordHistory) {
+    CancelTransientToolStates();
+    if (recordHistory) {
+        const auto beforeState = CaptureEditorStateSnapshot();
+        auto afterState = beforeState;
+        afterState.fill.step = FillSelectionStep::Idle;
+        afterState.fill.cornerA = { 0, 0, 0 };
+        afterState.fill.cornerB = { 0, 0, 0 };
+        if (ExecuteWithStateHistory("Fill: Reset Region", nullptr, beforeState, afterState)) {
+            m_statusMessage = "Fill corners reset";
+            return;
+        }
+    }
+    m_fillStep = FillSelectionStep::Idle;
     m_fillCornerA = { 0, 0, 0 };
     m_fillCornerB = { 0, 0, 0 };
     m_statusMessage = "Fill corners reset";
-}
-
-void VoxelEditor3D::SetFillHasBothCorners(bool enabled) {
-    m_hasFillCornerA = enabled;
-    m_hasFillCornerB = enabled;
 }
 
 void VoxelEditor3D::PopulateDemoBlocks(bool recordHistory) {
@@ -242,7 +324,11 @@ void VoxelEditor3D::PopulateDemoBlocks(bool recordHistory) {
             m_voxelMap,
             demoBlocks,
             existingCoords);
-        m_history.Execute(std::move(cmd), m_voxelMap);
+        const auto beforeState = CaptureEditorStateSnapshot();
+        auto afterState = beforeState;
+        afterState.selection = {};
+        afterState.isSelectingBoxSecondCorner = false;
+        ExecuteWithStateHistory("Populate Demo Scene", std::move(cmd), beforeState, afterState);
     }
     else {
         m_voxelMap.Clear();
@@ -250,9 +336,11 @@ void VoxelEditor3D::PopulateDemoBlocks(bool recordHistory) {
             m_voxelMap.SetBlock(b);
         }
         m_history.Clear();
+        ClearSelection(false);
+        ResetFillCorners(false);
+        CancelTransientToolStates();
     }
 
-    ClearSelection();
     m_statusMessage = "Populated demo voxel scene";
 }
 
@@ -274,9 +362,16 @@ void VoxelEditor3D::ClearMap() {
         m_voxelMap,
         {},
         coords);
+    if (!cmd) {
+        return;
+    }
 
-    if (m_history.Execute(std::move(cmd), m_voxelMap)) {
-        ClearSelection();
+    const auto beforeState = CaptureEditorStateSnapshot();
+    auto afterState = beforeState;
+    afterState.selection = {};
+    afterState.isSelectingBoxSecondCorner = false;
+
+    if (ExecuteWithStateHistory("Clear Map", std::move(cmd), beforeState, afterState)) {
         m_statusMessage = "Cleared 3D voxel map";
     }
 }
@@ -291,8 +386,9 @@ bool VoxelEditor3D::LoadFromJson(const std::string& path) {
     bool ok = MapJsonSerializer::LoadVoxelMap(path, m_voxelMap);
     if (ok) {
         m_history.Clear();
-        ClearSelection();
-        ResetFillCorners();
+        ClearSelection(false);
+        ResetFillCorners(false);
+        CancelTransientToolStates();
         m_statusMessage = "Loaded " + std::to_string(m_voxelMap.GetBlockCount()) + " blocks";
     }
     else {

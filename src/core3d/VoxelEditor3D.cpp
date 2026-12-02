@@ -13,11 +13,21 @@ const char* ToolModeToDisplayName(VoxelToolMode mode) {
     switch (mode) {
         case VoxelToolMode::Place:  return "Place";
         case VoxelToolMode::Select: return "Select";
-        case VoxelToolMode::Fill:   return "Fill (Plane/Box)";
+        case VoxelToolMode::Fill:   return "Fill (3D Box/Plane)";
         case VoxelToolMode::Move:   return "Move";
         case VoxelToolMode::Paste:  return "Paste";
     }
     return "Place";
+}
+
+const char* FillStepToDisplayName(FillSelectionStep step) {
+    switch (step) {
+        case FillSelectionStep::Idle:          return "1/3: Pick Origin";
+        case FillSelectionStep::SelectPlaneXZ: return "2/3: Pick Plane XZ";
+        case FillSelectionStep::SelectHeightY: return "3/3: Pick Height Y";
+        case FillSelectionStep::Ready:         return "Ready (Enter to Apply)";
+    }
+    return "1/3: Pick Origin";
 }
 
 VoxelEditor3D::VoxelEditor3D() {
@@ -63,6 +73,8 @@ void VoxelEditor3D::Update(bool allowMouseInput, bool allowKeyboardInput) {
     else {
         m_hoverHit.reset();
         m_hoverPlaceCoord.reset();
+        m_fillHoverPlaneCoord.reset();
+        m_fillHoverHeightY.reset();
     }
 
     UpdateKeyStates(allowKeyboardInput);
@@ -145,6 +157,30 @@ void VoxelEditor3D::UpdateHoverTarget() {
             m_voxelMap.GetVoxelSize(),
             m_renderOptions.gridHalfExtent);
     }
+
+    if (m_toolMode == VoxelToolMode::Fill && m_fillStep == FillSelectionStep::SelectPlaneXZ) {
+        m_fillHoverPlaneCoord = RaycastHorizontalPlaneAtOrigin(
+            ray,
+            m_fillCornerA,
+            m_voxelMap.GetVoxelSize(),
+            m_renderOptions.gridHalfExtent);
+        m_fillHoverHeightY.reset();
+    }
+    else if (m_toolMode == VoxelToolMode::Fill && m_fillStep == FillSelectionStep::SelectHeightY) {
+        m_fillHoverPlaneCoord.reset();
+        m_fillVerticalUseXY = ShouldUseXYVerticalPlane(m_camera);
+        const VoxelCoord verticalAnchor{ m_fillCornerB.x, m_fillCornerA.y, m_fillCornerB.z };
+        m_fillHoverHeightY = RaycastVerticalHeight(
+            ray,
+            verticalAnchor,
+            m_fillVerticalUseXY,
+            m_voxelMap.GetVoxelSize(),
+            m_renderOptions.gridHalfExtent);
+    }
+    else {
+        m_fillHoverPlaneCoord.reset();
+        m_fillHoverHeightY.reset();
+    }
 }
 
 std::optional<VoxelCoord> VoxelEditor3D::GetCurrentGridCursorCoord(bool preferExistingBlock) const {
@@ -160,8 +196,65 @@ std::optional<VoxelCoord> VoxelEditor3D::GetCurrentGridCursorCoord(bool preferEx
     return std::nullopt;
 }
 
+VoxelEditorStateSnapshot VoxelEditor3D::CaptureEditorStateSnapshot() const {
+    VoxelEditorStateSnapshot snap;
+    snap.toolMode = m_toolMode;
+    snap.selection = m_selection.CaptureSnapshot();
+    snap.isSelectingBoxSecondCorner = m_isSelectingBoxSecondCorner;
+    snap.fill.step = m_fillStep;
+    snap.fill.cornerA = m_fillCornerA;
+    snap.fill.cornerB = m_fillCornerB;
+    snap.fill.shape = m_fillShape;
+    return snap;
+}
+
+void VoxelEditor3D::RestoreEditorStateSnapshot(const VoxelEditorStateSnapshot& snapshot) {
+    CancelTransientToolStates();
+    m_selection.RestoreSnapshot(snapshot.selection);
+    m_selection.PruneMissingBlocks(m_voxelMap);
+    m_isSelectingBoxSecondCorner = snapshot.isSelectingBoxSecondCorner;
+    m_fillStep = snapshot.fill.step;
+    m_fillCornerA = snapshot.fill.cornerA;
+    m_fillCornerB = snapshot.fill.cornerB;
+    m_fillShape = snapshot.fill.shape;
+    if (snapshot.toolMode == VoxelToolMode::Paste && m_clipboard.IsEmpty()) {
+        m_toolMode = VoxelToolMode::Place;
+    }
+    else {
+        m_toolMode = snapshot.toolMode;
+    }
+}
+
+bool VoxelEditor3D::ExecuteWithStateHistory(
+    std::string label,
+    std::unique_ptr<VoxelBatchCommand> mapCmd,
+    const VoxelEditorStateSnapshot& beforeState,
+    const VoxelEditorStateSnapshot& afterState) {
+
+    if (!mapCmd && beforeState == afterState) {
+        return false;
+    }
+
+    auto cmd = std::make_unique<VoxelStateCommand>(
+        std::move(label),
+        std::move(mapCmd),
+        [this, afterState]() { RestoreEditorStateSnapshot(afterState); },
+        [this, beforeState]() { RestoreEditorStateSnapshot(beforeState); });
+
+    return m_history.Execute(std::move(cmd), m_voxelMap);
+}
+
+void VoxelEditor3D::CancelTransientToolStates() {
+    m_isDraggingMove = false;
+    m_moveDragPlaneY = 0;
+    m_moveStartCoord = { 0, 0, 0 };
+    m_moveDelta = { 0, 0, 0 };
+    m_fillHoverPlaneCoord.reset();
+    m_fillHoverHeightY.reset();
+}
+
 void VoxelEditor3D::ResetCameraAndSelection() {
-    ClearSelection();
+    ClearSelection(true);
     m_camera.Reset();
     m_statusMessage = "Camera & selection reset";
 }
@@ -171,17 +264,19 @@ void VoxelEditor3D::SetToolMode(VoxelToolMode mode) {
         m_statusMessage = "Clipboard is empty (copy blocks first with Ctrl+C)";
         return;
     }
+    CancelTransientToolStates();
     if (m_isSelectingBoxSecondCorner) {
         m_selection.ClearBox();
         m_isSelectingBoxSecondCorner = false;
     }
-    if (mode != VoxelToolMode::Fill && m_hasFillCornerA && !m_hasFillCornerB) {
-        m_hasFillCornerA = false;
-        m_hasFillCornerB = false;
+    if (mode != VoxelToolMode::Fill &&
+        (m_fillStep == FillSelectionStep::SelectPlaneXZ ||
+         m_fillStep == FillSelectionStep::SelectHeightY)) {
+        m_fillStep = FillSelectionStep::Idle;
+        m_fillCornerA = { 0, 0, 0 };
+        m_fillCornerB = { 0, 0, 0 };
     }
     m_toolMode = mode;
-    m_isDraggingMove = false;
-    m_moveDelta = { 0, 0, 0 };
     if (mode == VoxelToolMode::Move && !m_selection.HasSelectedBlocks() && !m_selection.HasBox()) {
         m_statusMessage = "Tool: Move (select blocks first with Select or Ctrl+Click)";
     }
@@ -203,7 +298,23 @@ void VoxelEditor3D::RenderScene(int /*screenWidth*/, int /*screenHeight*/) {
     VoxelRenderer3D::Begin3DPass();
 
     const float voxelSize = m_voxelMap.GetVoxelSize();
-    VoxelRenderer3D::DrawGrid(m_activeLayerY, voxelSize, m_renderOptions);
+    if (m_toolMode == VoxelToolMode::Fill && m_fillStep == FillSelectionStep::SelectPlaneXZ) {
+        VoxelRenderer3D::DrawFillOriginGrid(m_fillCornerA, voxelSize, m_renderOptions);
+    }
+    else if (m_toolMode == VoxelToolMode::Fill && m_fillStep == FillSelectionStep::SelectHeightY) {
+        VoxelRenderer3D::DrawFillOriginGrid(m_fillCornerA, voxelSize, m_renderOptions);
+        const VoxelCoord verticalAnchor{ m_fillCornerB.x, m_fillCornerA.y, m_fillCornerB.z };
+        const int previewY = m_fillHoverHeightY.value_or(m_fillCornerA.y);
+        VoxelRenderer3D::DrawFillVerticalGrid(
+            verticalAnchor,
+            previewY,
+            m_fillVerticalUseXY,
+            voxelSize,
+            m_renderOptions);
+    }
+    else {
+        VoxelRenderer3D::DrawGrid(m_activeLayerY, voxelSize, m_renderOptions);
+    }
     VoxelRenderer3D::DrawVoxelMap(m_voxelMap, m_registry, m_modelCache, m_renderOptions);
 
     // 1. Selected blocks & selection range box

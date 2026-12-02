@@ -3,6 +3,7 @@
 #include "core3d/VoxelMap.h"
 #include "core3d/VoxelTypes.h"
 #include <deque>
+#include <functional>
 #include <memory>
 #include <optional>
 #include <string>
@@ -46,6 +47,26 @@ public:
 private:
     std::string m_label;
     std::vector<VoxelChange> m_changes;
+};
+
+// Command combining an optional VoxelBatchCommand with editor state (selection / fill / tool) undo/redo callbacks.
+class VoxelStateCommand : public IVoxelCommand {
+public:
+    VoxelStateCommand(
+        std::string label,
+        std::unique_ptr<VoxelBatchCommand> mapCommand,
+        std::function<void()> applyAfterState,
+        std::function<void()> applyBeforeState);
+
+    void Execute(VoxelMap& map) override;
+    void Unexecute(VoxelMap& map) override;
+    const std::string& GetLabel() const override { return m_label; }
+
+private:
+    std::string m_label;
+    std::unique_ptr<VoxelBatchCommand> m_mapCommand;
+    std::function<void()> m_applyAfterState;
+    std::function<void()> m_applyBeforeState;
 };
 
 // Undo / Redo history manager for 3D voxel editing.

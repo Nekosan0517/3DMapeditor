@@ -86,6 +86,35 @@ std::unique_ptr<VoxelBatchCommand> VoxelBatchCommand::CreateFromMutations(
     return std::make_unique<VoxelBatchCommand>(std::move(label), std::move(changes));
 }
 
+VoxelStateCommand::VoxelStateCommand(
+    std::string label,
+    std::unique_ptr<VoxelBatchCommand> mapCommand,
+    std::function<void()> applyAfterState,
+    std::function<void()> applyBeforeState)
+    : m_label(std::move(label))
+    , m_mapCommand(std::move(mapCommand))
+    , m_applyAfterState(std::move(applyAfterState))
+    , m_applyBeforeState(std::move(applyBeforeState)) {
+}
+
+void VoxelStateCommand::Execute(VoxelMap& map) {
+    if (m_mapCommand) {
+        m_mapCommand->Execute(map);
+    }
+    if (m_applyAfterState) {
+        m_applyAfterState();
+    }
+}
+
+void VoxelStateCommand::Unexecute(VoxelMap& map) {
+    if (m_mapCommand) {
+        m_mapCommand->Unexecute(map);
+    }
+    if (m_applyBeforeState) {
+        m_applyBeforeState();
+    }
+}
+
 VoxelHistory::VoxelHistory(size_t maxEntries)
     : m_maxEntries(maxEntries > 0 ? maxEntries : DEFAULT_MAX_HISTORY) {
 }

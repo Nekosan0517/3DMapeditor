@@ -53,6 +53,29 @@ void VoxelEditor3D::HandleKeyboardShortcuts() {
         SetToolMode(VoxelToolMode::Move);
     }
 
+    // Cancel active drag / box-select / fill step with Escape
+    if (IsKeyJustPressed(KEY_INPUT_ESCAPE)) {
+        if (m_isDraggingMove) {
+            CancelTransientToolStates();
+            m_statusMessage = "Move cancelled";
+        }
+        else if (m_isSelectingBoxSecondCorner) {
+            const auto beforeState = CaptureEditorStateSnapshot();
+            auto afterState = beforeState;
+            VoxelSelection nextSel;
+            nextSel.RestoreSnapshot(beforeState.selection);
+            nextSel.ClearBox();
+            afterState.selection = nextSel.CaptureSnapshot();
+            afterState.isSelectingBoxSecondCorner = false;
+            ExecuteWithStateHistory("Cancel Select Box", nullptr, beforeState, afterState);
+            m_statusMessage = "Select box cancelled";
+        }
+        else if (m_toolMode == VoxelToolMode::Fill && m_fillStep != FillSelectionStep::Idle) {
+            ResetFillCorners(true);
+        }
+        return;
+    }
+
     // Confirm Fill with Enter
     if (m_toolMode == VoxelToolMode::Fill && IsKeyJustPressed(KEY_INPUT_RETURN)) {
         ApplyFill();
@@ -197,20 +220,37 @@ void VoxelEditor3D::HandleSelectToolClick() {
     }
 
     if (!m_isSelectingBoxSecondCorner) {
-        m_selection.BeginBox(*cursor);
-        m_isSelectingBoxSecondCorner = true;
+        const auto beforeState = CaptureEditorStateSnapshot();
+        auto afterState = beforeState;
+        VoxelSelection nextSel;
+        nextSel.RestoreSnapshot(beforeState.selection);
+        nextSel.BeginBox(*cursor);
+        afterState.selection = nextSel.CaptureSnapshot();
+        afterState.isSelectingBoxSecondCorner = true;
+        afterState.toolMode = VoxelToolMode::Select;
+
+        ExecuteWithStateHistory("Select Box Start", nullptr, beforeState, afterState);
         m_statusMessage = "Select box start: (" +
             std::to_string(cursor->x) + ", " +
             std::to_string(cursor->y) + ", " +
             std::to_string(cursor->z) + ") - click end corner";
     }
     else {
-        m_selection.UpdateBox(*cursor);
-        m_selection.CaptureBlocksInBox(m_voxelMap);
-        m_isSelectingBoxSecondCorner = false;
+        const auto beforeState = CaptureEditorStateSnapshot();
+        auto afterState = beforeState;
+        VoxelSelection nextSel;
+        nextSel.RestoreSnapshot(beforeState.selection);
+        nextSel.UpdateBox(*cursor);
+        nextSel.CaptureBlocksInBox(m_voxelMap);
+        afterState.selection = nextSel.CaptureSnapshot();
+        afterState.isSelectingBoxSecondCorner = false;
+        if (nextSel.HasSelectedBlocks()) {
+            afterState.toolMode = VoxelToolMode::Move;
+        }
+
+        ExecuteWithStateHistory("Select Box", nullptr, beforeState, afterState);
         if (m_selection.HasSelectedBlocks()) {
             FocusCameraOnSelection();
-            SetToolMode(VoxelToolMode::Move);
             m_statusMessage = "Selected " + std::to_string(m_selection.GetSelectedBlockCount()) +
                 " block(s) -> Move mode (Left Drag to move)";
         }
@@ -266,31 +306,58 @@ void VoxelEditor3D::UpdateMoveToolDrag(bool canUseLeftMouse, bool leftDown) {
 }
 
 void VoxelEditor3D::HandleFillToolClick() {
-    auto cursor = GetCurrentGridCursorCoord(false);
-    if (!cursor) {
+    if (m_fillStep == FillSelectionStep::Idle || m_fillStep == FillSelectionStep::Ready) {
+        auto cursor = GetCurrentGridCursorCoord(false);
+        if (!cursor) {
+            return;
+        }
+        const auto beforeState = CaptureEditorStateSnapshot();
+        auto afterState = beforeState;
+        afterState.toolMode = VoxelToolMode::Fill;
+        afterState.fill.step = FillSelectionStep::SelectPlaneXZ;
+        afterState.fill.cornerA = *cursor;
+        afterState.fill.cornerB = *cursor;
+
+        ExecuteWithStateHistory("Fill: Set Origin", nullptr, beforeState, afterState);
+        m_statusMessage = "Fill [1/3] Origin (" +
+            std::to_string(cursor->x) + ", " +
+            std::to_string(cursor->y) + ", " +
+            std::to_string(cursor->z) + ") - click XZ plane on grid";
         return;
     }
 
-    if (!m_hasFillCornerA || m_hasFillCornerB) {
-        m_fillCornerA = *cursor;
-        m_fillCornerB = *cursor;
-        m_hasFillCornerA = true;
-        m_hasFillCornerB = false;
-        m_statusMessage = "Fill corner A: (" +
-            std::to_string(cursor->x) + ", " +
-            std::to_string(cursor->y) + ", " +
-            std::to_string(cursor->z) + ") - click corner B";
+    if (m_fillStep == FillSelectionStep::SelectPlaneXZ) {
+        const VoxelCoord planeEnd = m_fillHoverPlaneCoord.value_or(m_fillCornerA);
+        const auto beforeState = CaptureEditorStateSnapshot();
+        auto afterState = beforeState;
+        afterState.toolMode = VoxelToolMode::Fill;
+        afterState.fill.step = FillSelectionStep::SelectHeightY;
+        afterState.fill.cornerB = { planeEnd.x, beforeState.fill.cornerA.y, planeEnd.z };
+
+        ExecuteWithStateHistory("Fill: Set Plane XZ", nullptr, beforeState, afterState);
+        const auto bounds = VoxelBounds::FromCorners(m_fillCornerA, m_fillCornerB);
+        const auto sz = bounds.GetSize();
+        m_statusMessage = "Fill [2/3] Plane " + std::to_string(sz.x) + "x" + std::to_string(sz.z) +
+            " - move vertically & click Height Y";
+        return;
     }
-    else {
-        m_fillCornerB = *cursor;
-        m_hasFillCornerB = true;
-        if (m_fillAutoApplyOnSecondClick) {
+
+    if (m_fillStep == FillSelectionStep::SelectHeightY) {
+        const int targetY = m_fillHoverHeightY.value_or(m_fillCornerA.y);
+        const auto beforeState = CaptureEditorStateSnapshot();
+        auto afterState = beforeState;
+        afterState.toolMode = VoxelToolMode::Fill;
+        afterState.fill.step = FillSelectionStep::Ready;
+        afterState.fill.cornerB = { beforeState.fill.cornerB.x, targetY, beforeState.fill.cornerB.z };
+
+        ExecuteWithStateHistory("Fill: Set Height Y", nullptr, beforeState, afterState);
+        if (m_fillAutoApplyOnConfirm) {
             ApplyFill();
         }
         else {
-            auto bounds = VoxelBounds::FromCorners(m_fillCornerA, m_fillCornerB);
-            auto sz = bounds.GetSize();
-            m_statusMessage = "Fill region ready (" +
+            const auto bounds = VoxelBounds::FromCorners(m_fillCornerA, m_fillCornerB);
+            const auto sz = bounds.GetSize();
+            m_statusMessage = "Fill [3/3] Ready (" +
                 std::to_string(sz.x) + "x" + std::to_string(sz.y) + "x" + std::to_string(sz.z) +
                 ") - press Enter or Apply Fill";
         }

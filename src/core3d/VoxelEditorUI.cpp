@@ -114,7 +114,6 @@ void DrawSelectionAndClipboardSection(VoxelEditor3D& editor) {
             ImGui::SameLine();
             if (ImGui::SmallButton("Send Box to Fill Tool")) {
                 editor.SetFillCorners(box->min, box->max);
-                editor.SetToolMode(VoxelToolMode::Fill);
             }
         }
     }
@@ -134,22 +133,21 @@ void DrawBulkFillSection(VoxelEditor3D& editor) {
         "Plane XY (Wall along X)",
         "Plane ZY (Wall along Z)"
     };
-    int shapeIdx = static_cast<int>(editor.FillShape());
+    int shapeIdx = static_cast<int>(editor.GetFillShape());
     if (ImGui::Combo("Shape", &shapeIdx, shapeNames, 7)) {
-        editor.FillShape() = static_cast<VoxelFillShape>(shapeIdx);
+        editor.SetFillShape(static_cast<VoxelFillShape>(shapeIdx));
     }
 
-    ImGui::Checkbox("Auto-apply on 2nd click", &editor.FillAutoApplyOnSecondClick());
+    ImGui::Text("Step: %s", FillStepToDisplayName(editor.GetFillStep()));
+    ImGui::Checkbox("Auto-apply on 3rd click", &editor.FillAutoApplyOnConfirm());
 
     int cornerA[3] = { editor.FillCornerA().x, editor.FillCornerA().y, editor.FillCornerA().z };
     int cornerB[3] = { editor.FillCornerB().x, editor.FillCornerB().y, editor.FillCornerB().z };
     if (ImGui::InputInt3("Corner A (X,Y,Z)", cornerA)) {
-        editor.FillCornerA() = { cornerA[0], cornerA[1], cornerA[2] };
-        editor.SetFillHasBothCorners(true);
+        editor.SetFillCornerA({ cornerA[0], cornerA[1], cornerA[2] });
     }
     if (ImGui::InputInt3("Corner B (X,Y,Z)", cornerB)) {
-        editor.FillCornerB() = { cornerB[0], cornerB[1], cornerB[2] };
-        editor.SetFillHasBothCorners(true);
+        editor.SetFillCornerB({ cornerB[0], cornerB[1], cornerB[2] });
     }
 
     if (auto bounds = editor.GetActiveFillBounds()) {
@@ -160,7 +158,7 @@ void DrawBulkFillSection(VoxelEditor3D& editor) {
             sz.x, sz.y, sz.z);
     }
     else {
-        ImGui::TextDisabled("Click 2 corners in Fill mode or type Corner A/B");
+        ImGui::TextDisabled("Click Origin -> Plane XZ -> Height Y (Esc to cancel)");
     }
 
     ImGui::BeginDisabled(!editor.GetActiveFillBounds().has_value());
@@ -275,6 +273,11 @@ void RenderHudOverlay(const VoxelEditor3D& editor) {
     const int step = 18;
 
     DrawFormatString(10, y, titleColor, "[3D Voxel Editor] Tool: %s", ToolModeToDisplayName(editor.GetToolMode())); y += step;
+    if (editor.GetToolMode() == VoxelToolMode::Fill) {
+        DrawFormatString(10, y, titleColor, "  Fill Step: %s (Esc Cancel | Enter Apply | Ctrl+Z Undo)",
+            FillStepToDisplayName(editor.GetFillStep()));
+        y += step;
+    }
     DrawFormatString(10, y, textColor, "  Camera: Right Drag Orbit | Middle Drag Pan | Wheel Zoom | C Reset"); y += step;
     DrawFormatString(10, y, textColor, "  Tools: [1] Place | [2] Select Box | [3] Bulk Fill (Enter) | [4] Move (Drag)"); y += step;
     DrawFormatString(10, y, textColor, "  Edit: Ctrl+Click Select | Ctrl+Shift+Click Multi | Shift+Click/Del Delete"); y += step;

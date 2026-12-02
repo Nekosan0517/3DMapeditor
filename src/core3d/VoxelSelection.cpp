@@ -187,4 +187,23 @@ std::vector<VoxelBlock> VoxelSelection::CollectSelectedBlocks(const VoxelMap& ma
     return result;
 }
 
+VoxelSelectionSnapshot VoxelSelection::CaptureSnapshot() const {
+    VoxelSelectionSnapshot snap;
+    snap.selectedCoords = GetSelectedCoords();
+    snap.primaryCoord = m_primaryCoord;
+    snap.boxAnchorA = m_boxAnchorA;
+    snap.boxAnchorB = m_boxAnchorB;
+    return snap;
+}
+
+void VoxelSelection::RestoreSnapshot(const VoxelSelectionSnapshot& snapshot) {
+    m_selectedCoords.clear();
+    for (const auto& coord : snapshot.selectedCoords) {
+        m_selectedCoords.insert(coord);
+    }
+    m_primaryCoord = snapshot.primaryCoord;
+    m_boxAnchorA = snapshot.boxAnchorA;
+    m_boxAnchorB = snapshot.boxAnchorB;
+}
+
 } // namespace Core3D

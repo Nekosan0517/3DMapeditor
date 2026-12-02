@@ -20,10 +20,31 @@ struct VoxelBounds {
     size_t GetVolume() const;
 };
 
+// Snapshot of selection state for Undo / Redo restoration.
+struct VoxelSelectionSnapshot {
+    std::vector<VoxelCoord> selectedCoords;
+    std::optional<VoxelCoord> primaryCoord;
+    std::optional<VoxelCoord> boxAnchorA;
+    std::optional<VoxelCoord> boxAnchorB;
+
+    bool operator==(const VoxelSelectionSnapshot& other) const {
+        return selectedCoords == other.selectedCoords &&
+               primaryCoord == other.primaryCoord &&
+               boxAnchorA == other.boxAnchorA &&
+               boxAnchorB == other.boxAnchorB;
+    }
+    bool operator!=(const VoxelSelectionSnapshot& other) const {
+        return !(*this == other);
+    }
+};
+
 // Manages both multi-block selection and 3D box range selection for the 3D voxel editor.
 class VoxelSelection {
 public:
     void Clear();
+
+    VoxelSelectionSnapshot CaptureSnapshot() const;
+    void RestoreSnapshot(const VoxelSelectionSnapshot& snapshot);
 
     // Single / multi-block selection
     void SelectSingle(const VoxelCoord& coord);

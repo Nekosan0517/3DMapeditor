@@ -28,6 +28,13 @@ public:
     static void End3DPass();
 
     static void DrawGrid(int activeLayerY, float voxelSize, const VoxelRenderOptions& options);
+    static void DrawFillOriginGrid(const VoxelCoord& origin, float voxelSize, const VoxelRenderOptions& options);
+    static void DrawFillVerticalGrid(
+        const VoxelCoord& anchor,
+        int currentY,
+        bool useXYPlane,
+        float voxelSize,
+        const VoxelRenderOptions& options);
 
     static void DrawVoxelMap(
         const VoxelMap& map,

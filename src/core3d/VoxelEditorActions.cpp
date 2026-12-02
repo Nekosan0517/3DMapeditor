@@ -44,10 +44,22 @@ void VoxelEditor3D::PlaceBlockAt(const VoxelCoord& coord) {
         m_voxelMap,
         { block },
         {});
+    if (!cmd) {
+        return;
+    }
 
-    if (m_history.Execute(std::move(cmd), m_voxelMap)) {
+    const auto beforeState = CaptureEditorStateSnapshot();
+    auto afterState = beforeState;
+    if (m_autoFollowPlacedBlock) {
+        VoxelSelection nextSel;
+        nextSel.SelectSingle(coord);
+        afterState.selection = nextSel.CaptureSnapshot();
+        afterState.isSelectingBoxSecondCorner = false;
+    }
+
+    if (ExecuteWithStateHistory(cmd->GetLabel(), std::move(cmd), beforeState, afterState)) {
         if (m_autoFollowPlacedBlock) {
-            SelectBlockAt(coord);
+            FocusCameraOnSelection();
         }
         m_statusMessage = "Placed " + displayName + " at (" +
             std::to_string(coord.x) + ", " +
@@ -66,12 +78,18 @@ bool VoxelEditor3D::RemoveBlockAt(const VoxelCoord& coord) {
         m_voxelMap,
         {},
         { coord });
-
-    if (m_history.Execute(std::move(cmd), m_voxelMap)) {
-        m_selection.RemoveBlock(coord);
-        return true;
+    if (!cmd) {
+        return false;
     }
-    return false;
+
+    const auto beforeState = CaptureEditorStateSnapshot();
+    auto afterState = beforeState;
+    VoxelSelection nextSel;
+    nextSel.RestoreSnapshot(beforeState.selection);
+    nextSel.RemoveBlock(coord);
+    afterState.selection = nextSel.CaptureSnapshot();
+
+    return ExecuteWithStateHistory(cmd->GetLabel(), std::move(cmd), beforeState, afterState);
 }
 
 bool VoxelEditor3D::DeleteSelectedBlocks() {
@@ -91,9 +109,16 @@ bool VoxelEditor3D::DeleteSelectedBlocks() {
         m_voxelMap,
         {},
         coords);
+    if (!cmd) {
+        return false;
+    }
 
-    if (m_history.Execute(std::move(cmd), m_voxelMap)) {
-        ClearSelection();
+    const auto beforeState = CaptureEditorStateSnapshot();
+    auto afterState = beforeState;
+    afterState.selection = {};
+    afterState.isSelectingBoxSecondCorner = false;
+
+    if (ExecuteWithStateHistory(cmd->GetLabel(), std::move(cmd), beforeState, afterState)) {
         m_statusMessage = "Deleted " + std::to_string(coords.size()) + " selected block(s)";
         return true;
     }
@@ -182,18 +207,25 @@ bool VoxelEditor3D::MoveSelectedBlocks(const VoxelCoord& delta) {
         m_voxelMap,
         movedBlocks,
         oldCoords);
+    if (!cmd) {
+        return false;
+    }
 
-    if (m_history.Execute(std::move(cmd), m_voxelMap)) {
-        auto oldBox = m_selection.GetBoxBounds();
-        m_selection.Clear();
-        for (const auto& b : movedBlocks) {
-            m_selection.AddBlock(b.coord);
-        }
-        if (oldBox) {
-            m_selection.SetBox(
-                { oldBox->min.x + delta.x, oldBox->min.y + delta.y, oldBox->min.z + delta.z },
-                { oldBox->max.x + delta.x, oldBox->max.y + delta.y, oldBox->max.z + delta.z });
-        }
+    const auto beforeState = CaptureEditorStateSnapshot();
+    auto afterState = beforeState;
+    VoxelSelection nextSel;
+    for (const auto& b : movedBlocks) {
+        nextSel.AddBlock(b.coord);
+    }
+    if (auto oldBox = m_selection.GetBoxBounds()) {
+        nextSel.SetBox(
+            { oldBox->min.x + delta.x, oldBox->min.y + delta.y, oldBox->min.z + delta.z },
+            { oldBox->max.x + delta.x, oldBox->max.y + delta.y, oldBox->max.z + delta.z });
+    }
+    afterState.selection = nextSel.CaptureSnapshot();
+    afterState.isSelectingBoxSecondCorner = false;
+
+    if (ExecuteWithStateHistory(cmd->GetLabel(), std::move(cmd), beforeState, afterState)) {
         FocusCameraOnSelection();
         m_statusMessage = "Moved " + std::to_string(movedBlocks.size()) + " block(s) by (" +
             std::to_string(delta.x) + ", " +
@@ -231,30 +263,56 @@ void VoxelEditor3D::FocusCameraOnSelection() {
 }
 
 void VoxelEditor3D::SelectBlockAt(const VoxelCoord& coord) {
-    if (m_voxelMap.HasBlock(coord)) {
+    if (!m_voxelMap.HasBlock(coord)) {
+        return;
+    }
+    const auto beforeState = CaptureEditorStateSnapshot();
+    auto afterState = beforeState;
+    VoxelSelection nextSel;
+    nextSel.SelectSingle(coord);
+    afterState.selection = nextSel.CaptureSnapshot();
+    afterState.isSelectingBoxSecondCorner = false;
+
+    if (!ExecuteWithStateHistory("Select Block", nullptr, beforeState, afterState)) {
         m_selection.SelectSingle(coord);
         m_isSelectingBoxSecondCorner = false;
-        FocusCameraOnSelection();
     }
+    FocusCameraOnSelection();
 }
 
 void VoxelEditor3D::ToggleBlockSelectionAt(const VoxelCoord& coord) {
-    if (m_voxelMap.HasBlock(coord)) {
-        if (m_isSelectingBoxSecondCorner) {
-            m_selection.ClearBox();
-            m_isSelectingBoxSecondCorner = false;
-        }
-        m_selection.ToggleBlock(coord);
-        FocusCameraOnSelection();
-        m_statusMessage = "Selected blocks: " + std::to_string(m_selection.GetSelectedBlockCount());
+    if (!m_voxelMap.HasBlock(coord)) {
+        return;
     }
+    const auto beforeState = CaptureEditorStateSnapshot();
+    auto afterState = beforeState;
+    VoxelSelection nextSel;
+    nextSel.RestoreSnapshot(beforeState.selection);
+    if (afterState.isSelectingBoxSecondCorner) {
+        nextSel.ClearBox();
+        afterState.isSelectingBoxSecondCorner = false;
+    }
+    nextSel.ToggleBlock(coord);
+    afterState.selection = nextSel.CaptureSnapshot();
+
+    ExecuteWithStateHistory("Toggle Selection", nullptr, beforeState, afterState);
+    FocusCameraOnSelection();
+    m_statusMessage = "Selected blocks: " + std::to_string(m_selection.GetSelectedBlockCount());
 }
 
-void VoxelEditor3D::ClearSelection() {
+void VoxelEditor3D::ClearSelection(bool recordHistory) {
+    CancelTransientToolStates();
+    if (recordHistory) {
+        const auto beforeState = CaptureEditorStateSnapshot();
+        auto afterState = beforeState;
+        afterState.selection = {};
+        afterState.isSelectingBoxSecondCorner = false;
+        if (ExecuteWithStateHistory("Clear Selection", nullptr, beforeState, afterState)) {
+            return;
+        }
+    }
     m_selection.Clear();
     m_isSelectingBoxSecondCorner = false;
-    m_isDraggingMove = false;
-    m_moveDelta = { 0, 0, 0 };
 }
 
 bool VoxelEditor3D::Undo() {
@@ -264,8 +322,7 @@ bool VoxelEditor3D::Undo() {
     }
     std::string label = m_history.GetUndoLabel();
     if (m_history.Undo(m_voxelMap)) {
-        m_isDraggingMove = false;
-        m_moveDelta = { 0, 0, 0 };
+        CancelTransientToolStates();
         m_selection.PruneMissingBlocks(m_voxelMap);
         m_statusMessage = "Undo: " + label;
         return true;
@@ -280,8 +337,7 @@ bool VoxelEditor3D::Redo() {
     }
     std::string label = m_history.GetRedoLabel();
     if (m_history.Redo(m_voxelMap)) {
-        m_isDraggingMove = false;
-        m_moveDelta = { 0, 0, 0 };
+        CancelTransientToolStates();
         m_selection.PruneMissingBlocks(m_voxelMap);
         m_statusMessage = "Redo: " + label;
         return true;

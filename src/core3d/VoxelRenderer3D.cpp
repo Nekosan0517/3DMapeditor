@@ -7,14 +7,61 @@
 
 namespace Core3D {
 
+namespace {
+
+int g_fillLightHandle1 = -1;
+int g_fillLightHandle2 = -1;
+
+void EnsureFillLightsInitialized() {
+    if (g_fillLightHandle1 == -1) {
+        g_fillLightHandle1 = CreateDirLightHandle(VNorm(VGet(0.6f, 0.5f, -0.5f)));
+        if (g_fillLightHandle1 != -1) {
+            SetLightDifColorHandle(g_fillLightHandle1, GetColorF(0.42f, 0.44f, 0.48f, 0.0f));
+            SetLightAmbColorHandle(g_fillLightHandle1, GetColorF(0.0f, 0.0f, 0.0f, 0.0f));
+            SetLightSpcColorHandle(g_fillLightHandle1, GetColorF(0.0f, 0.0f, 0.0f, 0.0f));
+        }
+    }
+    if (g_fillLightHandle2 == -1) {
+        g_fillLightHandle2 = CreateDirLightHandle(VNorm(VGet(0.4f, -0.3f, -0.7f)));
+        if (g_fillLightHandle2 != -1) {
+            SetLightDifColorHandle(g_fillLightHandle2, GetColorF(0.28f, 0.28f, 0.30f, 0.0f));
+            SetLightAmbColorHandle(g_fillLightHandle2, GetColorF(0.0f, 0.0f, 0.0f, 0.0f));
+            SetLightSpcColorHandle(g_fillLightHandle2, GetColorF(0.0f, 0.0f, 0.0f, 0.0f));
+        }
+    }
+}
+
+} // namespace
+
 void VoxelRenderer3D::Begin3DPass() {
     SetUseZBuffer3D(TRUE);
     SetWriteZBuffer3D(TRUE);
     SetUseLighting(TRUE);
+
+    // 全方向から視認できるよう環境光＋多方向ディレクショナルライトを設定
+    SetGlobalAmbientLight(GetColorF(0.30f, 0.30f, 0.32f, 0.0f));
+
+    SetLightEnable(TRUE);
     SetLightDirection(VNorm(VGet(-0.5f, -1.0f, 0.4f)));
+    SetLightDifColor(GetColorF(0.70f, 0.70f, 0.68f, 0.0f));
+    SetLightAmbColor(GetColorF(0.10f, 0.10f, 0.10f, 0.0f));
+
+    EnsureFillLightsInitialized();
+    if (g_fillLightHandle1 != -1) {
+        SetLightEnableHandle(g_fillLightHandle1, TRUE);
+    }
+    if (g_fillLightHandle2 != -1) {
+        SetLightEnableHandle(g_fillLightHandle2, TRUE);
+    }
 }
 
 void VoxelRenderer3D::End3DPass() {
+    if (g_fillLightHandle1 != -1) {
+        SetLightEnableHandle(g_fillLightHandle1, FALSE);
+    }
+    if (g_fillLightHandle2 != -1) {
+        SetLightEnableHandle(g_fillLightHandle2, FALSE);
+    }
     SetUseLighting(FALSE);
     SetUseZBuffer3D(FALSE);
     SetWriteZBuffer3D(FALSE);
@@ -47,6 +94,115 @@ void VoxelRenderer3D::DrawGrid(int activeLayerY, float voxelSize, const VoxelRen
     DrawLine3D(VGet(0.0f, originY, 0.0f), VGet(axisLen, originY, 0.0f), GetColor(235, 70, 70));
     DrawLine3D(VGet(0.0f, originY, 0.0f), VGet(0.0f, originY + axisLen, 0.0f), GetColor(70, 235, 95));
     DrawLine3D(VGet(0.0f, originY, 0.0f), VGet(0.0f, originY, axisLen), GetColor(75, 145, 250));
+}
+
+void VoxelRenderer3D::DrawFillOriginGrid(
+    const VoxelCoord& origin,
+    float voxelSize,
+    const VoxelRenderOptions& options) {
+
+    if (!options.showGrid) {
+        return;
+    }
+
+    const int extent = options.gridHalfExtent;
+    const float planeY = (static_cast<float>(origin.y) - 0.5f) * voxelSize;
+    const float minX = (static_cast<float>(origin.x - extent) - 0.5f) * voxelSize;
+    const float maxX = (static_cast<float>(origin.x + extent) + 0.5f) * voxelSize;
+    const float minZ = (static_cast<float>(origin.z - extent) - 0.5f) * voxelSize;
+    const float maxZ = (static_cast<float>(origin.z + extent) + 0.5f) * voxelSize;
+
+    const unsigned int minorColor = GetColor(55, 92, 108);
+    const unsigned int majorColor = GetColor(90, 170, 200);
+
+    for (int i = -extent; i <= extent + 1; ++i) {
+        const unsigned int col = (i % 5 == 0) ? majorColor : minorColor;
+        const float xPos = (static_cast<float>(origin.x + i) - 0.5f) * voxelSize;
+        const float zPos = (static_cast<float>(origin.z + i) - 0.5f) * voxelSize;
+
+        DrawLine3D(VGet(minX, planeY, zPos), VGet(maxX, planeY, zPos), col);
+        DrawLine3D(VGet(xPos, planeY, minZ), VGet(xPos, planeY, maxZ), col);
+    }
+
+    // Origin axes centered at Fill Corner A
+    const float ox = static_cast<float>(origin.x) * voxelSize;
+    const float oz = static_cast<float>(origin.z) * voxelSize;
+    const float oy = planeY + 0.015f;
+    const float axisLen = voxelSize * 2.5f;
+    DrawLine3D(VGet(ox, oy, oz), VGet(ox + axisLen, oy, oz), GetColor(245, 85, 85));
+    DrawLine3D(VGet(ox, oy, oz), VGet(ox, oy + axisLen, oz), GetColor(85, 245, 110));
+    DrawLine3D(VGet(ox, oy, oz), VGet(ox, oy, oz + axisLen), GetColor(90, 165, 255));
+}
+
+void VoxelRenderer3D::DrawFillVerticalGrid(
+    const VoxelCoord& anchor,
+    int currentY,
+    bool useXYPlane,
+    float voxelSize,
+    const VoxelRenderOptions& options) {
+
+    if (!options.showGrid) {
+        return;
+    }
+
+    const int hExtent = (options.gridHalfExtent < 8) ? options.gridHalfExtent : 8;
+    const int vExtent = options.gridHalfExtent;
+
+    const float minY = (static_cast<float>(anchor.y - vExtent) - 0.5f) * voxelSize;
+    const float maxY = (static_cast<float>(anchor.y + vExtent) + 0.5f) * voxelSize;
+
+    const unsigned int minorColor = GetColor(55, 108, 95);
+    const unsigned int majorColor = GetColor(92, 192, 165);
+    const unsigned int baseYColor = GetColor(255, 215, 80);
+    const unsigned int activeYColor = GetColor(90, 245, 255);
+    const unsigned int axisYColor = GetColor(95, 255, 130);
+
+    if (useXYPlane) {
+        const float planeZ = static_cast<float>(anchor.z) * voxelSize;
+        const float minX = (static_cast<float>(anchor.x - hExtent) - 0.5f) * voxelSize;
+        const float maxX = (static_cast<float>(anchor.x + hExtent) + 0.5f) * voxelSize;
+
+        for (int i = -hExtent; i <= hExtent + 1; ++i) {
+            const unsigned int col = (i % 5 == 0) ? majorColor : minorColor;
+            const float xPos = (static_cast<float>(anchor.x + i) - 0.5f) * voxelSize;
+            DrawLine3D(VGet(xPos, minY, planeZ), VGet(xPos, maxY, planeZ), col);
+        }
+        for (int j = -vExtent; j <= vExtent + 1; ++j) {
+            const unsigned int col = (j % 5 == 0) ? majorColor : minorColor;
+            const float yPos = (static_cast<float>(anchor.y + j) - 0.5f) * voxelSize;
+            DrawLine3D(VGet(minX, yPos, planeZ), VGet(maxX, yPos, planeZ), col);
+        }
+
+        const float ax = static_cast<float>(anchor.x) * voxelSize;
+        const float baseLineY = static_cast<float>(anchor.y) * voxelSize;
+        const float activeLineY = static_cast<float>(currentY) * voxelSize;
+        DrawLine3D(VGet(ax, minY, planeZ), VGet(ax, maxY, planeZ), axisYColor);
+        DrawLine3D(VGet(minX, baseLineY, planeZ), VGet(maxX, baseLineY, planeZ), baseYColor);
+        DrawLine3D(VGet(minX, activeLineY, planeZ), VGet(maxX, activeLineY, planeZ), activeYColor);
+    }
+    else {
+        const float planeX = static_cast<float>(anchor.x) * voxelSize;
+        const float minZ = (static_cast<float>(anchor.z - hExtent) - 0.5f) * voxelSize;
+        const float maxZ = (static_cast<float>(anchor.z + hExtent) + 0.5f) * voxelSize;
+
+        for (int i = -hExtent; i <= hExtent + 1; ++i) {
+            const unsigned int col = (i % 5 == 0) ? majorColor : minorColor;
+            const float zPos = (static_cast<float>(anchor.z + i) - 0.5f) * voxelSize;
+            DrawLine3D(VGet(planeX, minY, zPos), VGet(planeX, maxY, zPos), col);
+        }
+        for (int j = -vExtent; j <= vExtent + 1; ++j) {
+            const unsigned int col = (j % 5 == 0) ? majorColor : minorColor;
+            const float yPos = (static_cast<float>(anchor.y + j) - 0.5f) * voxelSize;
+            DrawLine3D(VGet(planeX, yPos, minZ), VGet(planeX, yPos, maxZ), col);
+        }
+
+        const float az = static_cast<float>(anchor.z) * voxelSize;
+        const float baseLineY = static_cast<float>(anchor.y) * voxelSize;
+        const float activeLineY = static_cast<float>(currentY) * voxelSize;
+        DrawLine3D(VGet(planeX, minY, az), VGet(planeX, maxY, az), axisYColor);
+        DrawLine3D(VGet(planeX, baseLineY, minZ), VGet(planeX, baseLineY, maxZ), baseYColor);
+        DrawLine3D(VGet(planeX, activeLineY, minZ), VGet(planeX, activeLineY, maxZ), activeYColor);
+    }
 }
 
 void VoxelRenderer3D::DrawVoxelMap(

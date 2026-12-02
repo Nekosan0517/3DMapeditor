@@ -62,5 +62,17 @@ std::optional<VoxelRaycastHit> RaycastVoxelMap(
     const VoxelMap& map,
     std::optional<int> minLayerY = std::nullopt);
 std::optional<VoxelCoord> RaycastEditPlane(const Ray3D& ray, int activeLayerY, float voxelSize, int maxGridExtent);
+std::optional<VoxelCoord> RaycastHorizontalPlaneAtOrigin(
+    const Ray3D& ray,
+    const VoxelCoord& origin,
+    float voxelSize,
+    int maxGridExtent);
+bool ShouldUseXYVerticalPlane(const Camera3D& camera);
+std::optional<int> RaycastVerticalHeight(
+    const Ray3D& ray,
+    const VoxelCoord& anchor,
+    bool useXYPlane,
+    float voxelSize,
+    int maxVerticalExtent);
 
 } // namespace Core3D

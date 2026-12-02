@@ -34,6 +34,49 @@ enum class VoxelToolMode : uint8_t {
 
 const char* ToolModeToDisplayName(VoxelToolMode mode);
 
+enum class FillSelectionStep : uint8_t {
+    Idle = 0,
+    SelectPlaneXZ = 1,
+    SelectHeightY = 2,
+    Ready = 3
+};
+
+const char* FillStepToDisplayName(FillSelectionStep step);
+
+struct VoxelFillStateSnapshot {
+    FillSelectionStep step = FillSelectionStep::Idle;
+    VoxelCoord cornerA{ 0, 0, 0 };
+    VoxelCoord cornerB{ 0, 0, 0 };
+    VoxelFillShape shape = VoxelFillShape::SolidBox;
+
+    bool operator==(const VoxelFillStateSnapshot& other) const {
+        return step == other.step &&
+               cornerA == other.cornerA &&
+               cornerB == other.cornerB &&
+               shape == other.shape;
+    }
+    bool operator!=(const VoxelFillStateSnapshot& other) const {
+        return !(*this == other);
+    }
+};
+
+struct VoxelEditorStateSnapshot {
+    VoxelToolMode toolMode = VoxelToolMode::Place;
+    VoxelSelectionSnapshot selection;
+    bool isSelectingBoxSecondCorner = false;
+    VoxelFillStateSnapshot fill;
+
+    bool operator==(const VoxelEditorStateSnapshot& other) const {
+        return toolMode == other.toolMode &&
+               selection == other.selection &&
+               isSelectingBoxSecondCorner == other.isSelectingBoxSecondCorner &&
+               fill == other.fill;
+    }
+    bool operator!=(const VoxelEditorStateSnapshot& other) const {
+        return !(*this == other);
+    }
+};
+
 // High-level controller for the 3D voxel grid editor (input, editing actions, undo/redo, clipboard, bulk fill).
 class VoxelEditor3D {
 public:
@@ -57,7 +100,7 @@ public:
     // Selection actions
     void SelectBlockAt(const VoxelCoord& coord);
     void ToggleBlockSelectionAt(const VoxelCoord& coord);
-    void ClearSelection();
+    void ClearSelection(bool recordHistory = true);
 
     // Clipboard & paste actions
     bool CopySelection();
@@ -69,8 +112,11 @@ public:
     // Bulk plane / cuboid fill actions
     bool ApplyFill();
     bool ClearFillRegion();
-    void SetFillCorners(const VoxelCoord& cornerA, const VoxelCoord& cornerB);
-    void ResetFillCorners();
+    void SetFillCorners(const VoxelCoord& cornerA, const VoxelCoord& cornerB, bool recordHistory = true);
+    void SetFillCornerA(const VoxelCoord& cornerA);
+    void SetFillCornerB(const VoxelCoord& cornerB);
+    void SetFillShape(VoxelFillShape shape);
+    void ResetFillCorners(bool recordHistory = true);
     std::optional<VoxelBounds> GetActiveFillBounds() const;
 
     // Undo / Redo
@@ -110,14 +156,13 @@ public:
     bool& RotateHoveredOnR() { return m_rotateHoveredOnR; }
     bool& AutoFollowPlacedBlock() { return m_autoFollowPlacedBlock; }
 
-    VoxelFillShape& FillShape() { return m_fillShape; }
     VoxelFillShape GetFillShape() const { return m_fillShape; }
-    bool& FillAutoApplyOnSecondClick() { return m_fillAutoApplyOnSecondClick; }
-    VoxelCoord& FillCornerA() { return m_fillCornerA; }
-    VoxelCoord& FillCornerB() { return m_fillCornerB; }
-    bool HasFillCornerA() const { return m_hasFillCornerA; }
-    bool HasFillCornerB() const { return m_hasFillCornerB; }
-    void SetFillHasBothCorners(bool enabled);
+    FillSelectionStep GetFillStep() const { return m_fillStep; }
+    bool& FillAutoApplyOnConfirm() { return m_fillAutoApplyOnConfirm; }
+    const VoxelCoord& FillCornerA() const { return m_fillCornerA; }
+    const VoxelCoord& FillCornerB() const { return m_fillCornerB; }
+    bool HasFillCornerA() const { return m_fillStep != FillSelectionStep::Idle; }
+    bool HasFillCornerB() const { return m_fillStep == FillSelectionStep::Ready; }
 
     const std::string& GetStatusMessage() const { return m_statusMessage; }
     void SetStatusMessage(std::string msg) { m_statusMessage = std::move(msg); }
@@ -125,6 +170,14 @@ public:
 private:
     VoxelBlock MakePlacementTemplateBlock(const VoxelCoord& coord) const;
     std::optional<VoxelCoord> GetCurrentGridCursorCoord(bool preferExistingBlock) const;
+    VoxelEditorStateSnapshot CaptureEditorStateSnapshot() const;
+    void RestoreEditorStateSnapshot(const VoxelEditorStateSnapshot& snapshot);
+    bool ExecuteWithStateHistory(
+        std::string label,
+        std::unique_ptr<VoxelBatchCommand> mapCmd,
+        const VoxelEditorStateSnapshot& beforeState,
+        const VoxelEditorStateSnapshot& afterState);
+    void CancelTransientToolStates();
 
     void HandleKeyboardShortcuts();
     void UpdateHoverTarget();
@@ -168,13 +221,15 @@ private:
     VoxelCoord m_moveStartCoord{ 0, 0, 0 };
     VoxelCoord m_moveDelta{ 0, 0, 0 };
 
-    // Bulk fill state
-    VoxelFillShape m_fillShape = VoxelFillShape::PlaneXZ;
-    bool m_fillAutoApplyOnSecondClick = false;
-    bool m_hasFillCornerA = false;
-    bool m_hasFillCornerB = false;
+    // Bulk fill state (3-step: Origin -> Plane XZ -> Height Y -> Ready)
+    VoxelFillShape m_fillShape = VoxelFillShape::SolidBox;
+    bool m_fillAutoApplyOnConfirm = false;
+    FillSelectionStep m_fillStep = FillSelectionStep::Idle;
     VoxelCoord m_fillCornerA{ 0, 0, 0 };
     VoxelCoord m_fillCornerB{ 0, 0, 0 };
+    std::optional<VoxelCoord> m_fillHoverPlaneCoord;
+    std::optional<int> m_fillHoverHeightY;
+    bool m_fillVerticalUseXY = true;
 
     // Hover state resolved every frame
     std::optional<VoxelRaycastHit> m_hoverHit;
