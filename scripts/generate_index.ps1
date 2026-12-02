@@ -34,6 +34,9 @@ if (-not (Test-Path $srcDir)) {
 function Read-LinesAutoEncoding {
     param([string]$FilePath)
     $bytes = [System.IO.File]::ReadAllBytes($FilePath)
+    if ($bytes.Length -eq 0) {
+        return ,@()
+    }
     try {
         $utf8Strict = New-Object System.Text.UTF8Encoding($false, $true)
         $text = $utf8Strict.GetString($bytes)
@@ -44,7 +47,73 @@ function Read-LinesAutoEncoding {
         $sjis = [System.Text.Encoding]::GetEncoding(932)
         $text = $sjis.GetString($bytes)
     }
-    return $text -split "`r?`n"
+    # Strip a single trailing newline to match [System.IO.File]::ReadAllLines()
+    $trimmed = $text -replace "`r?`n$", ""
+    if ($trimmed.Length -eq 0) {
+        return ,@("")
+    }
+    return ,@($trimmed -split "`r?`n")
+}
+
+function Strip-CommentsAndStrings {
+    param([string]$Line, [ref]$InBlockComment)
+    $sb = New-Object System.Text.StringBuilder
+    $len = $Line.Length
+    $i = 0
+    $inStr = $false
+    $inChr = $false
+
+    while ($i -lt $len) {
+        $ch = $Line[$i]
+        $next = if ($i + 1 -lt $len) { $Line[$i + 1] } else { [char]0 }
+
+        if ($InBlockComment.Value) {
+            if ($ch -eq '*' -and $next -eq '/') {
+                $InBlockComment.Value = $false
+                $i += 2
+            } else {
+                $i++
+            }
+            continue
+        }
+
+        if ($inStr) {
+            if ($ch -eq '\' -and $i + 1 -lt $len) { $i += 2; continue }
+            if ($ch -eq '"') { $inStr = $false }
+            $i++
+            continue
+        }
+
+        if ($inChr) {
+            if ($ch -eq '\' -and $i + 1 -lt $len) { $i += 2; continue }
+            if ($ch -eq "'") { $inChr = $false }
+            $i++
+            continue
+        }
+
+        if ($ch -eq '/' -and $next -eq '/') {
+            break
+        }
+        if ($ch -eq '/' -and $next -eq '*') {
+            $InBlockComment.Value = $true
+            $i += 2
+            continue
+        }
+        if ($ch -eq '"') {
+            $inStr = $true
+            $i++
+            continue
+        }
+        if ($ch -eq "'") {
+            $inChr = $true
+            $i++
+            continue
+        }
+
+        [void]$sb.Append($ch)
+        $i++
+    }
+    return $sb.ToString()
 }
 
 function Get-FileDomain {
@@ -91,105 +160,203 @@ foreach ($m in ($grouped.Keys | Sort-Object)) {
 }
 
 # Regex patterns for C++ symbol extraction
-$reType     = '^\s*(?:class|struct|enum(?:\s+class)?)\s+([A-Za-z_][A-Za-z0-9_]*)\b(?!\s*;)'
-$reCppFunc  = '^\s*(?:inline\s+|static\s+|virtual\s+|constexpr\s+)*(?:[\w:<>~*&]+\s+)+([A-Za-z_~][A-Za-z0-9_]*::[A-Za-z_~][A-Za-z0-9_]*|WinMain|[A-Za-z_][A-Za-z0-9_]*)\s*\([^;]*$'
-$reCtorDtor = '^\s*(?:inline\s+|constexpr\s+)*([A-Za-z_][A-Za-z0-9_]*)::(~?[A-Za-z_][A-Za-z0-9_]*)\s*\([^;]*$'
-$reSkipCtrl = '^\s*(if|for|while|switch|catch|return|else|case|do)\b'
+$reAttr      = '^(?:\s*\[\[[^\]]+\]\]\s*)*'
+$reType      = '^\s*(?:class|struct|enum(?:\s+class)?)\s+([A-Za-z_][A-Za-z0-9_]*)\b(?!\s*;)'
+$reCppFunc   = '^\s*(?:(?:\[\[[^\]]+\]\]|inline|static|virtual|constexpr|consteval|explicit)\s+)*(?:const\s+|volatile\s+|unsigned\s+|signed\s+|typename\s+|struct\s+|class\s+)*(?:[A-Za-z_][\w:<>~*&\s,]*?[\s*&>])([A-Za-z_~][A-Za-z0-9_]*(?:::[A-Za-z_~][A-Za-z0-9_]*)*)\s*\('
+$reCtorDtor  = '^\s*(?:(?:\[\[[^\]]+\]\]|inline|constexpr|explicit)\s+)*([A-Za-z_][A-Za-z0-9_]*(?:::[A-Za-z_][A-Za-z0-9_]*)*)::(~?[A-Za-z_][A-Za-z0-9_]*)\s*\('
+$reSkipCtrl  = '^\s*(if|for|while|switch|catch|return|else|case|do|using|typedef|friend|template|static_assert|co_return|co_yield|delete|new)\b'
 
 function Extract-FileSymbols {
     param([System.IO.FileInfo]$FileObj, [string[]]$Lines)
 
     $lineCount = $Lines.Count
     $isHeader = $FileObj.Extension -in @('.h', '.hpp')
+    $trackHeaderSections = $isHeader -and ($lineCount -gt 80)
+
     $rawSymbols = New-Object System.Collections.ArrayList
-    $currentNs = ""
+    $nsStack = New-Object System.Collections.ArrayList
+    $braceDepth = 0
+    $inBlockComment = $false
+    $pendingNs = $null
+
+    # Track current class/struct in large headers to attach [pub:L, priv:L] hints
+    $activeHeaderTypeIdx = -1
+    $activeHeaderTypeDepth = -1
+    $activeHeaderSections = New-Object System.Collections.ArrayList
 
     for ($i = 0; $i -lt $lineCount; $i++) {
         $lineNo = $i + 1
         $line = $Lines[$i]
+        $code = Strip-CommentsAndStrings $line ([ref]$inBlockComment)
+        $trimmed = $code.Trim()
 
-        if ($line -match '^namespace\s+([A-Za-z_][A-Za-z0-9_:]*)\s*\{?') {
+        $openCount = ([regex]::Matches($code, '\{')).Count
+        $closeCount = ([regex]::Matches($code, '\}')).Count
+        $depthBefore = $braceDepth
+
+        # Detect namespace open (named or anonymous)
+        $matchedNs = $false
+        if ($trimmed -match '^namespace\s+([A-Za-z_][A-Za-z0-9_:]*)\s*(\{)?') {
             $nsPart = $Matches[1]
-            $currentNs = if ($currentNs) { "$currentNs::$nsPart" } else { $nsPart }
+            $hasBrace = -not [string]::IsNullOrEmpty($Matches[2])
             if ($isHeader -and $nsPart -ne "Core3D") {
-                [void]$rawSymbols.Add("ns $nsPart`:$lineNo")
+                [void]$rawSymbols.Add("ns ${nsPart}:${lineNo}")
             }
-            continue
-        }
-        if ($line -match '^\}\s*//\s*namespace\s+([A-Za-z_][A-Za-z0-9_:]*)') {
-            $closingNs = $Matches[1]
-            if ($currentNs -eq $closingNs) {
-                $currentNs = ""
-            } elseif ($currentNs.EndsWith("::$closingNs")) {
-                $currentNs = $currentNs.Substring(0, $currentNs.Length - $closingNs.Length - 2)
+            if ($hasBrace) {
+                [void]$nsStack.Add(@{ Name = $nsPart; IsAnon = $false; OpenDepth = $depthBefore + 1 })
+            } else {
+                $pendingNs = @{ Name = $nsPart; IsAnon = $false }
             }
-            continue
+            $matchedNs = $true
+        } elseif ($trimmed -match '^namespace\s*(\{)?\s*$') {
+            $hasBrace = -not [string]::IsNullOrEmpty($Matches[1])
+            if ($hasBrace) {
+                [void]$nsStack.Add(@{ Name = ""; IsAnon = $true; OpenDepth = $depthBefore + 1 })
+            } else {
+                $pendingNs = @{ Name = ""; IsAnon = $true }
+            }
+            $matchedNs = $true
+        } elseif ($pendingNs -and $openCount -gt 0) {
+            [void]$nsStack.Add(@{ Name = $pendingNs.Name; IsAnon = $pendingNs.IsAnon; OpenDepth = $depthBefore + 1 })
+            $pendingNs = $null
         }
 
-        if ($line -match $reType) {
-            $typeName = $Matches[1]
-            $kind = if ($line -match '^\s*enum') { 'enum' } elseif ($line -match '^\s*struct') { 'struct' } else { 'class' }
-            [void]$rawSymbols.Add("$kind $typeName`:$lineNo")
-            continue
+        $isTopLevel = ($depthBefore -eq $nsStack.Count)
+        $inAnonNs = $false
+        $namedNsParts = @()
+        foreach ($nsItem in $nsStack) {
+            if ($nsItem.IsAnon) {
+                $inAnonNs = $true
+            } elseif (-not [string]::IsNullOrEmpty($nsItem.Name)) {
+                $namedNsParts += $nsItem.Name
+            }
+        }
+        $currentNs = $namedNsParts -join '::'
+
+        # Track public/protected/private inside large header types
+        if ($trackHeaderSections -and $activeHeaderTypeIdx -ge 0 -and $depthBefore -eq $activeHeaderTypeDepth) {
+            if ($trimmed -match '^(public|protected|private)\s*:') {
+                $acc = $Matches[1]
+                $shortAcc = switch ($acc) {
+                    "public"    { "pub" }
+                    "protected" { "prot" }
+                    "private"   { "priv" }
+                }
+                [void]$activeHeaderSections.Add("${shortAcc}:${lineNo}")
+            }
         }
 
-        if (-not $isHeader) {
-            if ($line -notmatch '^\s*[:,\.]' -and $line -notmatch $reSkipCtrl) {
-                $funcName = $null
-                if ($line -match $reCtorDtor) {
-                    $cls = $Matches[1]
-                    $mem = $Matches[2]
-                    if ($mem -eq $cls -or $mem -eq "~$cls") {
-                        $funcName = "${cls}::${mem}"
+        if (-not $matchedNs -and $isTopLevel -and -not [string]::IsNullOrWhiteSpace($trimmed)) {
+            if ($trimmed -match $reType) {
+                $typeName = $Matches[1]
+                $kind = if ($trimmed -match '^enum\b') { 'enum' } elseif ($trimmed -match '^struct\b') { 'struct' } else { 'class' }
+                $symIdx = $rawSymbols.Add("$kind ${typeName}:${lineNo}")
+                if ($trackHeaderSections -and ($kind -eq 'class' -or $kind -eq 'struct')) {
+                    $activeHeaderTypeIdx = $symIdx
+                    $activeHeaderTypeDepth = $depthBefore + 1
+                    $activeHeaderSections.Clear()
+                }
+            } elseif (-not $isHeader) {
+                if ($trimmed -notmatch '^[:,\.#]' -and $trimmed -notmatch $reSkipCtrl -and $trimmed -notmatch '^[^\(]+=' ) {
+                    $funcName = $null
+                    if ($trimmed -match $reCtorDtor) {
+                        $clsPath = $Matches[1]
+                        $mem = $Matches[2]
+                        $lastCls = ($clsPath -split '::')[-1]
+                        if ($mem -eq $lastCls -or $mem -eq "~$lastCls") {
+                            $funcName = "${clsPath}::${mem}"
+                        }
                     }
-                }
-                if (-not $funcName -and $line -match $reCppFunc) {
-                    $funcName = $Matches[1]
-                }
+                    if (-not $funcName -and $trimmed -match $reCppFunc) {
+                        $cand = $Matches[1]
+                        if ($cand -notin @('if','for','while','switch','catch','return','sizeof','alignof','decltype','static_cast','reinterpret_cast','const_cast','dynamic_cast')) {
+                            $funcName = $cand
+                        }
+                    }
 
-                if ($funcName) {
-                    $trimmed = $line.Trim()
-                    $isDef = $trimmed.EndsWith('{') -or ($trimmed -match '\)\s*(const\s*)?(noexcept\s*)?\{')
-                    if (-not $isDef) {
-                        $maxLookahead = [Math]::Min($lineCount - 1, $i + 15)
-                        for ($k = $i + 1; $k -le $maxLookahead; $k++) {
-                            $peek = $Lines[$k].Trim()
-                            if ([string]::IsNullOrWhiteSpace($peek) -or $peek.StartsWith('//')) { continue }
-                            if ($peek.Contains(';')) { break }
-                            if ($peek.EndsWith('{') -or $peek.StartsWith('{') -or $peek.StartsWith(':')) {
-                                $isDef = $true
-                                break
+                    if ($funcName) {
+                        # Confirm this is a function definition (has '{' before ';' on this line or within lookahead)
+                        $isDef = $false
+                        $braceIdx = $trimmed.IndexOf('{')
+                        $semiIdx = $trimmed.IndexOf(';')
+                        if ($braceIdx -ge 0 -and ($semiIdx -lt 0 -or $braceIdx -lt $semiIdx)) {
+                            $isDef = $true
+                        } elseif ($semiIdx -lt 0) {
+                            $maxLookahead = [Math]::Min($lineCount - 1, $i + 15)
+                            $tmpBlock = $false
+                            for ($k = $i + 1; $k -le $maxLookahead; $k++) {
+                                $peek = (Strip-CommentsAndStrings $Lines[$k] ([ref]$tmpBlock)).Trim()
+                                if ([string]::IsNullOrWhiteSpace($peek)) { continue }
+                                $pb = $peek.IndexOf('{')
+                                $ps = $peek.IndexOf(';')
+                                if ($pb -ge 0 -and ($ps -lt 0 -or $pb -lt $ps)) {
+                                    $isDef = $true
+                                    break
+                                }
+                                if ($peek.StartsWith(':') -and $ps -lt 0) {
+                                    $isDef = $true
+                                    break
+                                }
+                                if ($ps -ge 0) {
+                                    break
+                                }
+                            }
+                        }
+
+                        if ($isDef) {
+                            if ($inAnonNs -and $funcName -notmatch '::') {
+                                [void]$rawSymbols.Add("${funcName}(anon):${lineNo}")
+                            } else {
+                                if ($currentNs -and $funcName -notmatch '::' -and $funcName -ne 'WinMain') {
+                                    $funcName = "${currentNs}::${funcName}"
+                                }
+                                [void]$rawSymbols.Add("${funcName}:${lineNo}")
                             }
                         }
                     }
-                    if ($isDef) {
-                        if ($currentNs -and $funcName -notmatch '::' -and $funcName -ne 'WinMain') {
-                            $funcName = "$currentNs::$funcName"
+                }
+            } else {
+                # Header top-level functions (inline/constexpr or free function declarations)
+                if ($trimmed -notmatch '^[:,\.#]' -and $trimmed -notmatch $reSkipCtrl -and $trimmed -notmatch '^[^\(]+=') {
+                    if ($trimmed -match $reCppFunc) {
+                        $hdrFunc = $Matches[1]
+                        if ($hdrFunc -notin @('if','for','while','switch','catch','return','sizeof','alignof','decltype')) {
+                            [void]$rawSymbols.Add("${hdrFunc}:${lineNo}")
                         }
-                        [void]$rawSymbols.Add("${funcName}:${lineNo}")
                     }
                 }
             }
-        } else {
-            if ($line -match '^\s*inline\s+(?:const\s+)?[\w:<>~*&]+\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(') {
-                $inlineName = $Matches[1]
-                [void]$rawSymbols.Add("${inlineName}:${lineNo}")
+        }
+
+        # Update brace depth and pop closed scopes/namespaces
+        $braceDepth = [Math]::Max(0, $braceDepth + $openCount - $closeCount)
+
+        if ($activeHeaderTypeIdx -ge 0 -and $closeCount -gt 0 -and $braceDepth -lt $activeHeaderTypeDepth) {
+            if ($activeHeaderSections.Count -gt 0) {
+                $rawSymbols[$activeHeaderTypeIdx] = $rawSymbols[$activeHeaderTypeIdx] + " (" + ($activeHeaderSections -join ", ") + ")"
             }
+            $activeHeaderTypeIdx = -1
+            $activeHeaderTypeDepth = -1
+            $activeHeaderSections.Clear()
+        }
+
+        while ($nsStack.Count -gt 0 -and $braceDepth -lt $nsStack[$nsStack.Count - 1].OpenDepth) {
+            $nsStack.RemoveAt($nsStack.Count - 1)
         }
     }
 
-    # Compress dominant Class:: prefix within the file (e.g. VoxelEditor3D::)
+    # Compress dominant prefix (supports multi-level prefixes like Core3D::VoxelEditorUI::)
     $prefixCounts = @{}
     foreach ($s in $rawSymbols) {
-        if ($s -match '^([A-Za-z_][A-Za-z0-9_]*)::') {
+        if ($s -match '^([A-Za-z_][A-Za-z0-9_:]*(?:::[A-Za-z_][A-Za-z0-9_]*)*)::([^:]+):(\d+)$') {
             $pfx = $Matches[1]
             if (-not $prefixCounts.ContainsKey($pfx)) { $prefixCounts[$pfx] = 0 }
             $prefixCounts[$pfx]++
         }
     }
     $dominantPrefix = $null
-    $bestCount = 2
-    foreach ($kv in $prefixCounts.GetEnumerator()) {
+    $bestCount = 1
+    foreach ($kv in ($prefixCounts.GetEnumerator() | Sort-Object Name)) {
         if ($kv.Value -gt $bestCount) {
             $bestCount = $kv.Value
             $dominantPrefix = $kv.Key
@@ -218,7 +385,6 @@ $routingRows = New-Object System.Collections.ArrayList
 
 foreach ($dm in $domainMeta) {
     $domKey = $dm.Key
-    $domRelPath = "docs/" + $dm.File
     $domAbsPath = Join-Path $docsDir $dm.File.Replace('/', '\')
 
     $dsb = New-Object System.Text.StringBuilder
@@ -245,7 +411,7 @@ foreach ($dm in $domainMeta) {
         })
     }
 
-    $expectedFiles[$domAbsPath] = $dsb.ToString()
+    $expectedFiles[$domAbsPath] = $dsb.ToString().Replace("`r`n", "`n")
 }
 
 # Build master routing index (docs/SYMBOL_INDEX.md)
@@ -292,7 +458,7 @@ foreach ($row in ($routingRows | Sort-Object Rel)) {
 }
 [void]$sb.AppendLine("")
 
-$expectedFiles[$OutputPath] = $sb.ToString()
+$expectedFiles[$OutputPath] = $sb.ToString().Replace("`r`n", "`n")
 
 if ($Check) {
     $stale = @()

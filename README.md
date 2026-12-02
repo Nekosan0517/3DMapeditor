@@ -18,7 +18,7 @@ vcpkg 依存（imgui / nlohmann-json / assimp）は CMake 構成時に `build/vc
 ## ビルド・検証
 
 ```powershell
-.\scripts\verify.ps1                 # x64-debug ビルド + 索引・MD容量検証
+.\scripts\verify.ps1                 # x64-debug ビルド + 索引・行数・文字コード・フック・MD容量検証
 .\scripts\verify.ps1 -FixIndex       # 索引自動更新込み
 .\scripts\verify.ps1 -Configure      # CMake 再構成込み
 ```

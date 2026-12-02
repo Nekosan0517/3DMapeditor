@@ -6,15 +6,15 @@
 
 | Module | Files | Total Lines |
 |--------|------:|------------:|
-| `src/app/` | 4 | 152 |
-| `src/core3d/` | 34 | 5160 |
-| **Total** | **38** | **5312** |
+| `src/app/` | 4 | 148 |
+| `src/core3d/` | 35 | 5137 |
+| **Total** | **39** | **5285** |
 
 ## Split Indexes
 
 | Domain | File | Files |
 |--------|------|------:|
-| Editor & UI | [`index/editor.md`](index/editor.md) | 11 |
+| Editor & UI | [`index/editor.md`](index/editor.md) | 12 |
 | Voxel Core & Data | [`index/voxel_core.md`](index/voxel_core.md) | 13 |
 | Rendering & App | [`index/rendering_app.md`](index/rendering_app.md) | 14 |
 
@@ -22,42 +22,43 @@
 
 | File | Lines | Index |
 |------|------:|-------|
-| `src/app/Config.h` | 26 | [`index/rendering_app.md`](index/rendering_app.md) |
-| `src/app/FileDialog.cpp` | 44 | [`index/rendering_app.md`](index/rendering_app.md) |
-| `src/app/FileDialog.h` | 17 | [`index/rendering_app.md`](index/rendering_app.md) |
-| `src/app/Win.cpp` | 65 | [`index/rendering_app.md`](index/rendering_app.md) |
-| `src/core3d/BlockRegistry.cpp` | 43 | [`index/voxel_core.md`](index/voxel_core.md) |
-| `src/core3d/BlockRegistry.h` | 43 | [`index/voxel_core.md`](index/voxel_core.md) |
-| `src/core3d/Camera3D.cpp` | 353 | [`index/rendering_app.md`](index/rendering_app.md) |
-| `src/core3d/Camera3D.h` | 80 | [`index/rendering_app.md`](index/rendering_app.md) |
-| `src/core3d/ImGuiManager.cpp` | 133 | [`index/editor.md`](index/editor.md) |
-| `src/core3d/ImGuiManager.h` | 29 | [`index/editor.md`](index/editor.md) |
-| `src/core3d/MapJsonSerializer.cpp` | 150 | [`index/voxel_core.md`](index/voxel_core.md) |
-| `src/core3d/MapJsonSerializer.h` | 33 | [`index/voxel_core.md`](index/voxel_core.md) |
-| `src/core3d/ModelCache.cpp` | 30 | [`index/rendering_app.md`](index/rendering_app.md) |
-| `src/core3d/ModelCache.h` | 22 | [`index/rendering_app.md`](index/rendering_app.md) |
-| `src/core3d/ModelLoader.cpp` | 144 | [`index/rendering_app.md`](index/rendering_app.md) |
-| `src/core3d/ModelLoader.h` | 40 | [`index/rendering_app.md`](index/rendering_app.md) |
-| `src/core3d/VoxelEditor3D.cpp` | 300 | [`index/editor.md`](index/editor.md) |
-| `src/core3d/VoxelEditor3D.h` | 259 | [`index/editor.md`](index/editor.md) |
-| `src/core3d/VoxelEditorActions.cpp` | 353 | [`index/editor.md`](index/editor.md) |
-| `src/core3d/VoxelEditorBulkOps.cpp` | 256 | [`index/editor.md`](index/editor.md) |
-| `src/core3d/VoxelEditorFillOps.cpp` | 181 | [`index/editor.md`](index/editor.md) |
-| `src/core3d/VoxelEditorInput.cpp` | 387 | [`index/editor.md`](index/editor.md) |
-| `src/core3d/VoxelEditorRender.cpp` | 177 | [`index/editor.md`](index/editor.md) |
-| `src/core3d/VoxelEditorUI.cpp` | 338 | [`index/editor.md`](index/editor.md) |
-| `src/core3d/VoxelEditorUI.h` | 22 | [`index/editor.md`](index/editor.md) |
-| `src/core3d/VoxelGridRenderer.cpp` | 186 | [`index/rendering_app.md`](index/rendering_app.md) |
-| `src/core3d/VoxelGridRenderer.h` | 22 | [`index/rendering_app.md`](index/rendering_app.md) |
-| `src/core3d/VoxelHistory.cpp` | 177 | [`index/voxel_core.md`](index/voxel_core.md) |
-| `src/core3d/VoxelHistory.h` | 99 | [`index/voxel_core.md`](index/voxel_core.md) |
-| `src/core3d/VoxelMap.cpp` | 103 | [`index/voxel_core.md`](index/voxel_core.md) |
-| `src/core3d/VoxelMap.h` | 50 | [`index/voxel_core.md`](index/voxel_core.md) |
-| `src/core3d/VoxelOperations.cpp` | 255 | [`index/voxel_core.md`](index/voxel_core.md) |
-| `src/core3d/VoxelOperations.h` | 65 | [`index/voxel_core.md`](index/voxel_core.md) |
-| `src/core3d/VoxelRenderer3D.cpp` | 281 | [`index/rendering_app.md`](index/rendering_app.md) |
-| `src/core3d/VoxelRenderer3D.h` | 71 | [`index/rendering_app.md`](index/rendering_app.md) |
-| `src/core3d/VoxelSelection.cpp` | 210 | [`index/voxel_core.md`](index/voxel_core.md) |
-| `src/core3d/VoxelSelection.h` | 95 | [`index/voxel_core.md`](index/voxel_core.md) |
-| `src/core3d/VoxelTypes.h` | 173 | [`index/voxel_core.md`](index/voxel_core.md) |
+| `src/app/Config.h` | 25 | [`index/rendering_app.md`](index/rendering_app.md) |
+| `src/app/FileDialog.cpp` | 43 | [`index/rendering_app.md`](index/rendering_app.md) |
+| `src/app/FileDialog.h` | 16 | [`index/rendering_app.md`](index/rendering_app.md) |
+| `src/app/Win.cpp` | 64 | [`index/rendering_app.md`](index/rendering_app.md) |
+| `src/core3d/BlockRegistry.cpp` | 42 | [`index/voxel_core.md`](index/voxel_core.md) |
+| `src/core3d/BlockRegistry.h` | 42 | [`index/voxel_core.md`](index/voxel_core.md) |
+| `src/core3d/Camera3D.cpp` | 352 | [`index/rendering_app.md`](index/rendering_app.md) |
+| `src/core3d/Camera3D.h` | 79 | [`index/rendering_app.md`](index/rendering_app.md) |
+| `src/core3d/ImGuiManager.cpp` | 132 | [`index/editor.md`](index/editor.md) |
+| `src/core3d/ImGuiManager.h` | 28 | [`index/editor.md`](index/editor.md) |
+| `src/core3d/MapJsonSerializer.cpp` | 149 | [`index/voxel_core.md`](index/voxel_core.md) |
+| `src/core3d/MapJsonSerializer.h` | 32 | [`index/voxel_core.md`](index/voxel_core.md) |
+| `src/core3d/ModelCache.cpp` | 29 | [`index/rendering_app.md`](index/rendering_app.md) |
+| `src/core3d/ModelCache.h` | 21 | [`index/rendering_app.md`](index/rendering_app.md) |
+| `src/core3d/ModelLoader.cpp` | 143 | [`index/rendering_app.md`](index/rendering_app.md) |
+| `src/core3d/ModelLoader.h` | 39 | [`index/rendering_app.md`](index/rendering_app.md) |
+| `src/core3d/VoxelEditor3D.cpp` | 299 | [`index/editor.md`](index/editor.md) |
+| `src/core3d/VoxelEditor3D.h` | 258 | [`index/editor.md`](index/editor.md) |
+| `src/core3d/VoxelEditorActions.cpp` | 352 | [`index/editor.md`](index/editor.md) |
+| `src/core3d/VoxelEditorBulkOps.cpp` | 255 | [`index/editor.md`](index/editor.md) |
+| `src/core3d/VoxelEditorFillOps.cpp` | 180 | [`index/editor.md`](index/editor.md) |
+| `src/core3d/VoxelEditorInput.cpp` | 242 | [`index/editor.md`](index/editor.md) |
+| `src/core3d/VoxelEditorRender.cpp` | 176 | [`index/editor.md`](index/editor.md) |
+| `src/core3d/VoxelEditorShortcuts.cpp` | 155 | [`index/editor.md`](index/editor.md) |
+| `src/core3d/VoxelEditorUI.cpp` | 337 | [`index/editor.md`](index/editor.md) |
+| `src/core3d/VoxelEditorUI.h` | 21 | [`index/editor.md`](index/editor.md) |
+| `src/core3d/VoxelGridRenderer.cpp` | 185 | [`index/rendering_app.md`](index/rendering_app.md) |
+| `src/core3d/VoxelGridRenderer.h` | 21 | [`index/rendering_app.md`](index/rendering_app.md) |
+| `src/core3d/VoxelHistory.cpp` | 176 | [`index/voxel_core.md`](index/voxel_core.md) |
+| `src/core3d/VoxelHistory.h` | 98 | [`index/voxel_core.md`](index/voxel_core.md) |
+| `src/core3d/VoxelMap.cpp` | 102 | [`index/voxel_core.md`](index/voxel_core.md) |
+| `src/core3d/VoxelMap.h` | 49 | [`index/voxel_core.md`](index/voxel_core.md) |
+| `src/core3d/VoxelOperations.cpp` | 254 | [`index/voxel_core.md`](index/voxel_core.md) |
+| `src/core3d/VoxelOperations.h` | 64 | [`index/voxel_core.md`](index/voxel_core.md) |
+| `src/core3d/VoxelRenderer3D.cpp` | 280 | [`index/rendering_app.md`](index/rendering_app.md) |
+| `src/core3d/VoxelRenderer3D.h` | 70 | [`index/rendering_app.md`](index/rendering_app.md) |
+| `src/core3d/VoxelSelection.cpp` | 209 | [`index/voxel_core.md`](index/voxel_core.md) |
+| `src/core3d/VoxelSelection.h` | 94 | [`index/voxel_core.md`](index/voxel_core.md) |
+| `src/core3d/VoxelTypes.h` | 172 | [`index/voxel_core.md`](index/voxel_core.md) |
 

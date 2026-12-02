@@ -1,12 +1,12 @@
 # 3DMapeditor Agent Rules
 
 ## 探索・読み込み
-1. 対象ファイル特定: `docs/INDEX.md` → 関数・行番号特定: `docs/SYMBOL_INDEX.md`（または `docs/index/*.md`） → `StartLine`/`EndLine` 指定で `read_file`
+1. 対象ファイル特定: `docs/INDEX.md` → 関数・行番号特定: `docs/index/*.md`（全体一覧は `docs/SYMBOL_INDEX.md`） → `StartLine`/`EndLine` 指定で `read_file`
 2. 80行超 `src/` ファイル丸読み禁止（1回上限 150行、シェル経由 `src/` 読込禁止）
 3. 読み込み・書込・再帰スキャン禁止: `build/`, `packages/`, `vcpkg_installed/`, `.vs/`, `.git/`（再帰検索は `src/`, `docs/`, `scripts/` 限定）
 
 ## 必須ラッパーコマンド（`cmake` / `git` は PATH 未登録）
-- 検証（ビルド＋索引＋行数＋MD容量）: `.\scripts\verify.ps1`
+- 検証（ビルド＋索引＋行数＋文字コード＋CMake同期＋フック＋MD容量）: `.\scripts\verify.ps1`
 - 索引自動更新込み検証: `.\scripts\verify.ps1 -FixIndex`
 - CMake 再構成込み（`CMakeLists.txt` 変更時）: `.\scripts\verify.ps1 -Configure -FixIndex`
 - Git 操作: `.\scripts\git.cmd <args>`

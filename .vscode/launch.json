@@ -10,7 +10,7 @@
       "stopAtEntry": false,
       "cwd": "${workspaceFolder}",
       "environment": [],
-      "console": "externalTerminal",
+      "console": "internalConsole",
       "preLaunchTask": "CMake: Build x64 Debug"
     },
     {
@@ -22,7 +22,7 @@
       "stopAtEntry": false,
       "cwd": "${workspaceFolder}",
       "environment": [],
-      "console": "externalTerminal",
+      "console": "internalConsole",
       "preLaunchTask": "CMake: Build x64 Release"
     }
   ]
