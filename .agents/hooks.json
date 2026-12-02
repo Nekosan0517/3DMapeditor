@@ -2,7 +2,7 @@
   "token-efficiency-guard": {
     "PreToolUse": [
       {
-        "matcher": "run_command|read_file",
+        "matcher": "run_command|read_file|write_file|edit_file",
         "hooks": [
           {
             "type": "command",

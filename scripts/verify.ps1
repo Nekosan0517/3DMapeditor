@@ -67,6 +67,24 @@ try {
         }
     }
 
+    # Check 400-line limit on src/ files
+    $maxSrcLines = 400
+    $srcTargets = Get-ChildItem -Path (Join-Path $RepoRoot "src") -Recurse -File -Include *.h,*.hpp,*.cpp,*.c -ErrorAction SilentlyContinue
+    $oversizedSrc = @()
+    foreach ($sf in $srcTargets) {
+        $lineCount = ([System.IO.File]::ReadAllLines($sf.FullName)).Count
+        if ($lineCount -gt $maxSrcLines) {
+            $oversizedSrc += [PSCustomObject]@{ File = $sf; Lines = $lineCount }
+        }
+    }
+    if ($oversizedSrc.Count -gt 0) {
+        foreach ($item in $oversizedSrc) {
+            $rel = $item.File.FullName.Substring($RepoRoot.Length + 1).Replace('\', '/')
+            Write-Host ("[verify] src line limit exceeded (> {0} lines): {1} ({2} lines)" -f $maxSrcLines, $rel, $item.Lines)
+        }
+        exit 1
+    }
+
     # Check 15KB (15360 bytes) limit on project Markdown files
     $maxMdBytes = 15360
     $mdTargets = @()
