@@ -8,7 +8,9 @@ namespace FileDialog {
 std::string Show(bool isSave, const char* filter, const char* defaultName, const char* defaultExt) {
     OPENFILENAMEA ofn;
     char szFile[MAX_PATH] = {};
-    strncpy_s(szFile, defaultName, _TRUNCATE);
+    if (defaultName != nullptr && defaultName[0] != '\0') {
+        strncpy_s(szFile, defaultName, _TRUNCATE);
+    }
 
     ZeroMemory(&ofn, sizeof(ofn));
     ofn.lStructSize = sizeof(ofn);

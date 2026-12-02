@@ -50,7 +50,8 @@ bool VoxelEditor3D::CutSelection() {
     afterState.selection = {};
     afterState.isSelectingBoxSecondCorner = false;
 
-    if (ExecuteWithStateHistory(cmd->GetLabel(), std::move(cmd), beforeState, afterState)) {
+    const std::string label = cmd->GetLabel();
+    if (ExecuteWithStateHistory(label, std::move(cmd), beforeState, afterState)) {
         m_statusMessage = "Cut " + std::to_string(coords.size()) + " block(s) to clipboard";
         return true;
     }
@@ -88,7 +89,8 @@ bool VoxelEditor3D::PasteAt(const VoxelCoord& anchorCoord) {
     afterState.selection = {};
     afterState.isSelectingBoxSecondCorner = false;
 
-    if (ExecuteWithStateHistory(cmd->GetLabel(), std::move(cmd), beforeState, afterState)) {
+    const std::string label = cmd->GetLabel();
+    if (ExecuteWithStateHistory(label, std::move(cmd), beforeState, afterState)) {
         m_statusMessage = "Pasted " + std::to_string(placed.size()) + " block(s) at (" +
             std::to_string(anchorCoord.x) + ", " +
             std::to_string(anchorCoord.y) + ", " +

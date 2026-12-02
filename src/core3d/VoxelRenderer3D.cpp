@@ -106,6 +106,17 @@ void VoxelRenderer3D::End3DPass() {
     SetWriteZBuffer3D(FALSE);
 }
 
+void VoxelRenderer3D::Shutdown() {
+    if (g_fillLightHandle1 != -1) {
+        DeleteLightHandle(g_fillLightHandle1);
+        g_fillLightHandle1 = -1;
+    }
+    if (g_fillLightHandle2 != -1) {
+        DeleteLightHandle(g_fillLightHandle2);
+        g_fillLightHandle2 = -1;
+    }
+}
+
 void VoxelRenderer3D::DrawGrid(int activeLayerY, float voxelSize, const VoxelRenderOptions& options) {
     if (!options.showGrid) {
         return;

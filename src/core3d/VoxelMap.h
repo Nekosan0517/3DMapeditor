@@ -29,7 +29,11 @@ public:
     size_t GetBlockCount() const { return m_blocks.size(); }
 
     float GetVoxelSize() const { return m_voxelSize; }
-    void SetVoxelSize(float size) { m_voxelSize = size; }
+    void SetVoxelSize(float size) {
+        if (size > 0.0f) {
+            m_voxelSize = size;
+        }
+    }
 
     static VoxelChunkCoord ToChunkCoord(const VoxelCoord& coord);
     std::set<VoxelChunkCoord> ConsumeDirtyChunks();

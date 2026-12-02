@@ -4,20 +4,25 @@
 #include "core3d/ModelLoader.h"
 
 #include <assimp/Importer.hpp>
+#include <assimp/config.h>
 #include <assimp/postprocess.h>
 #include <assimp/scene.h>
+#include <limits>
 
 namespace Core3D {
 
 std::optional<ModelData3D> ModelLoader::Load(const std::string& filePath, std::string* outError) {
     Assimp::Importer importer;
+    constexpr unsigned int kMaxVerticesPerMesh = (std::numeric_limits<unsigned short>::max)();
+    importer.SetPropertyInteger(AI_CONFIG_PP_SLM_VERTEX_LIMIT, static_cast<int>(kMaxVerticesPerMesh));
 
     const unsigned int flags =
         aiProcess_Triangulate |
         aiProcess_GenSmoothNormals |
         aiProcess_JoinIdenticalVertices |
         aiProcess_ConvertToLeftHanded |
-        aiProcess_PreTransformVertices;
+        aiProcess_PreTransformVertices |
+        aiProcess_SplitLargeMeshes;
 
     const aiScene* scene = importer.ReadFile(filePath, flags);
     if (!scene || !scene->mRootNode || (scene->mFlags & AI_SCENE_FLAGS_INCOMPLETE)) {
@@ -29,11 +34,17 @@ std::optional<ModelData3D> ModelLoader::Load(const std::string& filePath, std::s
 
     ModelData3D model;
     model.sourcePath = filePath;
+    if (!scene->mMeshes || scene->mNumMeshes == 0) {
+        return model;
+    }
     model.meshes.reserve(scene->mNumMeshes);
 
     for (unsigned int m = 0; m < scene->mNumMeshes; ++m) {
         const aiMesh* aiM = scene->mMeshes[m];
-        if (!aiM || aiM->mNumVertices == 0) {
+        if (!aiM || aiM->mNumVertices == 0 || !aiM->mVertices) {
+            continue;
+        }
+        if (aiM->mNumVertices > kMaxVerticesPerMesh) {
             continue;
         }
 
@@ -67,17 +78,24 @@ std::optional<ModelData3D> ModelLoader::Load(const std::string& filePath, std::s
             dst.sv = 0.0f;
         }
 
-        mesh.indices.reserve(aiM->mNumFaces * 3);
-        for (unsigned int f = 0; f < aiM->mNumFaces; ++f) {
-            const aiFace& face = aiM->mFaces[f];
-            if (face.mNumIndices == 3) {
-                mesh.indices.push_back(static_cast<unsigned short>(face.mIndices[0]));
-                mesh.indices.push_back(static_cast<unsigned short>(face.mIndices[1]));
-                mesh.indices.push_back(static_cast<unsigned short>(face.mIndices[2]));
+        if (aiM->HasFaces() && aiM->mFaces) {
+            mesh.indices.reserve(static_cast<size_t>(aiM->mNumFaces) * 3);
+            for (unsigned int f = 0; f < aiM->mNumFaces; ++f) {
+                const aiFace& face = aiM->mFaces[f];
+                if (face.mNumIndices == 3 && face.mIndices) {
+                    const unsigned int i0 = face.mIndices[0];
+                    const unsigned int i1 = face.mIndices[1];
+                    const unsigned int i2 = face.mIndices[2];
+                    if (i0 < aiM->mNumVertices && i1 < aiM->mNumVertices && i2 < aiM->mNumVertices) {
+                        mesh.indices.push_back(static_cast<unsigned short>(i0));
+                        mesh.indices.push_back(static_cast<unsigned short>(i1));
+                        mesh.indices.push_back(static_cast<unsigned short>(i2));
+                    }
+                }
             }
         }
 
-        if (aiM->mMaterialIndex < scene->mNumMaterials) {
+        if (scene->mMaterials && aiM->mMaterialIndex < scene->mNumMaterials) {
             const aiMaterial* mat = scene->mMaterials[aiM->mMaterialIndex];
             aiString texPath;
             if (mat && mat->GetTexture(aiTextureType_DIFFUSE, 0, &texPath) == AI_SUCCESS) {
@@ -95,7 +113,7 @@ std::optional<ModelData3D> ModelLoader::Load(const std::string& filePath, std::s
 
 void ModelLoader::Draw(const ModelData3D& model, int graphHandle) {
     for (const auto& mesh : model.meshes) {
-        if (mesh.vertices.empty() || mesh.indices.empty()) {
+        if (mesh.vertices.empty() || mesh.indices.size() < 3) {
             continue;
         }
         DrawPolygonIndexed3D(

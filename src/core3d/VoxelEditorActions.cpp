@@ -57,7 +57,8 @@ void VoxelEditor3D::PlaceBlockAt(const VoxelCoord& coord) {
         afterState.isSelectingBoxSecondCorner = false;
     }
 
-    if (ExecuteWithStateHistory(cmd->GetLabel(), std::move(cmd), beforeState, afterState)) {
+    const std::string label = cmd->GetLabel();
+    if (ExecuteWithStateHistory(label, std::move(cmd), beforeState, afterState)) {
         if (m_autoFollowPlacedBlock) {
             FocusCameraOnSelection();
         }
@@ -89,7 +90,8 @@ bool VoxelEditor3D::RemoveBlockAt(const VoxelCoord& coord) {
     nextSel.RemoveBlock(coord);
     afterState.selection = nextSel.CaptureSnapshot();
 
-    return ExecuteWithStateHistory(cmd->GetLabel(), std::move(cmd), beforeState, afterState);
+    const std::string label = cmd->GetLabel();
+    return ExecuteWithStateHistory(label, std::move(cmd), beforeState, afterState);
 }
 
 bool VoxelEditor3D::DeleteSelectedBlocks() {
@@ -118,7 +120,8 @@ bool VoxelEditor3D::DeleteSelectedBlocks() {
     afterState.selection = {};
     afterState.isSelectingBoxSecondCorner = false;
 
-    if (ExecuteWithStateHistory(cmd->GetLabel(), std::move(cmd), beforeState, afterState)) {
+    const std::string label = cmd->GetLabel();
+    if (ExecuteWithStateHistory(label, std::move(cmd), beforeState, afterState)) {
         m_statusMessage = "Deleted " + std::to_string(coords.size()) + " selected block(s)";
         return true;
     }
@@ -225,7 +228,8 @@ bool VoxelEditor3D::MoveSelectedBlocks(const VoxelCoord& delta) {
     afterState.selection = nextSel.CaptureSnapshot();
     afterState.isSelectingBoxSecondCorner = false;
 
-    if (ExecuteWithStateHistory(cmd->GetLabel(), std::move(cmd), beforeState, afterState)) {
+    const std::string label = cmd->GetLabel();
+    if (ExecuteWithStateHistory(label, std::move(cmd), beforeState, afterState)) {
         FocusCameraOnSelection();
         m_statusMessage = "Moved " + std::to_string(movedBlocks.size()) + " block(s) by (" +
             std::to_string(delta.x) + ", " +

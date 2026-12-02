@@ -15,6 +15,10 @@ bool ImGuiManager::s_initialized = false;
 
 namespace {
 LRESULT CALLBACK DxLibImGuiWndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam) {
+    if (!ImGuiManager::IsInitialized() || ImGui::GetCurrentContext() == nullptr) {
+        SetUseHookWinProcReturnValue(FALSE);
+        return 0;
+    }
     if (ImGui_ImplWin32_WndProcHandler(hWnd, msg, wParam, lParam)) {
         SetUseHookWinProcReturnValue(TRUE);
         return TRUE;
@@ -37,8 +41,6 @@ bool ImGuiManager::Init() {
         return false;
     }
 
-    SetHookWinProc(DxLibImGuiWndProc);
-
     IMGUI_CHECKVERSION();
     ImGui::CreateContext();
 
@@ -55,6 +57,7 @@ bool ImGuiManager::Init() {
     }
 
     s_initialized = true;
+    SetHookWinProc(DxLibImGuiWndProc);
     return true;
 }
 
@@ -97,11 +100,11 @@ void ImGuiManager::Shutdown() {
     if (!s_initialized) {
         return;
     }
+    s_initialized = false;
+    SetHookWinProc(nullptr);
     ImGui_ImplDX11_Shutdown();
     ImGui_ImplWin32_Shutdown();
     ImGui::DestroyContext();
-    SetHookWinProc(nullptr);
-    s_initialized = false;
 }
 
 bool ImGuiManager::IsInitialized() {

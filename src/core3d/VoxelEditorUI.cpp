@@ -4,6 +4,7 @@
 #include "core3d/VoxelEditorUI.h"
 
 #include "DxLib.h"
+#include "core3d/ImGuiManager.h"
 #include <imgui.h>
 
 namespace Core3D {
@@ -294,6 +295,10 @@ void RenderToolsWindow(
     int screenWidth,
     int /*screenHeight*/,
     const FileDialogFn& openFileDialog) {
+
+    if (!ImGuiManager::IsInitialized()) {
+        return;
+    }
 
     ImGui::SetNextWindowPos(ImVec2(static_cast<float>(screenWidth - 380), 10.0f), ImGuiCond_FirstUseEver);
     ImGui::SetNextWindowSize(ImVec2(370.0f, 680.0f), ImGuiCond_FirstUseEver);

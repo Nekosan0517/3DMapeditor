@@ -6,23 +6,23 @@
 
 | Module | Files | Total Lines |
 |--------|------:|------------:|
-| `src/app/` | 4 | 147 |
-| `src/core3d/` | 30 | 5111 |
-| **Total** | **34** | **5258** |
+| `src/app/` | 4 | 152 |
+| `src/core3d/` | 30 | 5173 |
+| **Total** | **34** | **5325** |
 
 ## `src/app/`
 
 ### `src/app/Config.h` (26 lines)
 - **Symbols**: `class Config` (L6)
 
-### `src/app/FileDialog.cpp` (42 lines)
+### `src/app/FileDialog.cpp` (44 lines)
 - **Includes**: `app/FileDialog.h`
 - **Symbols**: `FileDialog::Show()` (L8)
 
 ### `src/app/FileDialog.h` (17 lines)
 - **Symbols**: `namespace FileDialog` (L6)
 
-### `src/app/Win.cpp` (62 lines)
+### `src/app/Win.cpp` (65 lines)
 - **Includes**: `app/Config.h`, `app/FileDialog.h`, `core3d/ImGuiManager.h`, `core3d/VoxelEditor3D.h`
 - **Symbols**: `WinMain()` (L11)
 
@@ -43,9 +43,9 @@
 - **Includes**: `core3d/VoxelMap.h`
 - **Symbols**: `namespace Core3D` (L8), `struct Ray3D` (L10), `struct VoxelRaycastHit` (L15), `class Camera3D` (L23)
 
-### `src/core3d/ImGuiManager.cpp` (130 lines)
+### `src/core3d/ImGuiManager.cpp` (133 lines)
 - **Includes**: `core3d/ImGuiManager.h`
-- **Symbols**: `Core3D::DxLibImGuiWndProc()` (L17), `ImGuiManager::Init()` (L27), `ImGuiManager::BeginFrame()` (L61), `ImGuiManager::EndFrameAndRender()` (L86), `ImGuiManager::Shutdown()` (L96), `ImGuiManager::IsInitialized()` (L107), `ImGuiManager::WantCaptureMouse()` (L111), `ImGuiManager::WantCaptureKeyboard()` (L122)
+- **Symbols**: `Core3D::DxLibImGuiWndProc()` (L17), `ImGuiManager::Init()` (L31), `ImGuiManager::BeginFrame()` (L64), `ImGuiManager::EndFrameAndRender()` (L89), `ImGuiManager::Shutdown()` (L99), `ImGuiManager::IsInitialized()` (L110), `ImGuiManager::WantCaptureMouse()` (L114), `ImGuiManager::WantCaptureKeyboard()` (L125)
 
 ### `src/core3d/ImGuiManager.h` (29 lines)
 - **Symbols**: `namespace Core3D` (L3), `class ImGuiManager` (L6)
@@ -66,44 +66,44 @@
 - **Includes**: `core3d/ModelLoader.h`
 - **Symbols**: `namespace Core3D` (L8), `class ModelCache` (L11)
 
-### `src/core3d/ModelLoader.cpp` (126 lines)
+### `src/core3d/ModelLoader.cpp` (144 lines)
 - **Includes**: `core3d/ModelLoader.h`
-- **Symbols**: `ModelLoader::Load()` (L12), `ModelLoader::Draw()` (L96), `ModelLoader::DrawTransformed()` (L111), `ModelLoader::GetSupportedExtensions()` (L118)
+- **Symbols**: `ModelLoader::Load()` (L14), `ModelLoader::Draw()` (L114), `ModelLoader::DrawTransformed()` (L129), `ModelLoader::GetSupportedExtensions()` (L136)
 
 ### `src/core3d/ModelLoader.h` (40 lines)
 - **Symbols**: `namespace Core3D` (L8), `struct MeshData3D` (L10), `struct ModelData3D` (L17), `class ModelLoader` (L25)
 
-### `src/core3d/VoxelEditor3D.cpp` (459 lines)
+### `src/core3d/VoxelEditor3D.cpp` (463 lines)
 - **Includes**: `core3d/VoxelEditor3D.h`, `core3d/VoxelEditorUI.h`
-- **Symbols**: `Core3D::ToolModeToDisplayName()` (L12), `Core3D::FillStepToDisplayName()` (L23), `VoxelEditor3D::VoxelEditor3D()` (L33), `VoxelEditor3D::Update()` (L37), `VoxelEditor3D::UpdateKeyStates()` (L109), `VoxelEditor3D::IsKeyJustPressed()` (L122), `VoxelEditor3D::IsLeftMouseJustPressed()` (L130), `VoxelEditor3D::UpdateHoverTarget()` (L137), `VoxelEditor3D::GetCurrentGridCursorCoord()` (L185), `VoxelEditor3D::CaptureEditorStateSnapshot()` (L198), `VoxelEditor3D::RestoreEditorStateSnapshot()` (L211), `VoxelEditor3D::ExecuteWithStateHistory()` (L229), `VoxelEditor3D::CancelTransientToolStates()` (L248), `VoxelEditor3D::ResetCameraAndSelection()` (L257), `VoxelEditor3D::SetToolMode()` (L263), `VoxelEditor3D::SetSelectedBlockIndex()` (L289), `VoxelEditor3D::RenderScene()` (L296), `VoxelEditor3D::RenderUI()` (L446)
+- **Symbols**: `Core3D::ToolModeToDisplayName()` (L12), `Core3D::FillStepToDisplayName()` (L23), `VoxelEditor3D::VoxelEditor3D()` (L33), `VoxelEditor3D::Update()` (L37), `VoxelEditor3D::UpdateKeyStates()` (L109), `VoxelEditor3D::IsKeyJustPressed()` (L122), `VoxelEditor3D::IsLeftMouseJustPressed()` (L130), `VoxelEditor3D::UpdateHoverTarget()` (L137), `VoxelEditor3D::GetCurrentGridCursorCoord()` (L185), `VoxelEditor3D::CaptureEditorStateSnapshot()` (L198), `VoxelEditor3D::RestoreEditorStateSnapshot()` (L211), `VoxelEditor3D::ExecuteWithStateHistory()` (L229), `VoxelEditor3D::CancelTransientToolStates()` (L252), `VoxelEditor3D::ResetCameraAndSelection()` (L261), `VoxelEditor3D::SetToolMode()` (L267), `VoxelEditor3D::SetSelectedBlockIndex()` (L293), `VoxelEditor3D::RenderScene()` (L300), `VoxelEditor3D::RenderUI()` (L450)
 
-### `src/core3d/VoxelEditor3D.h` (255 lines)
+### `src/core3d/VoxelEditor3D.h` (259 lines)
 - **Includes**: `core3d/BlockRegistry.h`, `core3d/Camera3D.h`, `core3d/ModelCache.h`, `core3d/VoxelHistory.h`, `core3d/VoxelMap.h`, `core3d/VoxelOperations.h`, `core3d/VoxelRenderer3D.h`, `core3d/VoxelSelection.h`
 - **Symbols**: `namespace Core3D` (L18), `enum VoxelToolMode` (L27), `enum FillSelectionStep` (L37), `struct VoxelFillStateSnapshot` (L46), `struct VoxelEditorStateSnapshot` (L65), `class VoxelEditor3D` (L83)
 
-### `src/core3d/VoxelEditorActions.cpp` (349 lines)
+### `src/core3d/VoxelEditorActions.cpp` (353 lines)
 - **Includes**: `core3d/VoxelEditor3D.h`
-- **Symbols**: `VoxelEditor3D::MakePlacementTemplateBlock()` (L13), `VoxelEditor3D::PlaceBlockAt()` (L32), `VoxelEditor3D::RemoveBlockAt()` (L71), `VoxelEditor3D::DeleteSelectedBlocks()` (L95), `VoxelEditor3D::RotateBlockAt()` (L128), `VoxelEditor3D::RotateSelectedBlocks()` (L152), `VoxelEditor3D::MoveSelectedBlocks()` (L181), `VoxelEditor3D::FocusCameraOnSelection()` (L239), `VoxelEditor3D::SelectBlockAt()` (L265), `VoxelEditor3D::ToggleBlockSelectionAt()` (L283), `VoxelEditor3D::ClearSelection()` (L303), `VoxelEditor3D::Undo()` (L318), `VoxelEditor3D::Redo()` (L333)
+- **Symbols**: `VoxelEditor3D::MakePlacementTemplateBlock()` (L13), `VoxelEditor3D::PlaceBlockAt()` (L32), `VoxelEditor3D::RemoveBlockAt()` (L72), `VoxelEditor3D::DeleteSelectedBlocks()` (L97), `VoxelEditor3D::RotateBlockAt()` (L131), `VoxelEditor3D::RotateSelectedBlocks()` (L155), `VoxelEditor3D::MoveSelectedBlocks()` (L184), `VoxelEditor3D::FocusCameraOnSelection()` (L243), `VoxelEditor3D::SelectBlockAt()` (L269), `VoxelEditor3D::ToggleBlockSelectionAt()` (L287), `VoxelEditor3D::ClearSelection()` (L307), `VoxelEditor3D::Undo()` (L322), `VoxelEditor3D::Redo()` (L337)
 
-### `src/core3d/VoxelEditorBulkOps.cpp` (423 lines)
+### `src/core3d/VoxelEditorBulkOps.cpp` (425 lines)
 - **Includes**: `core3d/VoxelEditor3D.h`, `core3d/MapJsonSerializer.h`
-- **Symbols**: `VoxelEditor3D::CopySelection()` (L13), `VoxelEditor3D::CutSelection()` (L27), `VoxelEditor3D::EnterPasteMode()` (L60), `VoxelEditor3D::PasteAt()` (L71), `VoxelEditor3D::RotateClipboard()` (L101), `VoxelEditor3D::GetActiveFillBounds()` (L111), `VoxelEditor3D::ApplyFill()` (L131), `VoxelEditor3D::ClearFillRegion()` (L174), `VoxelEditor3D::SetFillCorners()` (L214), `VoxelEditor3D::SetFillCornerA()` (L239), `VoxelEditor3D::SetFillCornerB()` (L243), `VoxelEditor3D::SetFillShape()` (L247), `VoxelEditor3D::ResetFillCorners()` (L261), `VoxelEditor3D::PopulateDemoBlocks()` (L280), `VoxelEditor3D::ClearMap()` (L347), `VoxelEditor3D::SaveToJson()` (L379), `VoxelEditor3D::LoadFromJson()` (L385), `VoxelEditor3D::RegisterModelBlock()` (L400)
+- **Symbols**: `VoxelEditor3D::CopySelection()` (L13), `VoxelEditor3D::CutSelection()` (L27), `VoxelEditor3D::EnterPasteMode()` (L61), `VoxelEditor3D::PasteAt()` (L72), `VoxelEditor3D::RotateClipboard()` (L103), `VoxelEditor3D::GetActiveFillBounds()` (L113), `VoxelEditor3D::ApplyFill()` (L133), `VoxelEditor3D::ClearFillRegion()` (L176), `VoxelEditor3D::SetFillCorners()` (L216), `VoxelEditor3D::SetFillCornerA()` (L241), `VoxelEditor3D::SetFillCornerB()` (L245), `VoxelEditor3D::SetFillShape()` (L249), `VoxelEditor3D::ResetFillCorners()` (L263), `VoxelEditor3D::PopulateDemoBlocks()` (L282), `VoxelEditor3D::ClearMap()` (L349), `VoxelEditor3D::SaveToJson()` (L381), `VoxelEditor3D::LoadFromJson()` (L387), `VoxelEditor3D::RegisterModelBlock()` (L402)
 
 ### `src/core3d/VoxelEditorInput.cpp` (387 lines)
 - **Includes**: `core3d/VoxelEditor3D.h`
 - **Symbols**: `VoxelEditor3D::HandleKeyboardShortcuts()` (L11), `VoxelEditor3D::HandleMouseActions()` (L155), `VoxelEditor3D::HandlePlaceToolClick()` (L206), `VoxelEditor3D::HandleSelectToolClick()` (L219), `VoxelEditor3D::UpdateMoveToolDrag()` (L273), `VoxelEditor3D::HandleFillToolClick()` (L318), `VoxelEditor3D::HandlePasteToolClick()` (L378)
 
-### `src/core3d/VoxelEditorUI.cpp` (333 lines)
-- **Includes**: `core3d/VoxelEditorUI.h`
-- **Symbols**: `Core3D::VoxelEditorUI::DrawToolAndHistorySection()` (L14), `Core3D::VoxelEditorUI::DrawSelectionAndClipboardSection()` (L59), `Core3D::VoxelEditorUI::DrawBulkFillSection()` (L122), `Core3D::VoxelEditorUI::DrawPaletteSection()` (L179), `Core3D::VoxelEditorUI::DrawGridAndIoSection()` (L229), `Core3D::VoxelEditorUI::RenderHudOverlay()` (L269), `Core3D::VoxelEditorUI::RenderToolsWindow()` (L292)
+### `src/core3d/VoxelEditorUI.cpp` (338 lines)
+- **Includes**: `core3d/VoxelEditorUI.h`, `core3d/ImGuiManager.h`
+- **Symbols**: `Core3D::VoxelEditorUI::DrawToolAndHistorySection()` (L15), `Core3D::VoxelEditorUI::DrawSelectionAndClipboardSection()` (L60), `Core3D::VoxelEditorUI::DrawBulkFillSection()` (L123), `Core3D::VoxelEditorUI::DrawPaletteSection()` (L180), `Core3D::VoxelEditorUI::DrawGridAndIoSection()` (L230), `Core3D::VoxelEditorUI::RenderHudOverlay()` (L270), `Core3D::VoxelEditorUI::RenderToolsWindow()` (L293)
 
 ### `src/core3d/VoxelEditorUI.h` (22 lines)
 - **Includes**: `core3d/VoxelEditor3D.h`
 - **Symbols**: `namespace Core3D` (L5), `namespace VoxelEditorUI` (L9)
 
-### `src/core3d/VoxelHistory.cpp` (171 lines)
+### `src/core3d/VoxelHistory.cpp` (177 lines)
 - **Includes**: `core3d/VoxelHistory.h`
-- **Symbols**: `Core3D::BlocksEqual()` (L9), `Core3D::OptionalBlocksEqual()` (L19), `VoxelBatchCommand::VoxelBatchCommand()` (L28), `VoxelBatchCommand::Execute()` (L32), `VoxelBatchCommand::Unexecute()` (L43), `VoxelBatchCommand::CreateFromMutations()` (L54), `VoxelStateCommand::VoxelStateCommand()` (L89), `VoxelStateCommand::Execute()` (L100), `VoxelStateCommand::Unexecute()` (L109), `VoxelHistory::VoxelHistory()` (L118), `VoxelHistory::Clear()` (L122), `VoxelHistory::Execute()` (L127), `VoxelHistory::Undo()` (L140), `VoxelHistory::Redo()` (L151), `VoxelHistory::GetUndoLabel()` (L162), `VoxelHistory::GetRedoLabel()` (L166)
+- **Symbols**: `Core3D::BlocksEqual()` (L9), `Core3D::OptionalBlocksEqual()` (L19), `VoxelBatchCommand::VoxelBatchCommand()` (L28), `VoxelBatchCommand::Execute()` (L32), `VoxelBatchCommand::Unexecute()` (L43), `VoxelBatchCommand::CreateFromMutations()` (L54), `VoxelStateCommand::VoxelStateCommand()` (L89), `VoxelStateCommand::Execute()` (L100), `VoxelStateCommand::Unexecute()` (L109), `VoxelHistory::VoxelHistory()` (L118), `VoxelHistory::Clear()` (L122), `VoxelHistory::Execute()` (L127), `VoxelHistory::Undo()` (L140), `VoxelHistory::Redo()` (L154), `VoxelHistory::GetUndoLabel()` (L168), `VoxelHistory::GetRedoLabel()` (L172)
 
 ### `src/core3d/VoxelHistory.h` (99 lines)
 - **Includes**: `core3d/VoxelMap.h`, `core3d/VoxelTypes.h`
@@ -113,7 +113,7 @@
 - **Includes**: `core3d/VoxelMap.h`
 - **Symbols**: `VoxelMap::Clear()` (L7), `VoxelMap::SetBlock()` (L12), `VoxelMap::RemoveBlock()` (L17), `VoxelMap::GetBlock()` (L27), `VoxelMap::HasBlock()` (L35), `VoxelMap::SetBlockFacing()` (L39), `VoxelMap::RotateBlockCW()` (L50), `VoxelMap::RotateBlockCCW()` (L61), `VoxelMap::GetAllBlocks()` (L72), `VoxelMap::ToChunkCoord()` (L81), `VoxelMap::ConsumeDirtyChunks()` (L92), `VoxelMap::MarkChunkDirty()` (L98)
 
-### `src/core3d/VoxelMap.h` (46 lines)
+### `src/core3d/VoxelMap.h` (50 lines)
 - **Includes**: `core3d/VoxelTypes.h`
 - **Symbols**: `namespace Core3D` (L9), `class VoxelMap` (L12)
 
@@ -125,11 +125,11 @@
 - **Includes**: `core3d/VoxelSelection.h`, `core3d/VoxelTypes.h`
 - **Symbols**: `namespace Core3D` (L8), `enum VoxelFillShape` (L11), `class VoxelClipboard` (L41)
 
-### `src/core3d/VoxelRenderer3D.cpp` (507 lines)
+### `src/core3d/VoxelRenderer3D.cpp` (518 lines)
 - **Includes**: `core3d/VoxelRenderer3D.h`
-- **Symbols**: `Core3D::EnsureFillLightsInitialized()` (L15), `Core3D::DrawGridPlaneQuad()` (L34), `VoxelRenderer3D::Begin3DPass()` (L75), `VoxelRenderer3D::End3DPass()` (L97), `VoxelRenderer3D::DrawGrid()` (L109), `VoxelRenderer3D::DrawFillOriginGrid()` (L145), `VoxelRenderer3D::DrawFillVerticalGrid()` (L190), `VoxelRenderer3D::DrawVoxelMap()` (L281), `VoxelRenderer3D::DrawHoverPreview()` (L335), `VoxelRenderer3D::DrawSelectedHighlight()` (L367), `VoxelRenderer3D::DrawSelectedBlocks()` (L382), `VoxelRenderer3D::DrawBoundsBox()` (L388), `VoxelRenderer3D::DrawGhostBlocks()` (L412), `VoxelRenderer3D::DrawOrientationIndicator()` (L477)
+- **Symbols**: `Core3D::EnsureFillLightsInitialized()` (L15), `Core3D::DrawGridPlaneQuad()` (L34), `VoxelRenderer3D::Begin3DPass()` (L75), `VoxelRenderer3D::End3DPass()` (L97), `VoxelRenderer3D::Shutdown()` (L109), `VoxelRenderer3D::DrawGrid()` (L120), `VoxelRenderer3D::DrawFillOriginGrid()` (L156), `VoxelRenderer3D::DrawFillVerticalGrid()` (L201), `VoxelRenderer3D::DrawVoxelMap()` (L292), `VoxelRenderer3D::DrawHoverPreview()` (L346), `VoxelRenderer3D::DrawSelectedHighlight()` (L378), `VoxelRenderer3D::DrawSelectedBlocks()` (L393), `VoxelRenderer3D::DrawBoundsBox()` (L399), `VoxelRenderer3D::DrawGhostBlocks()` (L423), `VoxelRenderer3D::DrawOrientationIndicator()` (L488)
 
-### `src/core3d/VoxelRenderer3D.h` (80 lines)
+### `src/core3d/VoxelRenderer3D.h` (81 lines)
 - **Includes**: `core3d/BlockRegistry.h`, `core3d/ModelCache.h`, `core3d/VoxelMap.h`, `core3d/VoxelSelection.h`
 - **Symbols**: `namespace Core3D` (L9), `struct VoxelRenderOptions` (L11), `enum HoverPreviewMode` (L18), `class VoxelRenderer3D` (L25)
 

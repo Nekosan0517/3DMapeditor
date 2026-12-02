@@ -236,6 +236,10 @@ bool VoxelEditor3D::ExecuteWithStateHistory(
         return false;
     }
 
+    if (label.empty() && mapCmd) {
+        label = mapCmd->GetLabel();
+    }
+
     auto cmd = std::make_unique<VoxelStateCommand>(
         std::move(label),
         std::move(mapCmd),

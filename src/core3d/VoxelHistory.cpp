@@ -143,6 +143,9 @@ bool VoxelHistory::Undo(VoxelMap& map) {
     }
     auto cmd = std::move(m_undoStack.back());
     m_undoStack.pop_back();
+    if (!cmd) {
+        return false;
+    }
     cmd->Unexecute(map);
     m_redoStack.push_back(std::move(cmd));
     return true;
@@ -154,17 +157,20 @@ bool VoxelHistory::Redo(VoxelMap& map) {
     }
     auto cmd = std::move(m_redoStack.back());
     m_redoStack.pop_back();
+    if (!cmd) {
+        return false;
+    }
     cmd->Execute(map);
     m_undoStack.push_back(std::move(cmd));
     return true;
 }
 
 std::string VoxelHistory::GetUndoLabel() const {
-    return m_undoStack.empty() ? std::string{} : m_undoStack.back()->GetLabel();
+    return (m_undoStack.empty() || !m_undoStack.back()) ? std::string{} : m_undoStack.back()->GetLabel();
 }
 
 std::string VoxelHistory::GetRedoLabel() const {
-    return m_redoStack.empty() ? std::string{} : m_redoStack.back()->GetLabel();
+    return (m_redoStack.empty() || !m_redoStack.back()) ? std::string{} : m_redoStack.back()->GetLabel();
 }
 
 } // namespace Core3D

@@ -26,6 +26,7 @@ class VoxelRenderer3D {
 public:
     static void Begin3DPass();
     static void End3DPass();
+    static void Shutdown();
 
     static void DrawGrid(int activeLayerY, float voxelSize, const VoxelRenderOptions& options);
     static void DrawFillOriginGrid(const VoxelCoord& origin, float voxelSize, const VoxelRenderOptions& options);

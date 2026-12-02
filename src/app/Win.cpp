@@ -29,32 +29,35 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
     SetBackgroundColor(30, 30, 30);
     SetWaitVSyncFlag(TRUE); // 60FPS垂直同期を有効化
 
-    Core3D::VoxelEditor3D voxelEditor;
-    voxelEditor.PopulateDemoBlocks();
-
-    const Core3D::FileDialogFn fileDialogCallback = [](bool isSave, const char* filter, const char* defaultName, const char* defaultExt) {
-        return FileDialog::Show(isSave, filter, defaultName, defaultExt);
-    };
-
-    // --- メインループ ---
-    while (ProcessMessage() == 0)
     {
-        Core3D::ImGuiManager::BeginFrame();
+        Core3D::VoxelEditor3D voxelEditor;
+        voxelEditor.PopulateDemoBlocks();
 
-        voxelEditor.Update(
-            !Core3D::ImGuiManager::WantCaptureMouse(),
-            !Core3D::ImGuiManager::WantCaptureKeyboard());
+        const Core3D::FileDialogFn fileDialogCallback = [](bool isSave, const char* filter, const char* defaultName, const char* defaultExt) {
+            return FileDialog::Show(isSave, filter, defaultName, defaultExt);
+        };
 
-        ClearDrawScreen();
-        voxelEditor.RenderScene(screenWidth, screenHeight);
-        voxelEditor.RenderUI(screenWidth, screenHeight, fileDialogCallback);
+        // --- メインループ ---
+        while (ProcessMessage() == 0)
+        {
+            Core3D::ImGuiManager::BeginFrame();
 
-        Core3D::ImGuiManager::EndFrameAndRender();
+            voxelEditor.Update(
+                !Core3D::ImGuiManager::WantCaptureMouse(),
+                !Core3D::ImGuiManager::WantCaptureKeyboard());
 
-        ScreenFlip();
+            ClearDrawScreen();
+            voxelEditor.RenderScene(screenWidth, screenHeight);
+            voxelEditor.RenderUI(screenWidth, screenHeight, fileDialogCallback);
+
+            Core3D::ImGuiManager::EndFrameAndRender();
+
+            ScreenFlip();
+        }
     }
 
     // --- 終了処理 ---
+    Core3D::VoxelRenderer3D::Shutdown();
     Core3D::ImGuiManager::Shutdown();
     DxLib_End();
     return 0;

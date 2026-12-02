@@ -83,6 +83,10 @@ struct VoxelEditorStateSnapshot {
 class VoxelEditor3D {
 public:
     VoxelEditor3D();
+    VoxelEditor3D(const VoxelEditor3D&) = delete;
+    VoxelEditor3D& operator=(const VoxelEditor3D&) = delete;
+    VoxelEditor3D(VoxelEditor3D&&) = delete;
+    VoxelEditor3D& operator=(VoxelEditor3D&&) = delete;
 
     void Update(bool allowMouseInput, bool allowKeyboardInput);
     void RenderScene(int screenWidth, int screenHeight);
