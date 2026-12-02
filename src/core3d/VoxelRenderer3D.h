@@ -21,22 +21,12 @@ enum class HoverPreviewMode {
     Select,
 };
 
-// Stateless 3D renderer for voxel maps, edit grids, orientation arrows, and hover previews.
+// Stateless 3D renderer for voxel passes, blocks, orientation arrows, and hover/selection previews.
 class VoxelRenderer3D {
 public:
     static void Begin3DPass();
     static void End3DPass();
     static void Shutdown();
-
-    static void DrawGrid(int activeLayerY, float voxelSize, const VoxelRenderOptions& options);
-    static void DrawFillOriginGrid(const VoxelCoord& origin, float voxelSize, const VoxelRenderOptions& options);
-    static void DrawFillVerticalGrid(
-        const VoxelCoord& origin,
-        const VoxelCoord& planeEnd,
-        int currentY,
-        bool useXYPlane,
-        float voxelSize,
-        const VoxelRenderOptions& options);
 
     static void DrawVoxelMap(
         const VoxelMap& map,

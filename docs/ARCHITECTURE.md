@@ -7,10 +7,10 @@
 ```mermaid
 flowchart TD
     app["src/app/ (Win, Config, FileDialog)"]
-    ctrl["src/core3d/ Control & UI (VoxelEditor3D 4-TU, VoxelEditorUI)"]
+    ctrl["src/core3d/ Control & UI (VoxelEditor3D 6-TU, VoxelEditorUI)"]
     edit["src/core3d/ Edit (VoxelSelection, VoxelHistory, VoxelOperations)"]
     data["src/core3d/ Data & I/O (VoxelMap, VoxelTypes, BlockRegistry, MapJsonSerializer)"]
-    gfx["src/core3d/ Rendering (VoxelRenderer3D, Camera3D, ModelLoader, ModelCache, ImGuiManager)"]
+    gfx["src/core3d/ Rendering (VoxelRenderer3D, VoxelGridRenderer, Camera3D, ModelLoader, ModelCache, ImGuiManager)"]
 
     app --> ctrl
     app --> gfx
@@ -21,7 +21,7 @@ flowchart TD
     gfx --> data
 ```
 
-- `VoxelEditor3D` 実装は 4 TU に分割（`VoxelEditor3D.cpp` / `VoxelEditorInput.cpp` / `VoxelEditorActions.cpp` / `VoxelEditorBulkOps.cpp`）
+- `VoxelEditor3D` 実装は 6 TU に分割（`VoxelEditor3D.cpp` / `VoxelEditorRender.cpp` / `VoxelEditorInput.cpp` / `VoxelEditorActions.cpp` / `VoxelEditorFillOps.cpp` / `VoxelEditorBulkOps.cpp`）
 
 ## メインループ (`src/app/Win.cpp`)
 

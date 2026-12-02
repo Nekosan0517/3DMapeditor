@@ -2,9 +2,13 @@
 
 - **Undo/Redo 一貫性**: `VoxelMap` を変更する編集操作は必ず `VoxelBatchCommand` 経由で `VoxelHistory::Execute()` を通す（直接変更禁止）
 - **画面表示文字列**: DxLib が `_MBCS` 動作のためリテラルは ASCII のみ（日本語表示は `SetUseCharCodeFormat(DX_CHARCODEFORMAT_UTF8)` 導入後）
+- **描画責務分離**: パス・マップ・プレビュー描画は `VoxelRenderer3D`、編集グリッド描画は `VoxelGridRenderer`
+- **サイズ原則**: 新規・既存問わず 400行厳守（250行超を目安に責務分離）
 - **`VoxelEditor3D` 実装配置**:
-  - 統括・更新・描画: `VoxelEditor3D.cpp`
+  - 統括・更新・状態管理: `VoxelEditor3D.cpp`
+  - 描画統括（3Dパス・UI呼出）: `VoxelEditorRender.cpp`
   - 入力・ショートカット・ドラッグ: `VoxelEditorInput.cpp`
   - 基本編集・選択・Undo/Redo: `VoxelEditorActions.cpp`
-  - コピペ・埋尽・デモ・JSON・モデル登録: `VoxelEditorBulkOps.cpp`
+  - Fill 範囲・形状操作: `VoxelEditorFillOps.cpp`
+  - コピペ・デモ・JSON・モデル登録: `VoxelEditorBulkOps.cpp`
   - ImGui パネル・HUD: `VoxelEditorUI.cpp`
