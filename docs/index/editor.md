@@ -26,10 +26,10 @@ GetActiveFillBounds:11, ApplyFill:31, ClearFillRegion:74, SetFillCorners:114, Se
 ### `src/core3d/VoxelEditorInput.cpp` (242L) [VoxelEditor3D::]
 HandleMouseActions:11, HandlePlaceToolClick:62, HandleSelectToolClick:75, UpdateMoveToolDrag:129, HandleFillToolClick:174, HandlePasteToolClick:234
 
-### `src/core3d/VoxelEditorRender.cpp` (176L) [VoxelEditor3D::]
-RenderScene:12, RenderUI:164
+### `src/core3d/VoxelEditorRender.cpp` (177L) [VoxelEditor3D::]
+RenderScene:12, RenderUI:165
 
-### `src/core3d/VoxelEditorShortcuts.cpp` (155L)
+### `src/core3d/VoxelEditorShortcuts.cpp` (166L)
 VoxelEditor3D::HandleKeyboardShortcuts:11
 
 ### `src/core3d/VoxelEditorUI.cpp` (337L) [Core3D::VoxelEditorUI::]

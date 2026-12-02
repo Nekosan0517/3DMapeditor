@@ -93,9 +93,26 @@ void VoxelEditor3D::HandleKeyboardShortcuts() {
 
     // Rotate (R / Shift+R)
     if (IsKeyJustPressed(KEY_INPUT_R)) {
-        bool clockwise = !m_isShiftHeld;
+        const bool clockwise = !m_isShiftHeld;
+        auto rotatePlacement = [&]() {
+            if (clockwise) {
+                RotateBlockClockwise(m_placementFacing, m_placementTurn);
+            }
+            else {
+                RotateBlockCounterClockwise(m_placementFacing, m_placementTurn);
+            }
+            m_statusMessage = std::string("Placement facing: ") +
+                FacingToString(m_placementFacing) + " (" +
+                std::to_string(QuarterTurnToDegrees(m_placementTurn)) + " deg)";
+        };
+
         if (m_toolMode == VoxelToolMode::Paste && !m_clipboard.IsEmpty()) {
             RotateClipboard(clockwise);
+        }
+        else if (m_toolMode == VoxelToolMode::Place || m_toolMode == VoxelToolMode::Fill) {
+            // In placement modes, R always rotates the block/fill orientation being placed
+            // rather than an underlying hovered or previously selected block.
+            rotatePlacement();
         }
         else if (m_selection.GetSelectedBlockCount() > 1) {
             RotateSelectedBlocks(clockwise);
@@ -111,13 +128,7 @@ void VoxelEditor3D::HandleKeyboardShortcuts() {
             }
         }
         else {
-            if (clockwise) {
-                RotateBlockClockwise(m_placementFacing, m_placementTurn);
-            }
-            else {
-                RotateBlockCounterClockwise(m_placementFacing, m_placementTurn);
-            }
-            m_statusMessage = std::string("Placement facing: ") + FacingToString(m_placementFacing);
+            rotatePlacement();
         }
     }
 

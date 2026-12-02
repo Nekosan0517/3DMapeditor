@@ -52,6 +52,12 @@ void VoxelEditor3D::RenderScene(int /*screenWidth*/, int /*screenHeight*/) {
     }
 
     // 2. Tool-specific 3D previews
+    const auto& defs = m_registry.GetAll();
+    const bool selectedHasOrientation =
+        (!defs.empty() && m_selectedBlockIndex < defs.size())
+            ? defs[m_selectedBlockIndex].hasOrientation
+            : false;
+
     if (m_toolMode == VoxelToolMode::Paste && !m_clipboard.IsEmpty()) {
         if (auto cursor = GetCurrentGridCursorCoord(false)) {
             auto ghostBlocks = m_clipboard.InstantiateAt(*cursor);
@@ -81,7 +87,7 @@ void VoxelEditor3D::RenderScene(int /*screenWidth*/, int /*screenHeight*/) {
                 *m_hoverPlaceCoord,
                 m_placementFacing,
                 m_placementTurn,
-                false,
+                selectedHasOrientation,
                 voxelSize,
                 HoverPreviewMode::Normal);
         }
@@ -142,16 +148,11 @@ void VoxelEditor3D::RenderScene(int /*screenWidth*/, int /*screenHeight*/) {
             }
         }
         else if (m_hoverPlaceCoord) {
-            const auto& defs = m_registry.GetAll();
-            bool hasOrient = (!defs.empty() && m_selectedBlockIndex < defs.size())
-                ? defs[m_selectedBlockIndex].hasOrientation
-                : false;
-
             VoxelRenderer3D::DrawHoverPreview(
                 *m_hoverPlaceCoord,
                 m_placementFacing,
                 m_placementTurn,
-                hasOrient,
+                selectedHasOrientation,
                 voxelSize,
                 HoverPreviewMode::Normal);
         }

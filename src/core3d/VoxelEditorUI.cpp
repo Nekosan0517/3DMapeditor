@@ -224,7 +224,7 @@ void DrawPaletteSection(VoxelEditor3D& editor, const FileDialogFn& openFileDialo
     if (ImGui::Button("Rotate CW (+90)")) {
         RotateBlockClockwise(editor.PlacementFacing(), editor.PlacementTurn());
     }
-    ImGui::Checkbox("R key rotates hovered block", &editor.RotateHoveredOnR());
+    ImGui::Checkbox("R key rotates hovered block (Select/Move)", &editor.RotateHoveredOnR());
 }
 
 void DrawGridAndIoSection(
