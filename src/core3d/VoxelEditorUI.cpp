@@ -224,7 +224,7 @@ void DrawPaletteSection(VoxelEditor3D& editor, const FileDialogFn& openFileDialo
     if (ImGui::Button("Rotate CW (+90)")) {
         RotateBlockClockwise(editor.PlacementFacing(), editor.PlacementTurn());
     }
-    ImGui::Checkbox("R key rotates hovered block (Select/Move)", &editor.RotateHoveredOnR());
+    ImGui::Checkbox("WASD rotates hovered block (Select/Move)", &editor.RotateHoveredOnR());
 }
 
 void DrawGridAndIoSection(
@@ -282,8 +282,8 @@ void RenderHudOverlay(const VoxelEditor3D& editor) {
     DrawFormatString(10, y, textColor, "  Camera: Right Drag Orbit | Middle Drag Pan | Wheel Zoom | C Reset"); y += step;
     DrawFormatString(10, y, textColor, "  Tools: [1] Place | [2] Select Box | [3] Bulk Fill (Enter) | [4] Move (Drag)"); y += step;
     DrawFormatString(10, y, textColor, "  Edit: Ctrl+Click Select | Ctrl+Shift+Click Multi | Shift+Click/Del Delete"); y += step;
-    DrawFormatString(10, y, textColor, "  Commands: Ctrl+C Copy | Ctrl+X Cut | Ctrl+V Paste | Ctrl+Z/Y Undo/Redo | R Rotate"); y += step;
-    DrawFormatString(10, y, textColor, "  Layer Y: %d (Q/E or Down/Up) | Blocks: %zu | Selected: %zu | Clip: %zu",
+    DrawFormatString(10, y, textColor, "  Commands: Ctrl+C Copy | Ctrl+X Cut | Ctrl+V Paste | Ctrl+Z/Y Undo/Redo | WASD Orient"); y += step;
+    DrawFormatString(10, y, textColor, "  Layer Y: %d (Down/Up) | Blocks: %zu | Selected: %zu | Clip: %zu",
         editor.GetActiveLayerY(),
         editor.GetMap().GetBlockCount(),
         editor.GetSelection().GetSelectedBlockCount(),

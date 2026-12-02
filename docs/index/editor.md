@@ -11,11 +11,11 @@ class ImGuiManager:6
 ### `src/core3d/VoxelEditor3D.cpp` (299L) [VoxelEditor3D::]
 Core3D::ToolModeToDisplayName:11, Core3D::FillStepToDisplayName:22, VoxelEditor3D:32, Update:36, UpdateKeyStates:108, IsKeyJustPressed:121, IsLeftMouseJustPressed:129, UpdateHoverTarget:136, GetCurrentGridCursorCoord:184, CaptureEditorStateSnapshot:197, RestoreEditorStateSnapshot:210, ExecuteWithStateHistory:228, CancelTransientToolStates:251, ResetCameraAndSelection:260, SetToolMode:266, SetSelectedBlockIndex:292
 
-### `src/core3d/VoxelEditor3D.h` (258L)
+### `src/core3d/VoxelEditor3D.h` (259L)
 enum VoxelToolMode:27, ToolModeToDisplayName:35, enum FillSelectionStep:37, FillStepToDisplayName:44, struct VoxelFillStateSnapshot:46, struct VoxelEditorStateSnapshot:65, class VoxelEditor3D:83 (pub:84, priv:176)
 
-### `src/core3d/VoxelEditorActions.cpp` (352L) [VoxelEditor3D::]
-MakePlacementTemplateBlock:13, PlaceBlockAt:32, RemoveBlockAt:72, DeleteSelectedBlocks:97, RotateBlockAt:131, RotateSelectedBlocks:155, MoveSelectedBlocks:184, FocusCameraOnSelection:243, SelectBlockAt:269, ToggleBlockSelectionAt:287, ClearSelection:307, Undo:322, Redo:337
+### `src/core3d/VoxelEditorActions.cpp` (356L) [VoxelEditor3D::]
+MakePlacementTemplateBlock:13, PlaceBlockAt:32, RemoveBlockAt:72, DeleteSelectedBlocks:97, RotateBlockAt:131, RotateSelectedBlocks:155, MoveSelectedBlocks:188, FocusCameraOnSelection:247, SelectBlockAt:273, ToggleBlockSelectionAt:291, ClearSelection:311, Undo:326, Redo:341
 
 ### `src/core3d/VoxelEditorBulkOps.cpp` (255L) [VoxelEditor3D::]
 CopySelection:13, CutSelection:27, EnterPasteMode:61, PasteAt:72, RotateClipboard:103, PopulateDemoBlocks:113, ClearMap:180, SaveToJson:212, LoadFromJson:218, RegisterModelBlock:233
@@ -29,8 +29,8 @@ HandleMouseActions:11, HandlePlaceToolClick:62, HandleSelectToolClick:75, Update
 ### `src/core3d/VoxelEditorRender.cpp` (177L) [VoxelEditor3D::]
 RenderScene:12, RenderUI:165
 
-### `src/core3d/VoxelEditorShortcuts.cpp` (166L)
-VoxelEditor3D::HandleKeyboardShortcuts:11
+### `src/core3d/VoxelEditorShortcuts.cpp` (184L)
+VoxelEditor3D::HandleKeyboardShortcuts:12
 
 ### `src/core3d/VoxelEditorUI.cpp` (337L) [Core3D::VoxelEditorUI::]
 DrawToolAndHistorySection(anon):15, DrawSelectionAndClipboardSection(anon):60, DrawBulkFillSection(anon):123, DrawPaletteSection(anon):180, DrawGridAndIoSection(anon):230, RenderHudOverlay:270, RenderToolsWindow:293

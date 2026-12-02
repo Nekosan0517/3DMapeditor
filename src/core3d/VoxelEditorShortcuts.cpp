@@ -5,6 +5,7 @@
 
 #include "DxLib.h"
 #include <string>
+#include <utility>
 
 namespace Core3D {
 
@@ -91,15 +92,15 @@ void VoxelEditor3D::HandleKeyboardShortcuts() {
         ApplyFill();
     }
 
-    // Rotate (R / Shift+R)
-    if (IsKeyJustPressed(KEY_INPUT_R)) {
-        const bool clockwise = !m_isShiftHeld;
-        auto rotatePlacement = [&]() {
-            if (clockwise) {
-                RotateBlockClockwise(m_placementFacing, m_placementTurn);
+    // Orientation (WASD: A/D left/right, W/S up/down)
+    auto applyOrientationStep = [&](BlockOrientStep step) {
+        auto orientPlacement = [&]() {
+            if (IsHorizontalFacing(m_placementFacing)) {
+                m_lastHorizontalPlacementFacing = m_placementFacing;
             }
-            else {
-                RotateBlockCounterClockwise(m_placementFacing, m_placementTurn);
+            StepBlockOrientation(m_placementFacing, m_placementTurn, step, m_lastHorizontalPlacementFacing);
+            if (IsHorizontalFacing(m_placementFacing)) {
+                m_lastHorizontalPlacementFacing = m_placementFacing;
             }
             m_statusMessage = std::string("Placement facing: ") +
                 FacingToString(m_placementFacing) + " (" +
@@ -107,39 +108,56 @@ void VoxelEditor3D::HandleKeyboardShortcuts() {
         };
 
         if (m_toolMode == VoxelToolMode::Paste && !m_clipboard.IsEmpty()) {
-            RotateClipboard(clockwise);
+            if (step == BlockOrientStep::Left) {
+                RotateClipboard(false);
+            }
+            else if (step == BlockOrientStep::Right) {
+                RotateClipboard(true);
+            }
         }
         else if (m_toolMode == VoxelToolMode::Place || m_toolMode == VoxelToolMode::Fill) {
-            // In placement modes, R always rotates the block/fill orientation being placed
+            // In placement modes, WASD always orients the block/fill being placed
             // rather than an underlying hovered or previously selected block.
-            rotatePlacement();
+            orientPlacement();
         }
         else if (m_selection.GetSelectedBlockCount() > 1) {
-            RotateSelectedBlocks(clockwise);
+            RotateSelectedBlocks(step);
         }
         else if (m_rotateHoveredOnR && m_hoverHit) {
-            if (RotateBlockAt(m_hoverHit->hitCoord, clockwise)) {
-                m_statusMessage = clockwise ? "Rotated hovered block +90 deg" : "Rotated hovered block -90 deg";
+            if (RotateBlockAt(m_hoverHit->hitCoord, step)) {
+                m_statusMessage = std::string("Rotated hovered block ") + OrientStepToString(step);
             }
         }
         else if (auto primary = m_selection.GetPrimaryCoord(); primary && m_voxelMap.HasBlock(*primary)) {
-            if (RotateBlockAt(*primary, clockwise)) {
-                m_statusMessage = clockwise ? "Rotated selected block +90 deg" : "Rotated selected block -90 deg";
+            if (RotateBlockAt(*primary, step)) {
+                m_statusMessage = std::string("Rotated selected block ") + OrientStepToString(step);
             }
         }
         else {
-            rotatePlacement();
+            orientPlacement();
+        }
+    };
+
+    constexpr std::pair<int, BlockOrientStep> kOrientKeys[] = {
+        { KEY_INPUT_A, BlockOrientStep::Left },
+        { KEY_INPUT_D, BlockOrientStep::Right },
+        { KEY_INPUT_W, BlockOrientStep::Up },
+        { KEY_INPUT_S, BlockOrientStep::Down },
+    };
+    for (const auto& [keyCode, step] : kOrientKeys) {
+        if (IsKeyJustPressed(keyCode)) {
+            applyOrientationStep(step);
         }
     }
 
-    // Active Layer Y
-    if (IsKeyJustPressed(KEY_INPUT_Q) || IsKeyJustPressed(KEY_INPUT_DOWN)) {
+    // Active Layer Y (Down / Up)
+    if (IsKeyJustPressed(KEY_INPUT_DOWN)) {
         m_activeLayerY -= 1;
         if (m_isDraggingMove) {
             m_moveDragPlaneY -= 1;
         }
     }
-    if (IsKeyJustPressed(KEY_INPUT_E) || IsKeyJustPressed(KEY_INPUT_UP)) {
+    if (IsKeyJustPressed(KEY_INPUT_UP)) {
         m_activeLayerY += 1;
         if (m_isDraggingMove) {
             m_moveDragPlaneY += 1;

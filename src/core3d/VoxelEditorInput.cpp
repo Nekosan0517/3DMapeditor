@@ -52,7 +52,7 @@ void VoxelEditor3D::HandleMouseActions() {
             m_moveStartCoord = *cursor;
             m_moveDragPlaneY = cursor->y;
             m_moveDelta = { 0, 0, 0 };
-            m_statusMessage = "Dragging selection... (release Left Mouse to place, Q/E for Y)";
+            m_statusMessage = "Dragging selection... (release Left Mouse to place, Down/Up for Y)";
             break;
         }
         case VoxelToolMode::Paste:  HandlePasteToolClick();  break;

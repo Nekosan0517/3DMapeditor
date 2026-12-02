@@ -99,8 +99,8 @@ public:
     void PlaceBlockAt(const VoxelCoord& coord);
     bool RemoveBlockAt(const VoxelCoord& coord);
     bool DeleteSelectedBlocks();
-    bool RotateBlockAt(const VoxelCoord& coord, bool clockwise);
-    bool RotateSelectedBlocks(bool clockwise);
+    bool RotateBlockAt(const VoxelCoord& coord, BlockOrientStep step);
+    bool RotateSelectedBlocks(BlockOrientStep step);
     bool MoveSelectedBlocks(const VoxelCoord& delta);
 
     // Selection actions
@@ -214,6 +214,7 @@ private:
     size_t m_selectedBlockIndex = 0;
     int m_activeLayerY = 0;
     BlockFacing m_placementFacing = BlockFacing::North;
+    BlockFacing m_lastHorizontalPlacementFacing = BlockFacing::North;
     BlockQuarterTurn m_placementTurn = BlockQuarterTurn::Deg0;
     bool m_rotateHoveredOnR = true;
     bool m_autoFollowPlacedBlock = false;

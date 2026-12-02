@@ -57,6 +57,14 @@ enum class BlockFacing : uint8_t {
     Down  = 5  // -Y
 };
 
+// Directional step for interactive WASD block orientation.
+enum class BlockOrientStep : uint8_t {
+    Left  = 0, // A: counter-clockwise around Y
+    Right = 1, // D: clockwise around Y
+    Up    = 2, // W: tilt upward (Down -> Horizontal -> Up)
+    Down  = 3  // S: tilt downward (Up -> Horizontal -> Down)
+};
+
 // 90-degree step rotation around the facing/local axis.
 enum class BlockQuarterTurn : uint8_t {
     Deg0   = 0,
@@ -130,6 +138,59 @@ inline void RotateBlockCounterClockwise(BlockFacing& facing, BlockQuarterTurn& t
         case BlockFacing::Up:
         case BlockFacing::Down:
             turn = static_cast<BlockQuarterTurn>((static_cast<uint8_t>(turn) + 3) % 4);
+            break;
+    }
+}
+
+inline bool IsHorizontalFacing(BlockFacing facing) {
+    return facing != BlockFacing::Up && facing != BlockFacing::Down;
+}
+
+inline const char* OrientStepToString(BlockOrientStep step) {
+    switch (step) {
+        case BlockOrientStep::Left:  return "-90";
+        case BlockOrientStep::Right: return "+90";
+        case BlockOrientStep::Up:    return "Up";
+        case BlockOrientStep::Down:  return "Down";
+    }
+    return "";
+}
+
+// Apply one WASD orientation step (A/D horizontal rotation, W/S vertical tilt).
+inline void StepBlockOrientation(
+    BlockFacing& facing,
+    BlockQuarterTurn& turn,
+    BlockOrientStep step,
+    BlockFacing fallbackHorizontal = BlockFacing::North) {
+    const BlockFacing horiz = IsHorizontalFacing(fallbackHorizontal)
+        ? fallbackHorizontal
+        : BlockFacing::North;
+    switch (step) {
+        case BlockOrientStep::Left:
+            RotateBlockCounterClockwise(facing, turn);
+            break;
+        case BlockOrientStep::Right:
+            RotateBlockClockwise(facing, turn);
+            break;
+        case BlockOrientStep::Up:
+            if (facing == BlockFacing::Down) {
+                facing = horiz;
+                turn = BlockQuarterTurn::Deg0;
+            }
+            else if (facing != BlockFacing::Up) {
+                facing = BlockFacing::Up;
+                turn = BlockQuarterTurn::Deg0;
+            }
+            break;
+        case BlockOrientStep::Down:
+            if (facing == BlockFacing::Up) {
+                facing = horiz;
+                turn = BlockQuarterTurn::Deg0;
+            }
+            else if (facing != BlockFacing::Down) {
+                facing = BlockFacing::Down;
+                turn = BlockQuarterTurn::Deg0;
+            }
             break;
     }
 }

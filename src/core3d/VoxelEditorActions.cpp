@@ -128,23 +128,23 @@ bool VoxelEditor3D::DeleteSelectedBlocks() {
     return false;
 }
 
-bool VoxelEditor3D::RotateBlockAt(const VoxelCoord& coord, bool clockwise) {
+bool VoxelEditor3D::RotateBlockAt(const VoxelCoord& coord, BlockOrientStep step) {
     auto existing = m_voxelMap.GetBlock(coord);
     if (!existing) {
         return false;
     }
 
     VoxelBlock rotated = *existing;
-    if (clockwise) {
-        RotateBlockClockwise(rotated.facing, rotated.quarterTurn);
-    }
-    else {
-        RotateBlockCounterClockwise(rotated.facing, rotated.quarterTurn);
+    const BlockFacing prevFacing = rotated.facing;
+    const BlockQuarterTurn prevTurn = rotated.quarterTurn;
+    StepBlockOrientation(rotated.facing, rotated.quarterTurn, step);
+    if (rotated.facing == prevFacing && rotated.quarterTurn == prevTurn) {
+        return false;
     }
     rotated.hasOrientation = true;
 
     auto cmd = VoxelBatchCommand::CreateFromMutations(
-        clockwise ? "Rotate Block +90" : "Rotate Block -90",
+        std::string("Rotate Block ") + OrientStepToString(step),
         m_voxelMap,
         { rotated },
         {});
@@ -152,24 +152,28 @@ bool VoxelEditor3D::RotateBlockAt(const VoxelCoord& coord, bool clockwise) {
     return m_history.Execute(std::move(cmd), m_voxelMap);
 }
 
-bool VoxelEditor3D::RotateSelectedBlocks(bool clockwise) {
+bool VoxelEditor3D::RotateSelectedBlocks(BlockOrientStep step) {
     auto blocks = m_selection.CollectSelectedBlocks(m_voxelMap);
     if (blocks.empty()) {
         return false;
     }
 
+    bool anyChanged = false;
     for (auto& b : blocks) {
-        if (clockwise) {
-            RotateBlockClockwise(b.facing, b.quarterTurn);
+        const BlockFacing prevFacing = b.facing;
+        const BlockQuarterTurn prevTurn = b.quarterTurn;
+        StepBlockOrientation(b.facing, b.quarterTurn, step);
+        if (b.facing != prevFacing || b.quarterTurn != prevTurn) {
+            b.hasOrientation = true;
+            anyChanged = true;
         }
-        else {
-            RotateBlockCounterClockwise(b.facing, b.quarterTurn);
-        }
-        b.hasOrientation = true;
+    }
+    if (!anyChanged) {
+        return false;
     }
 
     auto cmd = VoxelBatchCommand::CreateFromMutations(
-        clockwise ? "Rotate Selected +90" : "Rotate Selected -90",
+        std::string("Rotate Selected ") + OrientStepToString(step),
         m_voxelMap,
         blocks,
         {});
