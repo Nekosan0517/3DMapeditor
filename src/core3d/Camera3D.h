@@ -70,7 +70,8 @@ std::optional<VoxelCoord> RaycastHorizontalPlaneAtOrigin(
 bool ShouldUseXYVerticalPlane(const Camera3D& camera);
 std::optional<int> RaycastVerticalHeight(
     const Ray3D& ray,
-    const VoxelCoord& anchor,
+    const VoxelCoord& origin,
+    const VoxelCoord& planeEnd,
     bool useXYPlane,
     float voxelSize,
     int maxVerticalExtent);

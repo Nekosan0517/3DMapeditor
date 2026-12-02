@@ -316,7 +316,8 @@ bool ShouldUseXYVerticalPlane(const Camera3D& camera) {
 
 std::optional<int> RaycastVerticalHeight(
     const Ray3D& ray,
-    const VoxelCoord& anchor,
+    const VoxelCoord& origin,
+    const VoxelCoord& planeEnd,
     bool useXYPlane,
     float voxelSize,
     int maxVerticalExtent) {
@@ -326,14 +327,16 @@ std::optional<int> RaycastVerticalHeight(
         if (std::fabs(ray.direction.z) < 1e-5f) {
             return std::nullopt;
         }
-        const float planeZ = static_cast<float>(anchor.z) * voxelSize;
+        const float side = (planeEnd.z >= origin.z) ? -0.5f : 0.5f;
+        const float planeZ = (static_cast<float>(origin.z) + side) * voxelSize;
         t = (planeZ - ray.origin.z) / ray.direction.z;
     }
     else {
         if (std::fabs(ray.direction.x) < 1e-5f) {
             return std::nullopt;
         }
-        const float planeX = static_cast<float>(anchor.x) * voxelSize;
+        const float side = (planeEnd.x >= origin.x) ? -0.5f : 0.5f;
+        const float planeX = (static_cast<float>(origin.x) + side) * voxelSize;
         t = (planeX - ray.origin.x) / ray.direction.x;
     }
 
@@ -343,7 +346,7 @@ std::optional<int> RaycastVerticalHeight(
 
     const float hitY = ray.origin.y + ray.direction.y * t;
     const int gridY = static_cast<int>(std::lround(hitY / voxelSize));
-    return std::clamp(gridY, anchor.y - maxVerticalExtent, anchor.y + maxVerticalExtent);
+    return std::clamp(gridY, origin.y - maxVerticalExtent, origin.y + maxVerticalExtent);
 }
 
 } // namespace Core3D

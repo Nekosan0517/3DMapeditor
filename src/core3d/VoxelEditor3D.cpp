@@ -168,11 +168,10 @@ void VoxelEditor3D::UpdateHoverTarget() {
     }
     else if (m_toolMode == VoxelToolMode::Fill && m_fillStep == FillSelectionStep::SelectHeightY) {
         m_fillHoverPlaneCoord.reset();
-        m_fillVerticalUseXY = ShouldUseXYVerticalPlane(m_camera);
-        const VoxelCoord verticalAnchor{ m_fillCornerB.x, m_fillCornerA.y, m_fillCornerB.z };
         m_fillHoverHeightY = RaycastVerticalHeight(
             ray,
-            verticalAnchor,
+            m_fillCornerA,
+            m_fillCornerB,
             m_fillVerticalUseXY,
             m_voxelMap.GetVoxelSize(),
             m_renderOptions.gridHalfExtent);
@@ -205,6 +204,7 @@ VoxelEditorStateSnapshot VoxelEditor3D::CaptureEditorStateSnapshot() const {
     snap.fill.cornerA = m_fillCornerA;
     snap.fill.cornerB = m_fillCornerB;
     snap.fill.shape = m_fillShape;
+    snap.fill.verticalUseXY = m_fillVerticalUseXY;
     return snap;
 }
 
@@ -217,6 +217,7 @@ void VoxelEditor3D::RestoreEditorStateSnapshot(const VoxelEditorStateSnapshot& s
     m_fillCornerA = snapshot.fill.cornerA;
     m_fillCornerB = snapshot.fill.cornerB;
     m_fillShape = snapshot.fill.shape;
+    m_fillVerticalUseXY = snapshot.fill.verticalUseXY;
     if (snapshot.toolMode == VoxelToolMode::Paste && m_clipboard.IsEmpty()) {
         m_toolMode = VoxelToolMode::Place;
     }
@@ -304,10 +305,10 @@ void VoxelEditor3D::RenderScene(int /*screenWidth*/, int /*screenHeight*/) {
         VoxelRenderer3D::DrawFillOriginGrid(m_fillCornerA, voxelSize, m_renderOptions);
     }
     else if (m_toolMode == VoxelToolMode::Fill && m_fillStep == FillSelectionStep::SelectHeightY) {
-        const VoxelCoord verticalAnchor{ m_fillCornerB.x, m_fillCornerA.y, m_fillCornerB.z };
         const int previewY = m_fillHoverHeightY.value_or(m_fillCornerA.y);
         VoxelRenderer3D::DrawFillVerticalGrid(
-            verticalAnchor,
+            m_fillCornerA,
+            m_fillCornerB,
             previewY,
             m_fillVerticalUseXY,
             voxelSize,

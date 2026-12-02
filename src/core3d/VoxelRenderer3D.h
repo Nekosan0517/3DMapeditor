@@ -30,7 +30,8 @@ public:
     static void DrawGrid(int activeLayerY, float voxelSize, const VoxelRenderOptions& options);
     static void DrawFillOriginGrid(const VoxelCoord& origin, float voxelSize, const VoxelRenderOptions& options);
     static void DrawFillVerticalGrid(
-        const VoxelCoord& anchor,
+        const VoxelCoord& origin,
+        const VoxelCoord& planeEnd,
         int currentY,
         bool useXYPlane,
         float voxelSize,

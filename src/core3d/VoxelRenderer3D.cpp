@@ -188,7 +188,8 @@ void VoxelRenderer3D::DrawFillOriginGrid(
 }
 
 void VoxelRenderer3D::DrawFillVerticalGrid(
-    const VoxelCoord& anchor,
+    const VoxelCoord& origin,
+    const VoxelCoord& planeEnd,
     int currentY,
     bool useXYPlane,
     float voxelSize,
@@ -201,8 +202,11 @@ void VoxelRenderer3D::DrawFillVerticalGrid(
     const int hExtent = (options.gridHalfExtent < 8) ? options.gridHalfExtent : 8;
     const int vExtent = options.gridHalfExtent;
 
-    const float minY = (static_cast<float>(anchor.y - vExtent) - 0.5f) * voxelSize;
-    const float maxY = (static_cast<float>(anchor.y + vExtent) + 0.5f) * voxelSize;
+    const float minY = (static_cast<float>(origin.y - vExtent) - 0.5f) * voxelSize;
+    const float maxY = (static_cast<float>(origin.y + vExtent) + 0.5f) * voxelSize;
+    const float baseLineY = (static_cast<float>(origin.y) - 0.5f) * voxelSize;
+    const float activeSideY = (currentY >= origin.y) ? 0.5f : -0.5f;
+    const float activeLineY = (static_cast<float>(currentY) + activeSideY) * voxelSize;
 
     const unsigned int minorColor = GetColor(55, 108, 95);
     const unsigned int majorColor = GetColor(92, 192, 165);
@@ -211,9 +215,11 @@ void VoxelRenderer3D::DrawFillVerticalGrid(
     const unsigned int axisYColor = GetColor(95, 255, 130);
 
     if (useXYPlane) {
-        const float planeZ = static_cast<float>(anchor.z) * voxelSize;
-        const float minX = (static_cast<float>(anchor.x - hExtent) - 0.5f) * voxelSize;
-        const float maxX = (static_cast<float>(anchor.x + hExtent) + 0.5f) * voxelSize;
+        // Place plane on the outer Z face of the origin block so it never penetrates the fill region.
+        const float sideZ = (planeEnd.z >= origin.z) ? -0.51f : 0.51f;
+        const float planeZ = (static_cast<float>(origin.z) + sideZ) * voxelSize;
+        const float minX = (static_cast<float>(origin.x - hExtent) - 0.5f) * voxelSize;
+        const float maxX = (static_cast<float>(origin.x + hExtent) + 0.5f) * voxelSize;
 
         DrawGridPlaneQuad(
             VGet(minX, minY, planeZ),
@@ -224,26 +230,27 @@ void VoxelRenderer3D::DrawFillVerticalGrid(
 
         for (int i = -hExtent; i <= hExtent + 1; ++i) {
             const unsigned int col = (i % 5 == 0) ? majorColor : minorColor;
-            const float xPos = (static_cast<float>(anchor.x + i) - 0.5f) * voxelSize;
+            const float xPos = (static_cast<float>(origin.x + i) - 0.5f) * voxelSize;
             DrawLine3D(VGet(xPos, minY, planeZ), VGet(xPos, maxY, planeZ), col);
         }
         for (int j = -vExtent; j <= vExtent + 1; ++j) {
             const unsigned int col = (j % 5 == 0) ? majorColor : minorColor;
-            const float yPos = (static_cast<float>(anchor.y + j) - 0.5f) * voxelSize;
+            const float yPos = (static_cast<float>(origin.y + j) - 0.5f) * voxelSize;
             DrawLine3D(VGet(minX, yPos, planeZ), VGet(maxX, yPos, planeZ), col);
         }
 
-        const float ax = static_cast<float>(anchor.x) * voxelSize;
-        const float baseLineY = static_cast<float>(anchor.y) * voxelSize;
-        const float activeLineY = static_cast<float>(currentY) * voxelSize;
-        DrawLine3D(VGet(ax, minY, planeZ), VGet(ax, maxY, planeZ), axisYColor);
+        const float sideX = (planeEnd.x >= origin.x) ? -0.5f : 0.5f;
+        const float originEdgeX = (static_cast<float>(origin.x) + sideX) * voxelSize;
+        DrawLine3D(VGet(originEdgeX, minY, planeZ), VGet(originEdgeX, maxY, planeZ), axisYColor);
         DrawLine3D(VGet(minX, baseLineY, planeZ), VGet(maxX, baseLineY, planeZ), baseYColor);
         DrawLine3D(VGet(minX, activeLineY, planeZ), VGet(maxX, activeLineY, planeZ), activeYColor);
     }
     else {
-        const float planeX = static_cast<float>(anchor.x) * voxelSize;
-        const float minZ = (static_cast<float>(anchor.z - hExtent) - 0.5f) * voxelSize;
-        const float maxZ = (static_cast<float>(anchor.z + hExtent) + 0.5f) * voxelSize;
+        // Place plane on the outer X face of the origin block so it never penetrates the fill region.
+        const float sideX = (planeEnd.x >= origin.x) ? -0.51f : 0.51f;
+        const float planeX = (static_cast<float>(origin.x) + sideX) * voxelSize;
+        const float minZ = (static_cast<float>(origin.z - hExtent) - 0.5f) * voxelSize;
+        const float maxZ = (static_cast<float>(origin.z + hExtent) + 0.5f) * voxelSize;
 
         DrawGridPlaneQuad(
             VGet(planeX, minY, minZ),
@@ -254,19 +261,18 @@ void VoxelRenderer3D::DrawFillVerticalGrid(
 
         for (int i = -hExtent; i <= hExtent + 1; ++i) {
             const unsigned int col = (i % 5 == 0) ? majorColor : minorColor;
-            const float zPos = (static_cast<float>(anchor.z + i) - 0.5f) * voxelSize;
+            const float zPos = (static_cast<float>(origin.z + i) - 0.5f) * voxelSize;
             DrawLine3D(VGet(planeX, minY, zPos), VGet(planeX, maxY, zPos), col);
         }
         for (int j = -vExtent; j <= vExtent + 1; ++j) {
             const unsigned int col = (j % 5 == 0) ? majorColor : minorColor;
-            const float yPos = (static_cast<float>(anchor.y + j) - 0.5f) * voxelSize;
+            const float yPos = (static_cast<float>(origin.y + j) - 0.5f) * voxelSize;
             DrawLine3D(VGet(planeX, yPos, minZ), VGet(planeX, yPos, maxZ), col);
         }
 
-        const float az = static_cast<float>(anchor.z) * voxelSize;
-        const float baseLineY = static_cast<float>(anchor.y) * voxelSize;
-        const float activeLineY = static_cast<float>(currentY) * voxelSize;
-        DrawLine3D(VGet(planeX, minY, az), VGet(planeX, maxY, az), axisYColor);
+        const float sideZ = (planeEnd.z >= origin.z) ? -0.5f : 0.5f;
+        const float originEdgeZ = (static_cast<float>(origin.z) + sideZ) * voxelSize;
+        DrawLine3D(VGet(planeX, minY, originEdgeZ), VGet(planeX, maxY, originEdgeZ), axisYColor);
         DrawLine3D(VGet(planeX, baseLineY, minZ), VGet(planeX, baseLineY, maxZ), baseYColor);
         DrawLine3D(VGet(planeX, activeLineY, minZ), VGet(planeX, activeLineY, maxZ), activeYColor);
     }

@@ -48,12 +48,14 @@ struct VoxelFillStateSnapshot {
     VoxelCoord cornerA{ 0, 0, 0 };
     VoxelCoord cornerB{ 0, 0, 0 };
     VoxelFillShape shape = VoxelFillShape::SolidBox;
+    bool verticalUseXY = true;
 
     bool operator==(const VoxelFillStateSnapshot& other) const {
         return step == other.step &&
                cornerA == other.cornerA &&
                cornerB == other.cornerB &&
-               shape == other.shape;
+               shape == other.shape &&
+               verticalUseXY == other.verticalUseXY;
     }
     bool operator!=(const VoxelFillStateSnapshot& other) const {
         return !(*this == other);

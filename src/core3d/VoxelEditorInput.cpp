@@ -343,6 +343,7 @@ void VoxelEditor3D::HandleFillToolClick() {
         afterState.toolMode = VoxelToolMode::Fill;
         afterState.fill.step = FillSelectionStep::SelectHeightY;
         afterState.fill.cornerB = { planeEnd.x, beforeState.fill.cornerA.y, planeEnd.z };
+        afterState.fill.verticalUseXY = ShouldUseXYVerticalPlane(m_camera);
 
         ExecuteWithStateHistory("Fill: Set Plane XZ", nullptr, beforeState, afterState);
         const auto bounds = VoxelBounds::FromCorners(m_fillCornerA, m_fillCornerB);
