@@ -298,6 +298,8 @@ void VoxelEditor3D::RenderScene(int /*screenWidth*/, int /*screenHeight*/) {
     VoxelRenderer3D::Begin3DPass();
 
     const float voxelSize = m_voxelMap.GetVoxelSize();
+    VoxelRenderer3D::DrawVoxelMap(m_voxelMap, m_registry, m_modelCache, m_renderOptions);
+
     if (m_toolMode == VoxelToolMode::Fill && m_fillStep == FillSelectionStep::SelectPlaneXZ) {
         VoxelRenderer3D::DrawFillOriginGrid(m_fillCornerA, voxelSize, m_renderOptions);
     }
@@ -314,7 +316,6 @@ void VoxelEditor3D::RenderScene(int /*screenWidth*/, int /*screenHeight*/) {
     else {
         VoxelRenderer3D::DrawGrid(m_activeLayerY, voxelSize, m_renderOptions);
     }
-    VoxelRenderer3D::DrawVoxelMap(m_voxelMap, m_registry, m_modelCache, m_renderOptions);
 
     // 1. Selected blocks & selection range box
     if (m_selection.HasSelectedBlocks()) {
