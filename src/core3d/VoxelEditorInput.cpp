@@ -40,7 +40,7 @@ void VoxelEditor3D::HandleMouseActions() {
         case VoxelToolMode::Fill:   HandleFillToolClick();   break;
         case VoxelToolMode::Move: {
             m_selection.PruneMissingBlocks(m_voxelMap);
-            if (!m_selection.HasSelectedBlocks() && !m_selection.HasBox()) {
+            if (!m_selection.HasSelectedBlocks()) {
                 m_statusMessage = "Move: no blocks selected (use Select tool or Ctrl+Click)";
                 break;
             }
@@ -74,6 +74,9 @@ void VoxelEditor3D::HandlePlaceToolClick() {
 
 void VoxelEditor3D::HandleSelectToolClick() {
     auto cursor = GetCurrentGridCursorCoord(true);
+    if (!cursor && m_isSelectingBoxSecondCorner) {
+        cursor = m_selectHoverEndCoord;
+    }
     if (!cursor) {
         return;
     }
@@ -89,13 +92,13 @@ void VoxelEditor3D::HandleSelectToolClick() {
         const auto beforeState = CaptureEditorStateSnapshot();
         auto afterState = beforeState;
         VoxelSelection nextSel;
-        nextSel.RestoreSnapshot(beforeState.selection);
         nextSel.BeginBox(*cursor);
         afterState.selection = nextSel.CaptureSnapshot();
         afterState.isSelectingBoxSecondCorner = true;
         afterState.toolMode = VoxelToolMode::Select;
 
         ExecuteWithStateHistory("Select Box Start", nullptr, beforeState, afterState);
+        m_selectHoverEndCoord = *cursor;
         m_statusMessage = "Select box start: (" +
             std::to_string(cursor->x) + ", " +
             std::to_string(cursor->y) + ", " +
@@ -115,6 +118,7 @@ void VoxelEditor3D::HandleSelectToolClick() {
         }
 
         ExecuteWithStateHistory("Select Box", nullptr, beforeState, afterState);
+        m_selectHoverEndCoord.reset();
         if (m_selection.HasSelectedBlocks()) {
             FocusCameraOnSelection();
             m_statusMessage = "Selected " + std::to_string(m_selection.GetSelectedBlockCount()) +

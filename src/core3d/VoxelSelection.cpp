@@ -150,6 +150,24 @@ std::optional<VoxelBounds> VoxelSelection::GetBoxBounds() const {
     return VoxelBounds::FromCorners(*m_boxAnchorA, b);
 }
 
+std::optional<VoxelBounds> VoxelSelection::GetSelectedBounds() const {
+    if (m_selectedCoords.empty()) {
+        return std::nullopt;
+    }
+    auto it = m_selectedCoords.begin();
+    VoxelCoord minC = *it;
+    VoxelCoord maxC = *it;
+    for (++it; it != m_selectedCoords.end(); ++it) {
+        minC.x = (std::min)(minC.x, it->x);
+        minC.y = (std::min)(minC.y, it->y);
+        minC.z = (std::min)(minC.z, it->z);
+        maxC.x = (std::max)(maxC.x, it->x);
+        maxC.y = (std::max)(maxC.y, it->y);
+        maxC.z = (std::max)(maxC.z, it->z);
+    }
+    return VoxelBounds{ minC, maxC };
+}
+
 bool VoxelSelection::IsSelected(const VoxelCoord& coord) const {
     return m_selectedCoords.find(coord) != m_selectedCoords.end();
 }

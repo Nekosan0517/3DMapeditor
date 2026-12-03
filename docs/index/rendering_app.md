@@ -38,8 +38,8 @@ DrawGridPlaneQuad(anon):12, DrawOriginAxes(anon):51, DrawHorizontalGrid(anon):62
 ### `src/core3d/VoxelGridRenderer.h` (21L)
 class VoxelGridRenderer:8
 
-### `src/core3d/VoxelRenderer3D.cpp` (280L) [VoxelRenderer3D::]
-EnsureFillLightsInitialized(anon):15, MakeVoxelBoxBounds(anon):34, Begin3DPass:44, End3DPass:66, Shutdown:78, DrawVoxelMap:89, DrawHoverPreview:137, DrawSelectedHighlight:162, DrawSelectedBlocks:170, DrawBoundsBox:176, DrawGhostBlocks:200, DrawOrientationIndicator:251
+### `src/core3d/VoxelRenderer3D.cpp` (291L) [VoxelRenderer3D::]
+EnsureFillLightsInitialized(anon):15, MakeVoxelBoxBounds(anon):34, Begin3DPass:44, End3DPass:66, Shutdown:78, DrawVoxelMap:89, DrawHoverPreview:137, DrawSelectedHighlight:164, DrawSelectedBlocks:174, DrawBoundsBox:180, DrawGhostBlocks:209, DrawOrientationIndicator:262
 
 ### `src/core3d/VoxelRenderer3D.h` (70L)
 struct VoxelRenderOptions:11, enum HoverPreviewMode:18, class VoxelRenderer3D:25

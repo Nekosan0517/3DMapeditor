@@ -179,6 +179,15 @@ void VoxelEditor3D::UpdateHoverTarget() {
         m_fillHoverPlaneCoord.reset();
         m_fillHoverHeightY.reset();
     }
+
+    if (m_isSelectingBoxSecondCorner) {
+        if (auto selectCursor = GetCurrentGridCursorCoord(true)) {
+            m_selectHoverEndCoord = *selectCursor;
+        }
+    }
+    else {
+        m_selectHoverEndCoord.reset();
+    }
 }
 
 std::optional<VoxelCoord> VoxelEditor3D::GetCurrentGridCursorCoord(bool preferExistingBlock) const {
@@ -212,6 +221,9 @@ void VoxelEditor3D::RestoreEditorStateSnapshot(const VoxelEditorStateSnapshot& s
     m_selection.RestoreSnapshot(snapshot.selection);
     m_selection.PruneMissingBlocks(m_voxelMap);
     m_isSelectingBoxSecondCorner = snapshot.isSelectingBoxSecondCorner;
+    if (m_isSelectingBoxSecondCorner) {
+        m_selectHoverEndCoord = m_selection.GetBoxAnchorA();
+    }
     m_fillStep = snapshot.fill.step;
     m_fillCornerA = snapshot.fill.cornerA;
     m_fillCornerB = snapshot.fill.cornerB;
@@ -255,6 +267,7 @@ void VoxelEditor3D::CancelTransientToolStates() {
     m_moveDelta = { 0, 0, 0 };
     m_fillHoverPlaneCoord.reset();
     m_fillHoverHeightY.reset();
+    m_selectHoverEndCoord.reset();
 }
 
 void VoxelEditor3D::ResetCameraAndSelection() {
@@ -281,7 +294,7 @@ void VoxelEditor3D::SetToolMode(VoxelToolMode mode) {
         m_fillCornerB = { 0, 0, 0 };
     }
     m_toolMode = mode;
-    if (mode == VoxelToolMode::Move && !m_selection.HasSelectedBlocks() && !m_selection.HasBox()) {
+    if (mode == VoxelToolMode::Move && !m_selection.HasSelectedBlocks()) {
         m_statusMessage = "Tool: Move (select blocks first with Select or Ctrl+Click)";
     }
     else {

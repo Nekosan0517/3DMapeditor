@@ -32,11 +32,11 @@ Core3D::FillShapeToDisplayName:7, Core3D::GenerateFillCoords:20, Core3D::BuildFi
 ### `src/core3d/VoxelOperations.h` (64L)
 enum VoxelFillShape:11, FillShapeToDisplayName:21, GenerateFillCoords:28, BuildFillBlocks:34, class VoxelClipboard:41
 
-### `src/core3d/VoxelSelection.cpp` (209L) [VoxelSelection::]
-VoxelBounds::FromCorners:7, VoxelBounds::Contains:22, VoxelBounds::GetSize:28, VoxelBounds::GetVolume:36, Clear:44, SelectSingle:51, ToggleBlock:59, AddBlock:75, RemoveBlock:80, BeginBox:89, UpdateBox:94, SetBox:101, ClearBox:106, CaptureBlocksInBox:111, PruneMissingBlocks:129, GetBoxBounds:145, IsSelected:153, GetSelectedCoords:157, CollectSelectedBlocks:163, CaptureSnapshot:190, RestoreSnapshot:199
+### `src/core3d/VoxelSelection.cpp` (227L) [VoxelSelection::]
+VoxelBounds::FromCorners:7, VoxelBounds::Contains:22, VoxelBounds::GetSize:28, VoxelBounds::GetVolume:36, Clear:44, SelectSingle:51, ToggleBlock:59, AddBlock:75, RemoveBlock:80, BeginBox:89, UpdateBox:94, SetBox:101, ClearBox:106, CaptureBlocksInBox:111, PruneMissingBlocks:129, GetBoxBounds:145, GetSelectedBounds:153, IsSelected:171, GetSelectedCoords:175, CollectSelectedBlocks:181, CaptureSnapshot:208, RestoreSnapshot:217
 
-### `src/core3d/VoxelSelection.h` (94L)
-struct VoxelBounds:12, struct VoxelSelectionSnapshot:24, class VoxelSelection:42 (pub:43, priv:87)
+### `src/core3d/VoxelSelection.h` (95L)
+struct VoxelBounds:12, struct VoxelSelectionSnapshot:24, class VoxelSelection:42 (pub:43, priv:88)
 
 ### `src/core3d/VoxelTypes.h` (233L)
 struct VoxelCoord:13, struct VoxelCoordHash:26, struct VoxelChunkCoord:37, enum BlockFacing:51, enum BlockOrientStep:61, enum BlockQuarterTurn:69, struct VoxelBlock:76, FacingToString:86, StringToFacing:98, QuarterTurnToDegrees:107, DegreesToQuarterTurn:111, RotateBlockClockwise:118, RotateBlockCounterClockwise:132, IsHorizontalFacing:145, OrientStepToString:149, StepBlockOrientation:160, GetVoxelWorldMatrix:199

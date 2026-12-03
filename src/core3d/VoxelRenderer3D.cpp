@@ -152,19 +152,23 @@ void VoxelRenderer3D::DrawHoverPreview(
         case HoverPreviewMode::Normal:
         default:                       color = GetColor(80, 235, 255); break;
     }
+    SetUseLighting(FALSE);
     DrawCube3D(pos1, pos2, color, color, FALSE);
 
     if (mode == HoverPreviewMode::Normal && hasOrientation) {
         DrawOrientationIndicator(coord, facing, quarterTurn, voxelSize, GetColor(80, 255, 160));
     }
+    SetUseLighting(TRUE);
 }
 
 void VoxelRenderer3D::DrawSelectedHighlight(const VoxelCoord& coord, float voxelSize) {
     VECTOR pos1{}, pos2{};
     MakeVoxelBoxBounds(coord, voxelSize, voxelSize * 0.53f, pos1, pos2);
 
-    unsigned int selColor = GetColor(255, 185, 45);
+    unsigned int selColor = GetColor(255, 165, 35);
+    SetUseLighting(FALSE);
     DrawCube3D(pos1, pos2, selColor, selColor, FALSE);
+    SetUseLighting(TRUE);
 }
 
 void VoxelRenderer3D::DrawSelectedBlocks(const std::vector<VoxelCoord>& coords, float voxelSize) {
@@ -179,7 +183,7 @@ void VoxelRenderer3D::DrawBoundsBox(
     unsigned int edgeColor,
     bool drawFillOverlay) {
 
-    const float half = voxelSize * 0.54f;
+    const float half = voxelSize * 0.545f;
     VECTOR pos1 = VGet(
         static_cast<float>(bounds.min.x) * voxelSize - half,
         static_cast<float>(bounds.min.y) * voxelSize - half,
@@ -189,12 +193,17 @@ void VoxelRenderer3D::DrawBoundsBox(
         static_cast<float>(bounds.max.y) * voxelSize + half,
         static_cast<float>(bounds.max.z) * voxelSize + half);
 
+    SetUseLighting(FALSE);
     if (drawFillOverlay) {
+        // Keep Z-write off for translucent overlays so interior cursors and far edges stay visible.
+        SetWriteZBuffer3D(FALSE);
         SetDrawBlendMode(DX_BLENDMODE_ALPHA, 55);
-        DrawCube3D(pos1, pos2, edgeColor, edgeColor, TRUE);
+        DrawCube3D(pos1, pos2, edgeColor, GetColor(0, 0, 0), TRUE);
         SetDrawBlendMode(DX_BLENDMODE_NOBLEND, 0);
+        SetWriteZBuffer3D(TRUE);
     }
     DrawCube3D(pos1, pos2, edgeColor, edgeColor, FALSE);
+    SetUseLighting(TRUE);
 }
 
 void VoxelRenderer3D::DrawGhostBlocks(
@@ -231,6 +240,7 @@ void VoxelRenderer3D::DrawGhostBlocks(
     }
     SetDrawBlendMode(DX_BLENDMODE_NOBLEND, 0);
 
+    SetUseLighting(FALSE);
     for (size_t i = 0; i < blocks.size(); i += step) {
         const auto& block = blocks[i];
         VECTOR pos1{}, pos2{};
@@ -246,6 +256,7 @@ void VoxelRenderer3D::DrawGhostBlocks(
                 GetColor(110, 255, 175));
         }
     }
+    SetUseLighting(TRUE);
 }
 
 void VoxelRenderer3D::DrawOrientationIndicator(

@@ -69,6 +69,7 @@ public:
     std::optional<VoxelCoord> GetBoxAnchorA() const { return m_boxAnchorA; }
     std::optional<VoxelCoord> GetBoxAnchorB() const { return m_boxAnchorB; }
     std::optional<VoxelBounds> GetBoxBounds() const;
+    std::optional<VoxelBounds> GetSelectedBounds() const;
 
     bool IsEmpty() const { return m_selectedCoords.empty() && !m_boxAnchorA.has_value(); }
     bool HasSelectedBlocks() const { return !m_selectedCoords.empty(); }

@@ -36,19 +36,9 @@ void VoxelEditor3D::RenderScene(int /*screenWidth*/, int /*screenHeight*/) {
         }
     }
 
-    // 1. Selected blocks & selection range box
+    // 1. Selected blocks highlight
     if (m_selection.HasSelectedBlocks()) {
         VoxelRenderer3D::DrawSelectedBlocks(m_selection.GetSelectedCoords(), voxelSize);
-    }
-
-    if (m_isSelectingBoxSecondCorner && m_selection.GetBoxAnchorA()) {
-        auto cursor = GetCurrentGridCursorCoord(true);
-        VoxelCoord endC = cursor ? *cursor : *m_selection.GetBoxAnchorA();
-        VoxelBounds liveBox = VoxelBounds::FromCorners(*m_selection.GetBoxAnchorA(), endC);
-        VoxelRenderer3D::DrawBoundsBox(liveBox, voxelSize, GetColor(255, 215, 70), true);
-    }
-    else if (auto boxBounds = m_selection.GetBoxBounds()) {
-        VoxelRenderer3D::DrawBoundsBox(*boxBounds, voxelSize, GetColor(255, 190, 50), false);
     }
 
     // 2. Tool-specific 3D previews
@@ -57,6 +47,19 @@ void VoxelEditor3D::RenderScene(int /*screenWidth*/, int /*screenHeight*/) {
         (!defs.empty() && m_selectedBlockIndex < defs.size())
             ? defs[m_selectedBlockIndex].hasOrientation
             : false;
+
+    std::optional<VoxelCoord> liveSelectEndCoord;
+    if (m_isSelectingBoxSecondCorner && m_selection.GetBoxAnchorA()) {
+        if (auto cursor = GetCurrentGridCursorCoord(true)) {
+            liveSelectEndCoord = *cursor;
+        }
+        else if (m_selectHoverEndCoord) {
+            liveSelectEndCoord = *m_selectHoverEndCoord;
+        }
+        else {
+            liveSelectEndCoord = *m_selection.GetBoxAnchorA();
+        }
+    }
 
     if (m_toolMode == VoxelToolMode::Paste && !m_clipboard.IsEmpty()) {
         if (auto cursor = GetCurrentGridCursorCoord(false)) {
@@ -124,6 +127,24 @@ void VoxelEditor3D::RenderScene(int /*screenWidth*/, int /*screenHeight*/) {
                     HoverPreviewMode::Select);
             }
         }
+        else if (m_isSelectingBoxSecondCorner && m_selection.GetBoxAnchorA() && liveSelectEndCoord) {
+            if (*liveSelectEndCoord != *m_selection.GetBoxAnchorA()) {
+                VoxelRenderer3D::DrawHoverPreview(
+                    *m_selection.GetBoxAnchorA(),
+                    BlockFacing::North,
+                    BlockQuarterTurn::Deg0,
+                    false,
+                    voxelSize,
+                    HoverPreviewMode::Select);
+            }
+            VoxelRenderer3D::DrawHoverPreview(
+                *liveSelectEndCoord,
+                BlockFacing::North,
+                BlockQuarterTurn::Deg0,
+                false,
+                voxelSize,
+                HoverPreviewMode::Normal);
+        }
         else if (auto cursor = GetCurrentGridCursorCoord(true)) {
             VoxelRenderer3D::DrawHoverPreview(
                 *cursor,
@@ -155,6 +176,34 @@ void VoxelEditor3D::RenderScene(int /*screenWidth*/, int /*screenHeight*/) {
                 selectedHasOrientation,
                 voxelSize,
                 HoverPreviewMode::Normal);
+        }
+    }
+
+    // 3. Selection / Move range box (drawn after interior cursors and ghosts so translucent overlay composites cleanly)
+    if (m_isSelectingBoxSecondCorner && m_selection.GetBoxAnchorA() && liveSelectEndCoord) {
+        VoxelBounds liveBox = VoxelBounds::FromCorners(*m_selection.GetBoxAnchorA(), *liveSelectEndCoord);
+        VoxelRenderer3D::DrawBoundsBox(liveBox, voxelSize, GetColor(255, 215, 70), true);
+    }
+    else if (m_toolMode == VoxelToolMode::Move && m_isDraggingMove) {
+        auto baseBounds = m_selection.GetBoxBounds();
+        if (!baseBounds) {
+            baseBounds = m_selection.GetSelectedBounds();
+        }
+        if (baseBounds) {
+            VoxelBounds movedBounds{
+                { baseBounds->min.x + m_moveDelta.x, baseBounds->min.y + m_moveDelta.y, baseBounds->min.z + m_moveDelta.z },
+                { baseBounds->max.x + m_moveDelta.x, baseBounds->max.y + m_moveDelta.y, baseBounds->max.z + m_moveDelta.z }
+            };
+            VoxelRenderer3D::DrawBoundsBox(movedBounds, voxelSize, GetColor(95, 255, 165), true);
+        }
+    }
+    else {
+        auto displayBounds = m_selection.GetBoxBounds();
+        if (!displayBounds && (m_toolMode == VoxelToolMode::Move || m_selection.GetSelectedBlockCount() > 1)) {
+            displayBounds = m_selection.GetSelectedBounds();
+        }
+        if (displayBounds) {
+            VoxelRenderer3D::DrawBoundsBox(*displayBounds, voxelSize, GetColor(255, 220, 75), false);
         }
     }
 

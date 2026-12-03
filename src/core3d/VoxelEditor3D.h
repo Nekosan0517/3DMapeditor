@@ -221,6 +221,7 @@ private:
 
     // Select-box 2-click state
     bool m_isSelectingBoxSecondCorner = false;
+    std::optional<VoxelCoord> m_selectHoverEndCoord;
 
     // Move tool drag state
     bool m_isDraggingMove = false;

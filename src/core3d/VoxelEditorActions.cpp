@@ -88,6 +88,9 @@ bool VoxelEditor3D::RemoveBlockAt(const VoxelCoord& coord) {
     VoxelSelection nextSel;
     nextSel.RestoreSnapshot(beforeState.selection);
     nextSel.RemoveBlock(coord);
+    if (!nextSel.HasSelectedBlocks()) {
+        nextSel.ClearBox();
+    }
     afterState.selection = nextSel.CaptureSnapshot();
 
     const std::string label = cmd->GetLabel();
@@ -296,10 +299,8 @@ void VoxelEditor3D::ToggleBlockSelectionAt(const VoxelCoord& coord) {
     auto afterState = beforeState;
     VoxelSelection nextSel;
     nextSel.RestoreSnapshot(beforeState.selection);
-    if (afterState.isSelectingBoxSecondCorner) {
-        nextSel.ClearBox();
-        afterState.isSelectingBoxSecondCorner = false;
-    }
+    nextSel.ClearBox();
+    afterState.isSelectingBoxSecondCorner = false;
     nextSel.ToggleBlock(coord);
     afterState.selection = nextSel.CaptureSnapshot();
 
