@@ -2,6 +2,7 @@ param(
     [ValidateSet("x64-debug", "x64-release")]
     [string]$Preset = "x64-debug",
     [switch]$Configure,
+    [switch]$Clean,
     [switch]$SkipIndex,
     [switch]$FixIndex
 )
@@ -41,6 +42,9 @@ try {
     $buildCmd = "`"$vcvars`" >nul"
     if ($Configure -or -not (Test-Path (Join-Path $RepoRoot "build\$Preset\build.ninja"))) {
         $buildCmd += " && `"$cmake`" --preset $Preset"
+    }
+    if ($Clean) {
+        $buildCmd += " && `"$cmake`" --build --preset $Preset --target clean"
     }
     $buildCmd += " && `"$cmake`" --build --preset $Preset"
 
