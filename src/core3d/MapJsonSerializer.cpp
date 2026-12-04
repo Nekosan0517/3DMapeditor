@@ -7,6 +7,40 @@ namespace Core3D {
 
 using json = nlohmann::json;
 
+namespace {
+
+// Side effect: writes/overwrites JSON file on disk at filePath.
+bool WriteJsonFile(const std::string& filePath, const json& root) {
+    std::ofstream ofs(filePath);
+    if (!ofs.is_open()) {
+        return false;
+    }
+    ofs << root.dump(2);
+    return ofs.good();
+}
+
+// Side effect: reads JSON file from disk at filePath and writes parsed object into outRoot.
+bool ReadJsonFileWithArray(const std::string& filePath, const char* requiredArrayKey, json& outRoot) {
+    std::ifstream ifs(filePath);
+    if (!ifs.is_open()) {
+        return false;
+    }
+
+    try {
+        json parsed = json::parse(ifs);
+        if (!parsed.contains(requiredArrayKey) || !parsed[requiredArrayKey].is_array()) {
+            return false;
+        }
+        outRoot = std::move(parsed);
+        return true;
+    }
+    catch (const json::exception&) {
+        return false;
+    }
+}
+
+} // namespace
+
 bool MapJsonSerializer::SaveVoxelMap(const std::string& filePath, const VoxelMap& voxelMap) {
     json root;
     root["format"] = "3d-voxel-grid";
@@ -38,55 +72,40 @@ bool MapJsonSerializer::SaveVoxelMap(const std::string& filePath, const VoxelMap
         root["blocks"].push_back(std::move(item));
     }
 
-    std::ofstream ofs(filePath);
-    if (!ofs.is_open()) {
-        return false;
-    }
-    ofs << root.dump(2);
-    return ofs.good();
+    return WriteJsonFile(filePath, root);
 }
 
 bool MapJsonSerializer::LoadVoxelMap(const std::string& filePath, VoxelMap& outVoxelMap) {
-    std::ifstream ifs(filePath);
-    if (!ifs.is_open()) {
+    json root;
+    if (!ReadJsonFileWithArray(filePath, "blocks", root)) {
         return false;
     }
 
-    try {
-        json root = json::parse(ifs);
-        if (!root.contains("blocks") || !root["blocks"].is_array()) {
-            return false;
-        }
+    outVoxelMap.Clear();
+    outVoxelMap.SetVoxelSize(root.value("voxelSize", 1.0f));
 
-        outVoxelMap.Clear();
-        outVoxelMap.SetVoxelSize(root.value("voxelSize", 1.0f));
+    for (const auto& item : root["blocks"]) {
+        VoxelBlock block;
+        block.coord.x = item.value("x", 0);
+        block.coord.y = item.value("y", 0);
+        block.coord.z = item.value("z", 0);
+        block.blockId = item.value("blockId", std::string{});
+        block.modelPath = item.value("modelPath", std::string{});
+        block.hasOrientation = item.value("hasOrientation", false);
+        block.facing = StringToFacing(item.value("facing", std::string("north")));
+        block.quarterTurn = DegreesToQuarterTurn(item.value("rotationDeg", 0));
 
-        for (const auto& item : root["blocks"]) {
-            VoxelBlock block;
-            block.coord.x = item.value("x", 0);
-            block.coord.y = item.value("y", 0);
-            block.coord.z = item.value("z", 0);
-            block.blockId = item.value("blockId", std::string{});
-            block.modelPath = item.value("modelPath", std::string{});
-            block.hasOrientation = item.value("hasOrientation", false);
-            block.facing = StringToFacing(item.value("facing", std::string("north")));
-            block.quarterTurn = DegreesToQuarterTurn(item.value("rotationDeg", 0));
-
-            if (item.contains("metadata") && item["metadata"].is_object()) {
-                for (auto it = item["metadata"].begin(); it != item["metadata"].end(); ++it) {
-                    if (it.value().is_string()) {
-                        block.metadata[it.key()] = it.value().get<std::string>();
-                    }
+        if (item.contains("metadata") && item["metadata"].is_object()) {
+            for (auto it = item["metadata"].begin(); it != item["metadata"].end(); ++it) {
+                if (it.value().is_string()) {
+                    block.metadata[it.key()] = it.value().get<std::string>();
                 }
             }
-
-            outVoxelMap.SetBlock(block);
         }
-        return true;
+
+        outVoxelMap.SetBlock(block);
     }
-    catch (const json::exception&) {
-        return false;
-    }
+    return true;
 }
 
 bool MapJsonSerializer::SaveScene3D(const std::string& filePath, const std::vector<SceneObject3D>& objects) {
@@ -107,43 +126,28 @@ bool MapJsonSerializer::SaveScene3D(const std::string& filePath, const std::vect
         });
     }
 
-    std::ofstream ofs(filePath);
-    if (!ofs.is_open()) {
-        return false;
-    }
-    ofs << root.dump(2);
-    return ofs.good();
+    return WriteJsonFile(filePath, root);
 }
 
 bool MapJsonSerializer::LoadScene3D(const std::string& filePath, std::vector<SceneObject3D>& outObjects) {
-    std::ifstream ifs(filePath);
-    if (!ifs.is_open()) {
+    json root;
+    if (!ReadJsonFileWithArray(filePath, "objects", root)) {
         return false;
     }
 
-    try {
-        json root = json::parse(ifs);
-        if (!root.contains("objects") || !root["objects"].is_array()) {
-            return false;
-        }
-
-        outObjects.clear();
-        for (const auto& item : root["objects"]) {
-            SceneObject3D obj;
-            obj.id = item.value("id", std::string{});
-            obj.name = item.value("name", std::string{});
-            obj.modelPath = item.value("modelPath", std::string{});
-            obj.position = item.value("position", std::array<float, 3>{ 0.0f, 0.0f, 0.0f });
-            obj.rotationDeg = item.value("rotationDeg", std::array<float, 3>{ 0.0f, 0.0f, 0.0f });
-            obj.scale = item.value("scale", std::array<float, 3>{ 1.0f, 1.0f, 1.0f });
-            obj.layer = item.value("layer", 0);
-            outObjects.push_back(std::move(obj));
-        }
-        return true;
+    outObjects.clear();
+    for (const auto& item : root["objects"]) {
+        SceneObject3D obj;
+        obj.id = item.value("id", std::string{});
+        obj.name = item.value("name", std::string{});
+        obj.modelPath = item.value("modelPath", std::string{});
+        obj.position = item.value("position", std::array<float, 3>{ 0.0f, 0.0f, 0.0f });
+        obj.rotationDeg = item.value("rotationDeg", std::array<float, 3>{ 0.0f, 0.0f, 0.0f });
+        obj.scale = item.value("scale", std::array<float, 3>{ 1.0f, 1.0f, 1.0f });
+        obj.layer = item.value("layer", 0);
+        outObjects.push_back(std::move(obj));
     }
-    catch (const json::exception&) {
-        return false;
-    }
+    return true;
 }
 
 } // namespace Core3D

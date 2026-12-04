@@ -18,6 +18,8 @@ enum class VoxelFillShape : uint8_t {
     PlaneZY = 6          // Single vertical wall plane along Z-Y (at min.x)
 };
 
+constexpr int FILL_SHAPE_COUNT = 7;
+
 const char* FillShapeToDisplayName(VoxelFillShape shape);
 
 // Safety cap to prevent accidental freezing on huge ranges.
@@ -55,7 +57,8 @@ public:
     std::vector<VoxelBlock> InstantiateAt(const VoxelCoord& anchorCoord) const;
 
 private:
-    void RecomputeDimensions();
+    // Side effect: translates m_blocks so minimum corner is (0,0,0) and recomputes m_dimensions.
+    void NormalizeOriginAndDimensions();
 
     std::vector<VoxelBlock> m_blocks;
     VoxelCoord m_dimensions{ 0, 0, 0 };

@@ -55,11 +55,10 @@ bool VoxelEditor3D::ApplyFill() {
         return false;
     }
 
-    const auto beforeState = CaptureEditorStateSnapshot();
-    auto afterState = beforeState;
-    afterState.fill.step = FillSelectionStep::Idle;
-
-    if (ExecuteWithStateHistory(label, std::move(cmd), beforeState, afterState)) {
+    const bool committed = CommitStateChange(label, std::move(cmd), [](VoxelEditorStateSnapshot& state) {
+        state.fill.step = FillSelectionStep::Idle;
+    });
+    if (committed) {
         m_statusMessage = "Filled " + std::to_string(blocks.size()) + " block(s) [" +
             FillShapeToDisplayName(m_fillShape) + "]";
         if (truncated) {
@@ -100,11 +99,10 @@ bool VoxelEditor3D::ClearFillRegion() {
         return false;
     }
 
-    const auto beforeState = CaptureEditorStateSnapshot();
-    auto afterState = beforeState;
-    afterState.fill.step = FillSelectionStep::Idle;
-
-    if (ExecuteWithStateHistory(label, std::move(cmd), beforeState, afterState)) {
+    const bool committed = CommitStateChange(label, std::move(cmd), [](VoxelEditorStateSnapshot& state) {
+        state.fill.step = FillSelectionStep::Idle;
+    });
+    if (committed) {
         m_statusMessage = "Cleared " + std::to_string(toRemove.size()) + " block(s) in fill region";
         return true;
     }
@@ -113,20 +111,19 @@ bool VoxelEditor3D::ClearFillRegion() {
 
 void VoxelEditor3D::SetFillCorners(const VoxelCoord& cornerA, const VoxelCoord& cornerB, bool recordHistory) {
     if (recordHistory) {
-        const auto beforeState = CaptureEditorStateSnapshot();
-        auto afterState = beforeState;
-        afterState.toolMode = VoxelToolMode::Fill;
-        if (afterState.isSelectingBoxSecondCorner) {
-            VoxelSelection nextSel;
-            nextSel.RestoreSnapshot(afterState.selection);
-            nextSel.ClearBox();
-            afterState.selection = nextSel.CaptureSnapshot();
-            afterState.isSelectingBoxSecondCorner = false;
-        }
-        afterState.fill.step = FillSelectionStep::Ready;
-        afterState.fill.cornerA = cornerA;
-        afterState.fill.cornerB = cornerB;
-        if (ExecuteWithStateHistory("Fill: Set Region", nullptr, beforeState, afterState)) {
+        const bool committed = CommitStateChange("Fill: Set Region", nullptr, [&](VoxelEditorStateSnapshot& state) {
+            state.toolMode = VoxelToolMode::Fill;
+            if (state.isSelectingBoxSecondCorner) {
+                ModifySelectionSnapshot(state.selection, [](VoxelSelection& sel) {
+                    sel.ClearBox();
+                });
+                state.isSelectingBoxSecondCorner = false;
+            }
+            state.fill.step = FillSelectionStep::Ready;
+            state.fill.cornerA = cornerA;
+            state.fill.cornerB = cornerB;
+        });
+        if (committed) {
             m_statusMessage = "Fill region updated";
             return;
         }
@@ -148,25 +145,23 @@ void VoxelEditor3D::SetFillShape(VoxelFillShape shape) {
     if (m_fillShape == shape) {
         return;
     }
-    const auto beforeState = CaptureEditorStateSnapshot();
-    auto afterState = beforeState;
-    afterState.fill.shape = shape;
-    ExecuteWithStateHistory(
+    CommitStateChange(
         std::string("Fill Shape: ") + FillShapeToDisplayName(shape),
         nullptr,
-        beforeState,
-        afterState);
+        [shape](VoxelEditorStateSnapshot& state) {
+            state.fill.shape = shape;
+        });
 }
 
 void VoxelEditor3D::ResetFillCorners(bool recordHistory) {
     CancelTransientToolStates();
     if (recordHistory) {
-        const auto beforeState = CaptureEditorStateSnapshot();
-        auto afterState = beforeState;
-        afterState.fill.step = FillSelectionStep::Idle;
-        afterState.fill.cornerA = { 0, 0, 0 };
-        afterState.fill.cornerB = { 0, 0, 0 };
-        if (ExecuteWithStateHistory("Fill: Reset Region", nullptr, beforeState, afterState)) {
+        const bool committed = CommitStateChange("Fill: Reset Region", nullptr, [](VoxelEditorStateSnapshot& state) {
+            state.fill.step = FillSelectionStep::Idle;
+            state.fill.cornerA = { 0, 0, 0 };
+            state.fill.cornerB = { 0, 0, 0 };
+        });
+        if (committed) {
             m_statusMessage = "Fill corners reset";
             return;
         }

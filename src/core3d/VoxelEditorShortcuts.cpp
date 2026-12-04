@@ -61,14 +61,12 @@ void VoxelEditor3D::HandleKeyboardShortcuts() {
             m_statusMessage = "Move cancelled";
         }
         else if (m_isSelectingBoxSecondCorner) {
-            const auto beforeState = CaptureEditorStateSnapshot();
-            auto afterState = beforeState;
-            VoxelSelection nextSel;
-            nextSel.RestoreSnapshot(beforeState.selection);
-            nextSel.ClearBox();
-            afterState.selection = nextSel.CaptureSnapshot();
-            afterState.isSelectingBoxSecondCorner = false;
-            ExecuteWithStateHistory("Cancel Select Box", nullptr, beforeState, afterState);
+            CommitStateChange("Cancel Select Box", nullptr, [](VoxelEditorStateSnapshot& state) {
+                ModifySelectionSnapshot(state.selection, [](VoxelSelection& sel) {
+                    sel.ClearBox();
+                });
+                state.isSelectingBoxSecondCorner = false;
+            });
             m_statusMessage = "Select box cancelled";
         }
         else if (m_toolMode == VoxelToolMode::Fill && m_fillStep != FillSelectionStep::Idle) {

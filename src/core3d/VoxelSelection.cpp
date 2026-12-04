@@ -41,6 +41,23 @@ size_t VoxelBounds::GetVolume() const {
     return static_cast<size_t>(sz.x) * static_cast<size_t>(sz.y) * static_cast<size_t>(sz.z);
 }
 
+VoxelBounds VoxelBounds::Translated(const VoxelCoord& delta) const {
+    return VoxelBounds{ min + delta, max + delta };
+}
+
+VECTOR VoxelBounds::GetWorldCenter(float voxelSize) const {
+    return VGet(
+        static_cast<float>(min.x + max.x) * 0.5f * voxelSize,
+        static_cast<float>(min.y + max.y) * 0.5f * voxelSize,
+        static_cast<float>(min.z + max.z) * 0.5f * voxelSize);
+}
+
+void VoxelSelection::RefreshPrimaryCoord() {
+    m_primaryCoord = m_selectedCoords.empty()
+        ? std::nullopt
+        : std::optional<VoxelCoord>(*m_selectedCoords.begin());
+}
+
 void VoxelSelection::Clear() {
     m_selectedCoords.clear();
     m_primaryCoord.reset();
@@ -61,9 +78,7 @@ void VoxelSelection::ToggleBlock(const VoxelCoord& coord) {
     if (it != m_selectedCoords.end()) {
         m_selectedCoords.erase(it);
         if (m_primaryCoord && *m_primaryCoord == coord) {
-            m_primaryCoord = m_selectedCoords.empty()
-                ? std::nullopt
-                : std::optional<VoxelCoord>(*m_selectedCoords.begin());
+            RefreshPrimaryCoord();
         }
     }
     else {
@@ -80,9 +95,7 @@ void VoxelSelection::AddBlock(const VoxelCoord& coord) {
 void VoxelSelection::RemoveBlock(const VoxelCoord& coord) {
     m_selectedCoords.erase(coord);
     if (m_primaryCoord && *m_primaryCoord == coord) {
-        m_primaryCoord = m_selectedCoords.empty()
-            ? std::nullopt
-            : std::optional<VoxelCoord>(*m_selectedCoords.begin());
+        RefreshPrimaryCoord();
     }
 }
 
@@ -136,9 +149,7 @@ void VoxelSelection::PruneMissingBlocks(const VoxelMap& map) {
         }
     }
     if (m_primaryCoord && !map.HasBlock(*m_primaryCoord)) {
-        m_primaryCoord = m_selectedCoords.empty()
-            ? std::nullopt
-            : std::optional<VoxelCoord>(*m_selectedCoords.begin());
+        RefreshPrimaryCoord();
     }
 }
 

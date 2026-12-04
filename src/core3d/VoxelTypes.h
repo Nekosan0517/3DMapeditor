@@ -6,6 +6,7 @@
 #include <functional>
 #include <map>
 #include <string>
+#include <vector>
 
 namespace Core3D {
 
@@ -20,6 +21,28 @@ struct VoxelCoord {
         if (y != other.y) return y < other.y;
         if (z != other.z) return z < other.z;
         return x < other.x;
+    }
+
+    constexpr VoxelCoord operator+(const VoxelCoord& other) const {
+        return { x + other.x, y + other.y, z + other.z };
+    }
+    constexpr VoxelCoord operator-(const VoxelCoord& other) const {
+        return { x - other.x, y - other.y, z - other.z };
+    }
+    VoxelCoord& operator+=(const VoxelCoord& other) {
+        x += other.x;
+        y += other.y;
+        z += other.z;
+        return *this;
+    }
+    VoxelCoord& operator-=(const VoxelCoord& other) {
+        x -= other.x;
+        y -= other.y;
+        z -= other.z;
+        return *this;
+    }
+    constexpr bool IsZero() const {
+        return x == 0 && y == 0 && z == 0;
     }
 };
 
@@ -195,6 +218,47 @@ inline void StepBlockOrientation(
     }
 }
 
+// Pure formatting & conversion utilities (no side effects).
+inline std::string FormatCoord(const VoxelCoord& coord) {
+    return "(" + std::to_string(coord.x) + ", " +
+           std::to_string(coord.y) + ", " +
+           std::to_string(coord.z) + ")";
+}
+
+inline std::string FormatDimensions(const VoxelCoord& dims) {
+    return std::to_string(dims.x) + "x" +
+           std::to_string(dims.y) + "x" +
+           std::to_string(dims.z);
+}
+
+inline std::vector<VoxelCoord> ExtractCoords(const std::vector<VoxelBlock>& blocks) {
+    std::vector<VoxelCoord> coords;
+    coords.reserve(blocks.size());
+    for (const auto& block : blocks) {
+        coords.push_back(block.coord);
+    }
+    return coords;
+}
+
+inline VECTOR VoxelToWorldCenter(const VoxelCoord& coord, float voxelSize) {
+    return VGet(
+        static_cast<float>(coord.x) * voxelSize,
+        static_cast<float>(coord.y) * voxelSize,
+        static_cast<float>(coord.z) * voxelSize);
+}
+
+// Computes world-space AABB around a voxel center (writes only to outMin/outMax).
+inline void MakeVoxelWorldAABB(
+    const VoxelCoord& coord,
+    float voxelSize,
+    float halfExtent,
+    VECTOR& outMin,
+    VECTOR& outMax) {
+    const VECTOR center = VoxelToWorldCenter(coord, voxelSize);
+    outMin = VGet(center.x - halfExtent, center.y - halfExtent, center.z - halfExtent);
+    outMax = VGet(center.x + halfExtent, center.y + halfExtent, center.z + halfExtent);
+}
+
 // Build a DxLib world transform matrix for a voxel block at grid coord with facing and quarter turn.
 inline MATRIX GetVoxelWorldMatrix(
     const VoxelCoord& coord,
@@ -222,11 +286,7 @@ inline MATRIX GetVoxelWorldMatrix(
         rot = MMult(localRot, rot);
     }
 
-    MATRIX trans = MGetTranslate(VGet(
-        static_cast<float>(coord.x) * voxelSize,
-        static_cast<float>(coord.y) * voxelSize,
-        static_cast<float>(coord.z) * voxelSize));
-
+    MATRIX trans = MGetTranslate(VoxelToWorldCenter(coord, voxelSize));
     return MMult(rot, trans);
 }
 

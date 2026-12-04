@@ -14,8 +14,8 @@ ns FileDialog:6, Show:11
 ### `src/app/Win.cpp` (64L)
 WinMain:11
 
-### `src/core3d/Camera3D.cpp` (352L) [Camera3D::]
-IntersectRayAABB(anon):24, Camera3D:77, Reset:81, FocusOn:89, UpdateFocusTransition:99, Update:115, GetPosition:180, ApplyToDxLib:193, ScreenToRay:198, Core3D::RaycastVoxelMap:212, Core3D::RaycastEditPlane:254, Core3D::RaycastHorizontalPlaneAtOrigin:280, Core3D::ShouldUseXYVerticalPlane:309, Core3D::RaycastVerticalHeight:317
+### `src/core3d/Camera3D.cpp` (321L) [Camera3D::]
+IntersectRayAABB(anon):24, Camera3D:77, Reset:81, FocusOn:89, UpdateFocusTransition:99, Update:115, GetPosition:180, ApplyToDxLib:193, ScreenToRay:198, Core3D::RaycastVoxelMap:212, Core3D::RaycastEditPlane:245, Core3D::RaycastHorizontalPlaneAtOrigin:249, Core3D::ShouldUseXYVerticalPlane:278, Core3D::RaycastVerticalHeight:286
 
 ### `src/core3d/Camera3D.h` (79L)
 struct Ray3D:10, struct VoxelRaycastHit:15, class Camera3D:23, RaycastVoxelMap:60, RaycastEditPlane:64, RaycastHorizontalPlaneAtOrigin:65, ShouldUseXYVerticalPlane:70, RaycastVerticalHeight:71
@@ -38,8 +38,8 @@ DrawGridPlaneQuad(anon):12, DrawOriginAxes(anon):51, DrawHorizontalGrid(anon):62
 ### `src/core3d/VoxelGridRenderer.h` (21L)
 class VoxelGridRenderer:8
 
-### `src/core3d/VoxelRenderer3D.cpp` (291L) [VoxelRenderer3D::]
-EnsureFillLightsInitialized(anon):15, MakeVoxelBoxBounds(anon):34, Begin3DPass:44, End3DPass:66, Shutdown:78, DrawVoxelMap:89, DrawHoverPreview:137, DrawSelectedHighlight:164, DrawSelectedBlocks:174, DrawBoundsBox:180, DrawGhostBlocks:209, DrawOrientationIndicator:262
+### `src/core3d/VoxelRenderer3D.cpp` (283L) [VoxelRenderer3D::]
+EnsureFillLightsInitialized(anon):15, Begin3DPass:36, End3DPass:58, Shutdown:70, DrawVoxelMap:81, DrawHoverPreview:129, DrawSelectedHighlight:156, DrawSelectedBlocks:166, DrawBoundsBox:172, DrawGhostBlocks:201, DrawOrientationIndicator:254
 
 ### `src/core3d/VoxelRenderer3D.h` (70L)
 struct VoxelRenderOptions:11, enum HoverPreviewMode:18, class VoxelRenderer3D:25

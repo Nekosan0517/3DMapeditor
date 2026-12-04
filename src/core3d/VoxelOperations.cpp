@@ -156,22 +156,8 @@ void VoxelClipboard::CopyFrom(const std::vector<VoxelBlock>& blocks) {
         return;
     }
 
-    VoxelCoord minC = blocks.front().coord;
-    for (const auto& b : blocks) {
-        minC.x = (std::min)(minC.x, b.coord.x);
-        minC.y = (std::min)(minC.y, b.coord.y);
-        minC.z = (std::min)(minC.z, b.coord.z);
-    }
-
-    m_blocks.reserve(blocks.size());
-    for (const auto& b : blocks) {
-        VoxelBlock rel = b;
-        rel.coord.x -= minC.x;
-        rel.coord.y -= minC.y;
-        rel.coord.z -= minC.z;
-        m_blocks.push_back(std::move(rel));
-    }
-    RecomputeDimensions();
+    m_blocks = blocks;
+    NormalizeOriginAndDimensions();
 }
 
 void VoxelClipboard::RotateY(bool clockwise) {
@@ -182,12 +168,9 @@ void VoxelClipboard::RotateY(bool clockwise) {
     // Rotate relative coordinates around Y axis:
     // +90 deg CW (North(+Z) -> East(+X)): (x, z) -> (z, -x)
     // -90 deg CCW (North(+Z) -> West(-X)): (x, z) -> (-z, x)
-    VoxelCoord minC{ 0, 0, 0 };
-    bool first = true;
-
     for (auto& b : m_blocks) {
-        int oldX = b.coord.x;
-        int oldZ = b.coord.z;
+        const int oldX = b.coord.x;
+        const int oldZ = b.coord.z;
         if (clockwise) {
             b.coord.x = oldZ;
             b.coord.z = -oldX;
@@ -202,25 +185,9 @@ void VoxelClipboard::RotateY(bool clockwise) {
                 RotateBlockCounterClockwise(b.facing, b.quarterTurn);
             }
         }
-
-        if (first) {
-            minC = b.coord;
-            first = false;
-        }
-        else {
-            minC.x = (std::min)(minC.x, b.coord.x);
-            minC.y = (std::min)(minC.y, b.coord.y);
-            minC.z = (std::min)(minC.z, b.coord.z);
-        }
     }
 
-    // Re-normalize origin to (0, 0, 0)
-    for (auto& b : m_blocks) {
-        b.coord.x -= minC.x;
-        b.coord.y -= minC.y;
-        b.coord.z -= minC.z;
-    }
-    RecomputeDimensions();
+    NormalizeOriginAndDimensions();
 }
 
 std::vector<VoxelBlock> VoxelClipboard::InstantiateAt(const VoxelCoord& anchorCoord) const {
@@ -229,26 +196,35 @@ std::vector<VoxelBlock> VoxelClipboard::InstantiateAt(const VoxelCoord& anchorCo
 
     for (const auto& rel : m_blocks) {
         VoxelBlock placed = rel;
-        placed.coord.x += anchorCoord.x;
-        placed.coord.y += anchorCoord.y;
-        placed.coord.z += anchorCoord.z;
+        placed.coord += anchorCoord;
         result.push_back(std::move(placed));
     }
     return result;
 }
 
-void VoxelClipboard::RecomputeDimensions() {
+void VoxelClipboard::NormalizeOriginAndDimensions() {
     if (m_blocks.empty()) {
         m_dimensions = { 0, 0, 0 };
         return;
     }
-    VoxelCoord maxC = m_blocks.front().coord;
+
+    VoxelCoord minC = m_blocks.front().coord;
+    VoxelCoord maxC = minC;
     for (const auto& b : m_blocks) {
+        minC.x = (std::min)(minC.x, b.coord.x);
+        minC.y = (std::min)(minC.y, b.coord.y);
+        minC.z = (std::min)(minC.z, b.coord.z);
         maxC.x = (std::max)(maxC.x, b.coord.x);
         maxC.y = (std::max)(maxC.y, b.coord.y);
         maxC.z = (std::max)(maxC.z, b.coord.z);
     }
-    m_dimensions = { maxC.x + 1, maxC.y + 1, maxC.z + 1 };
+
+    if (!minC.IsZero()) {
+        for (auto& b : m_blocks) {
+            b.coord -= minC;
+        }
+    }
+    m_dimensions = { maxC.x - minC.x + 1, maxC.y - minC.y + 1, maxC.z - minC.z + 1 };
 }
 
 } // namespace Core3D

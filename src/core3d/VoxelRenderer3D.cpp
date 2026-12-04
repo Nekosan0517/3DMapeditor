@@ -31,14 +31,6 @@ void EnsureFillLightsInitialized() {
     }
 }
 
-void MakeVoxelBoxBounds(const VoxelCoord& coord, float voxelSize, float half, VECTOR& outMin, VECTOR& outMax) {
-    const float cx = static_cast<float>(coord.x) * voxelSize;
-    const float cy = static_cast<float>(coord.y) * voxelSize;
-    const float cz = static_cast<float>(coord.z) * voxelSize;
-    outMin = VGet(cx - half, cy - half, cz - half);
-    outMax = VGet(cx + half, cy + half, cz + half);
-}
-
 } // namespace
 
 void VoxelRenderer3D::Begin3DPass() {
@@ -115,7 +107,7 @@ void VoxelRenderer3D::DrawVoxelMap(
         else {
             ColorRGB rgb = def ? def->color : ColorRGB{ 180, 180, 180 };
             VECTOR pos1{}, pos2{};
-            MakeVoxelBoxBounds(block.coord, s, half, pos1, pos2);
+            MakeVoxelWorldAABB(block.coord, s, half, pos1, pos2);
 
             DrawCube3D(pos1, pos2, GetColor(rgb.r, rgb.g, rgb.b), specColor, TRUE);
             if (options.showWireframe) {
@@ -143,7 +135,7 @@ void VoxelRenderer3D::DrawHoverPreview(
     HoverPreviewMode mode) {
 
     VECTOR pos1{}, pos2{};
-    MakeVoxelBoxBounds(coord, voxelSize, voxelSize * 0.51f, pos1, pos2);
+    MakeVoxelWorldAABB(coord, voxelSize, voxelSize * 0.51f, pos1, pos2);
 
     unsigned int color = GetColor(80, 235, 255);
     switch (mode) {
@@ -163,7 +155,7 @@ void VoxelRenderer3D::DrawHoverPreview(
 
 void VoxelRenderer3D::DrawSelectedHighlight(const VoxelCoord& coord, float voxelSize) {
     VECTOR pos1{}, pos2{};
-    MakeVoxelBoxBounds(coord, voxelSize, voxelSize * 0.53f, pos1, pos2);
+    MakeVoxelWorldAABB(coord, voxelSize, voxelSize * 0.53f, pos1, pos2);
 
     unsigned int selColor = GetColor(255, 165, 35);
     SetUseLighting(FALSE);
@@ -235,7 +227,7 @@ void VoxelRenderer3D::DrawGhostBlocks(
         ColorRGB rgb = def ? def->color : ColorRGB{ 160, 220, 255 };
 
         VECTOR pos1{}, pos2{};
-        MakeVoxelBoxBounds(block.coord, voxelSize, half, pos1, pos2);
+        MakeVoxelWorldAABB(block.coord, voxelSize, half, pos1, pos2);
         DrawCube3D(pos1, pos2, GetColor(rgb.r, rgb.g, rgb.b), specColor, TRUE);
     }
     SetDrawBlendMode(DX_BLENDMODE_NOBLEND, 0);
@@ -244,7 +236,7 @@ void VoxelRenderer3D::DrawGhostBlocks(
     for (size_t i = 0; i < blocks.size(); i += step) {
         const auto& block = blocks[i];
         VECTOR pos1{}, pos2{};
-        MakeVoxelBoxBounds(block.coord, voxelSize, half, pos1, pos2);
+        MakeVoxelWorldAABB(block.coord, voxelSize, half, pos1, pos2);
         DrawCube3D(pos1, pos2, wireColor, wireColor, FALSE);
 
         if (isPastePreview && block.hasOrientation) {

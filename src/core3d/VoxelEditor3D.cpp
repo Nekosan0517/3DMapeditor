@@ -260,6 +260,52 @@ bool VoxelEditor3D::ExecuteWithStateHistory(
     return m_history.Execute(std::move(cmd), m_voxelMap);
 }
 
+const BlockDefinition* VoxelEditor3D::GetSelectedBlockDefinition() const {
+    const auto& defs = m_registry.GetAll();
+    if (defs.empty()) {
+        return nullptr;
+    }
+    const size_t idx = std::min(m_selectedBlockIndex, defs.size() - 1);
+    return &defs[idx];
+}
+
+bool VoxelEditor3D::CommitStateChange(
+    std::string label,
+    std::unique_ptr<VoxelBatchCommand> mapCmd,
+    const std::function<void(VoxelEditorStateSnapshot&)>& mutateAfterState) {
+
+    const auto beforeState = CaptureEditorStateSnapshot();
+    auto afterState = beforeState;
+    if (mutateAfterState) {
+        mutateAfterState(afterState);
+    }
+    return ExecuteWithStateHistory(std::move(label), std::move(mapCmd), beforeState, afterState);
+}
+
+void VoxelEditor3D::ModifySelectionSnapshot(
+    VoxelSelectionSnapshot& snapshot,
+    const std::function<void(VoxelSelection&)>& mutator) {
+
+    VoxelSelection nextSel;
+    nextSel.RestoreSnapshot(snapshot);
+    if (mutator) {
+        mutator(nextSel);
+    }
+    snapshot = nextSel.CaptureSnapshot();
+}
+
+void VoxelEditor3D::ClearSelectionInSnapshot(VoxelEditorStateSnapshot& state) {
+    state.selection = {};
+    state.isSelectingBoxSecondCorner = false;
+}
+
+void VoxelEditor3D::ResetEditorSessionState() {
+    m_history.Clear();
+    ClearSelection(false);
+    ResetFillCorners(false);
+    CancelTransientToolStates();
+}
+
 void VoxelEditor3D::CancelTransientToolStates() {
     m_isDraggingMove = false;
     m_moveDragPlaneY = 0;

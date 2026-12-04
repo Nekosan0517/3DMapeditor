@@ -9,6 +9,21 @@
 
 namespace Core3D {
 
+namespace {
+
+// Side effect: issues DxLib 3D draw calls and toggles lighting state inside DrawHoverPreview.
+void DrawSimpleHoverPreview(const VoxelCoord& coord, float voxelSize, HoverPreviewMode mode) {
+    VoxelRenderer3D::DrawHoverPreview(
+        coord,
+        BlockFacing::North,
+        BlockQuarterTurn::Deg0,
+        false,
+        voxelSize,
+        mode);
+}
+
+} // namespace
+
 void VoxelEditor3D::RenderScene(int /*screenWidth*/, int /*screenHeight*/) {
     m_camera.ApplyToDxLib();
 
@@ -42,11 +57,8 @@ void VoxelEditor3D::RenderScene(int /*screenWidth*/, int /*screenHeight*/) {
     }
 
     // 2. Tool-specific 3D previews
-    const auto& defs = m_registry.GetAll();
-    const bool selectedHasOrientation =
-        (!defs.empty() && m_selectedBlockIndex < defs.size())
-            ? defs[m_selectedBlockIndex].hasOrientation
-            : false;
+    const BlockDefinition* selectedDef = GetSelectedBlockDefinition();
+    const bool selectedHasOrientation = selectedDef ? selectedDef->hasOrientation : false;
 
     std::optional<VoxelCoord> liveSelectEndCoord;
     if (m_isSelectingBoxSecondCorner && m_selection.GetBoxAnchorA()) {
@@ -69,13 +81,7 @@ void VoxelEditor3D::RenderScene(int /*screenWidth*/, int /*screenHeight*/) {
     }
     else if (m_isCtrlHeld && m_toolMode != VoxelToolMode::Paste && !m_isDraggingMove) {
         if (m_hoverHit) {
-            VoxelRenderer3D::DrawHoverPreview(
-                m_hoverHit->hitCoord,
-                BlockFacing::North,
-                BlockQuarterTurn::Deg0,
-                false,
-                voxelSize,
-                HoverPreviewMode::Select);
+            DrawSimpleHoverPreview(m_hoverHit->hitCoord, voxelSize, HoverPreviewMode::Select);
         }
     }
     else if (m_toolMode == VoxelToolMode::Fill) {
@@ -99,73 +105,35 @@ void VoxelEditor3D::RenderScene(int /*screenWidth*/, int /*screenHeight*/) {
         if (m_isDraggingMove) {
             auto blocks = m_selection.CollectSelectedBlocks(m_voxelMap);
             for (auto& b : blocks) {
-                b.coord.x += m_moveDelta.x;
-                b.coord.y += m_moveDelta.y;
-                b.coord.z += m_moveDelta.z;
+                b.coord += m_moveDelta;
             }
             VoxelRenderer3D::DrawGhostBlocks(blocks, m_registry, voxelSize, true);
         }
         else if (auto cursor = GetCurrentGridCursorCoord(true)) {
-            VoxelRenderer3D::DrawHoverPreview(
-                *cursor,
-                BlockFacing::North,
-                BlockQuarterTurn::Deg0,
-                false,
-                voxelSize,
-                HoverPreviewMode::Normal);
+            DrawSimpleHoverPreview(*cursor, voxelSize, HoverPreviewMode::Normal);
         }
     }
     else if (m_toolMode == VoxelToolMode::Select) {
         if (m_isShiftHeld) {
             if (m_hoverHit) {
-                VoxelRenderer3D::DrawHoverPreview(
-                    m_hoverHit->hitCoord,
-                    BlockFacing::North,
-                    BlockQuarterTurn::Deg0,
-                    false,
-                    voxelSize,
-                    HoverPreviewMode::Select);
+                DrawSimpleHoverPreview(m_hoverHit->hitCoord, voxelSize, HoverPreviewMode::Select);
             }
         }
         else if (m_isSelectingBoxSecondCorner && m_selection.GetBoxAnchorA() && liveSelectEndCoord) {
             if (*liveSelectEndCoord != *m_selection.GetBoxAnchorA()) {
-                VoxelRenderer3D::DrawHoverPreview(
-                    *m_selection.GetBoxAnchorA(),
-                    BlockFacing::North,
-                    BlockQuarterTurn::Deg0,
-                    false,
-                    voxelSize,
-                    HoverPreviewMode::Select);
+                DrawSimpleHoverPreview(*m_selection.GetBoxAnchorA(), voxelSize, HoverPreviewMode::Select);
             }
-            VoxelRenderer3D::DrawHoverPreview(
-                *liveSelectEndCoord,
-                BlockFacing::North,
-                BlockQuarterTurn::Deg0,
-                false,
-                voxelSize,
-                HoverPreviewMode::Normal);
+            DrawSimpleHoverPreview(*liveSelectEndCoord, voxelSize, HoverPreviewMode::Normal);
         }
         else if (auto cursor = GetCurrentGridCursorCoord(true)) {
-            VoxelRenderer3D::DrawHoverPreview(
-                *cursor,
-                BlockFacing::North,
-                BlockQuarterTurn::Deg0,
-                false,
-                voxelSize,
-                HoverPreviewMode::Normal);
+            DrawSimpleHoverPreview(*cursor, voxelSize, HoverPreviewMode::Normal);
         }
     }
     else {
         // Place mode hover preview
         if (m_isShiftHeld) {
             if (m_hoverHit) {
-                VoxelRenderer3D::DrawHoverPreview(
-                    m_hoverHit->hitCoord,
-                    BlockFacing::North,
-                    BlockQuarterTurn::Deg0,
-                    false,
-                    voxelSize,
-                    HoverPreviewMode::Delete);
+                DrawSimpleHoverPreview(m_hoverHit->hitCoord, voxelSize, HoverPreviewMode::Delete);
             }
         }
         else if (m_hoverPlaceCoord) {
@@ -190,11 +158,7 @@ void VoxelEditor3D::RenderScene(int /*screenWidth*/, int /*screenHeight*/) {
             baseBounds = m_selection.GetSelectedBounds();
         }
         if (baseBounds) {
-            VoxelBounds movedBounds{
-                { baseBounds->min.x + m_moveDelta.x, baseBounds->min.y + m_moveDelta.y, baseBounds->min.z + m_moveDelta.z },
-                { baseBounds->max.x + m_moveDelta.x, baseBounds->max.y + m_moveDelta.y, baseBounds->max.z + m_moveDelta.z }
-            };
-            VoxelRenderer3D::DrawBoundsBox(movedBounds, voxelSize, GetColor(95, 255, 165), true);
+            VoxelRenderer3D::DrawBoundsBox(baseBounds->Translated(m_moveDelta), voxelSize, GetColor(95, 255, 165), true);
         }
     }
     else {

@@ -37,36 +37,21 @@ bool VoxelMap::HasBlock(const VoxelCoord& coord) const {
 }
 
 bool VoxelMap::SetBlockFacing(const VoxelCoord& coord, BlockFacing facing) {
-    auto it = m_blocks.find(coord);
-    if (it == m_blocks.end()) {
-        return false;
-    }
-    it->second.facing = facing;
-    it->second.hasOrientation = true;
-    MarkChunkDirty(coord);
-    return true;
+    return ModifyBlockOrientation(coord, [facing](VoxelBlock& block) {
+        block.facing = facing;
+    });
 }
 
 bool VoxelMap::RotateBlockCW(const VoxelCoord& coord) {
-    auto it = m_blocks.find(coord);
-    if (it == m_blocks.end()) {
-        return false;
-    }
-    RotateBlockClockwise(it->second.facing, it->second.quarterTurn);
-    it->second.hasOrientation = true;
-    MarkChunkDirty(coord);
-    return true;
+    return ModifyBlockOrientation(coord, [](VoxelBlock& block) {
+        RotateBlockClockwise(block.facing, block.quarterTurn);
+    });
 }
 
 bool VoxelMap::RotateBlockCCW(const VoxelCoord& coord) {
-    auto it = m_blocks.find(coord);
-    if (it == m_blocks.end()) {
-        return false;
-    }
-    RotateBlockCounterClockwise(it->second.facing, it->second.quarterTurn);
-    it->second.hasOrientation = true;
-    MarkChunkDirty(coord);
-    return true;
+    return ModifyBlockOrientation(coord, [](VoxelBlock& block) {
+        RotateBlockCounterClockwise(block.facing, block.quarterTurn);
+    });
 }
 
 std::vector<VoxelBlock> VoxelMap::GetAllBlocks() const {

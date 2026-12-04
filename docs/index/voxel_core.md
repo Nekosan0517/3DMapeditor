@@ -8,8 +8,8 @@ BlockRegistry:5, RegisterDefaults:9, Register:24, Find:34
 ### `src/core3d/BlockRegistry.h` (42L)
 struct ColorRGB:10, struct BlockDefinition:18, class BlockRegistry:27
 
-### `src/core3d/MapJsonSerializer.cpp` (149L) [MapJsonSerializer::]
-SaveVoxelMap:10, LoadVoxelMap:49, SaveScene3D:92, LoadScene3D:118
+### `src/core3d/MapJsonSerializer.cpp` (153L) [MapJsonSerializer::]
+WriteJsonFile(anon):13, ReadJsonFileWithArray(anon):23, SaveVoxelMap:44, LoadVoxelMap:78, SaveScene3D:111, LoadScene3D:132
 
 ### `src/core3d/MapJsonSerializer.h` (32L)
 struct SceneObject3D:11, class MapJsonSerializer:22
@@ -20,24 +20,24 @@ BlocksEqual(anon):9, OptionalBlocksEqual(anon):19, VoxelBatchCommand::VoxelBatch
 ### `src/core3d/VoxelHistory.h` (98L)
 struct VoxelChange:15, class IVoxelCommand:22 (pub:23), class VoxelBatchCommand:31 (pub:32, priv:47), class VoxelStateCommand:53 (pub:54, priv:65), class VoxelHistory:73 (pub:74, priv:92)
 
-### `src/core3d/VoxelMap.cpp` (102L) [VoxelMap::]
-Clear:7, SetBlock:12, RemoveBlock:17, GetBlock:27, HasBlock:35, SetBlockFacing:39, RotateBlockCW:50, RotateBlockCCW:61, GetAllBlocks:72, ToChunkCoord:81, ConsumeDirtyChunks:92, MarkChunkDirty:98
+### `src/core3d/VoxelMap.cpp` (87L) [VoxelMap::]
+Clear:7, SetBlock:12, RemoveBlock:17, GetBlock:27, HasBlock:35, SetBlockFacing:39, RotateBlockCW:45, RotateBlockCCW:51, GetAllBlocks:57, ToChunkCoord:66, ConsumeDirtyChunks:77, MarkChunkDirty:83
 
-### `src/core3d/VoxelMap.h` (49L)
+### `src/core3d/VoxelMap.h` (62L)
 class VoxelMap:12
 
-### `src/core3d/VoxelOperations.cpp` (254L) [VoxelClipboard::]
-Core3D::FillShapeToDisplayName:7, Core3D::GenerateFillCoords:20, Core3D::BuildFillBlocks:130, Clear:148, CopyFrom:153, RotateY:177, InstantiateAt:226, RecomputeDimensions:240
+### `src/core3d/VoxelOperations.cpp` (230L) [VoxelClipboard::]
+Core3D::FillShapeToDisplayName:7, Core3D::GenerateFillCoords:20, Core3D::BuildFillBlocks:130, Clear:148, CopyFrom:153, RotateY:163, InstantiateAt:193, NormalizeOriginAndDimensions:205
 
-### `src/core3d/VoxelOperations.h` (64L)
-enum VoxelFillShape:11, FillShapeToDisplayName:21, GenerateFillCoords:28, BuildFillBlocks:34, class VoxelClipboard:41
+### `src/core3d/VoxelOperations.h` (67L)
+enum VoxelFillShape:11, FillShapeToDisplayName:23, GenerateFillCoords:30, BuildFillBlocks:36, class VoxelClipboard:43
 
-### `src/core3d/VoxelSelection.cpp` (227L) [VoxelSelection::]
-VoxelBounds::FromCorners:7, VoxelBounds::Contains:22, VoxelBounds::GetSize:28, VoxelBounds::GetVolume:36, Clear:44, SelectSingle:51, ToggleBlock:59, AddBlock:75, RemoveBlock:80, BeginBox:89, UpdateBox:94, SetBox:101, ClearBox:106, CaptureBlocksInBox:111, PruneMissingBlocks:129, GetBoxBounds:145, GetSelectedBounds:153, IsSelected:171, GetSelectedCoords:175, CollectSelectedBlocks:181, CaptureSnapshot:208, RestoreSnapshot:217
+### `src/core3d/VoxelSelection.cpp` (238L) [VoxelSelection::]
+VoxelBounds::FromCorners:7, VoxelBounds::Contains:22, VoxelBounds::GetSize:28, VoxelBounds::GetVolume:36, VoxelBounds::Translated:44, VoxelBounds::GetWorldCenter:48, RefreshPrimaryCoord:55, Clear:61, SelectSingle:68, ToggleBlock:76, AddBlock:90, RemoveBlock:95, BeginBox:102, UpdateBox:107, SetBox:114, ClearBox:119, CaptureBlocksInBox:124, PruneMissingBlocks:142, GetBoxBounds:156, GetSelectedBounds:164, IsSelected:182, GetSelectedCoords:186, CollectSelectedBlocks:192, CaptureSnapshot:219, RestoreSnapshot:228
 
-### `src/core3d/VoxelSelection.h` (95L)
-struct VoxelBounds:12, struct VoxelSelectionSnapshot:24, class VoxelSelection:42 (pub:43, priv:88)
+### `src/core3d/VoxelSelection.h` (100L)
+struct VoxelBounds:12, struct VoxelSelectionSnapshot:26, class VoxelSelection:44 (pub:45, priv:90)
 
-### `src/core3d/VoxelTypes.h` (233L)
-struct VoxelCoord:13, struct VoxelCoordHash:26, struct VoxelChunkCoord:37, enum BlockFacing:51, enum BlockOrientStep:61, enum BlockQuarterTurn:69, struct VoxelBlock:76, FacingToString:86, StringToFacing:98, QuarterTurnToDegrees:107, DegreesToQuarterTurn:111, RotateBlockClockwise:118, RotateBlockCounterClockwise:132, IsHorizontalFacing:145, OrientStepToString:149, StepBlockOrientation:160, GetVoxelWorldMatrix:199
+### `src/core3d/VoxelTypes.h` (293L)
+struct VoxelCoord:14, struct VoxelCoordHash:49, struct VoxelChunkCoord:60, enum BlockFacing:74, enum BlockOrientStep:84, enum BlockQuarterTurn:92, struct VoxelBlock:99, FacingToString:109, StringToFacing:121, QuarterTurnToDegrees:130, DegreesToQuarterTurn:134, RotateBlockClockwise:141, RotateBlockCounterClockwise:155, IsHorizontalFacing:168, OrientStepToString:172, StepBlockOrientation:183, FormatCoord:222, FormatDimensions:228, ExtractCoords:234, VoxelToWorldCenter:243, MakeVoxelWorldAABB:251, GetVoxelWorldMatrix:263
 

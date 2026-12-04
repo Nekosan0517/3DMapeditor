@@ -18,9 +18,8 @@ bool VoxelEditor3D::CopySelection() {
     }
 
     m_clipboard.CopyFrom(blocks);
-    auto dims = m_clipboard.GetDimensions();
     m_statusMessage = "Copied " + std::to_string(blocks.size()) + " block(s) [" +
-        std::to_string(dims.x) + "x" + std::to_string(dims.y) + "x" + std::to_string(dims.z) + "]";
+        FormatDimensions(m_clipboard.GetDimensions()) + "]";
     return true;
 }
 
@@ -29,13 +28,7 @@ bool VoxelEditor3D::CutSelection() {
         return false;
     }
 
-    auto blocks = m_selection.CollectSelectedBlocks(m_voxelMap);
-    std::vector<VoxelCoord> coords;
-    coords.reserve(blocks.size());
-    for (const auto& b : blocks) {
-        coords.push_back(b.coord);
-    }
-
+    const auto coords = ExtractCoords(m_selection.CollectSelectedBlocks(m_voxelMap));
     auto cmd = VoxelBatchCommand::CreateFromMutations(
         "Cut " + std::to_string(coords.size()) + " Block(s)",
         m_voxelMap,
@@ -45,13 +38,8 @@ bool VoxelEditor3D::CutSelection() {
         return false;
     }
 
-    const auto beforeState = CaptureEditorStateSnapshot();
-    auto afterState = beforeState;
-    afterState.selection = {};
-    afterState.isSelectingBoxSecondCorner = false;
-
     const std::string label = cmd->GetLabel();
-    if (ExecuteWithStateHistory(label, std::move(cmd), beforeState, afterState)) {
+    if (CommitStateChange(label, std::move(cmd), ClearSelectionInSnapshot)) {
         m_statusMessage = "Cut " + std::to_string(coords.size()) + " block(s) to clipboard";
         return true;
     }
@@ -84,17 +72,9 @@ bool VoxelEditor3D::PasteAt(const VoxelCoord& anchorCoord) {
         return false;
     }
 
-    const auto beforeState = CaptureEditorStateSnapshot();
-    auto afterState = beforeState;
-    afterState.selection = {};
-    afterState.isSelectingBoxSecondCorner = false;
-
     const std::string label = cmd->GetLabel();
-    if (ExecuteWithStateHistory(label, std::move(cmd), beforeState, afterState)) {
-        m_statusMessage = "Pasted " + std::to_string(placed.size()) + " block(s) at (" +
-            std::to_string(anchorCoord.x) + ", " +
-            std::to_string(anchorCoord.y) + ", " +
-            std::to_string(anchorCoord.z) + ")";
+    if (CommitStateChange(label, std::move(cmd), ClearSelectionInSnapshot)) {
+        m_statusMessage = "Pasted " + std::to_string(placed.size()) + " block(s) at " + FormatCoord(anchorCoord);
         return true;
     }
     return false;
@@ -105,9 +85,8 @@ void VoxelEditor3D::RotateClipboard(bool clockwise) {
         return;
     }
     m_clipboard.RotateY(clockwise);
-    auto dims = m_clipboard.GetDimensions();
     m_statusMessage = std::string(clockwise ? "Rotated clipboard +90 deg [" : "Rotated clipboard -90 deg [") +
-        std::to_string(dims.x) + "x" + std::to_string(dims.y) + "x" + std::to_string(dims.z) + "]";
+        FormatDimensions(m_clipboard.GetDimensions()) + "]";
 }
 
 void VoxelEditor3D::PopulateDemoBlocks(bool recordHistory) {
@@ -148,30 +127,20 @@ void VoxelEditor3D::PopulateDemoBlocks(bool recordHistory) {
     demoBlocks.push_back(std::move(spawner));
 
     if (recordHistory) {
-        std::vector<VoxelCoord> existingCoords;
-        for (const auto& b : m_voxelMap.GetAllBlocks()) {
-            existingCoords.push_back(b.coord);
-        }
+        const auto existingCoords = ExtractCoords(m_voxelMap.GetAllBlocks());
         auto cmd = VoxelBatchCommand::CreateFromMutations(
             "Populate Demo Scene",
             m_voxelMap,
             demoBlocks,
             existingCoords);
-        const auto beforeState = CaptureEditorStateSnapshot();
-        auto afterState = beforeState;
-        afterState.selection = {};
-        afterState.isSelectingBoxSecondCorner = false;
-        ExecuteWithStateHistory("Populate Demo Scene", std::move(cmd), beforeState, afterState);
+        CommitStateChange("Populate Demo Scene", std::move(cmd), ClearSelectionInSnapshot);
     }
     else {
         m_voxelMap.Clear();
         for (const auto& b : demoBlocks) {
             m_voxelMap.SetBlock(b);
         }
-        m_history.Clear();
-        ClearSelection(false);
-        ResetFillCorners(false);
-        CancelTransientToolStates();
+        ResetEditorSessionState();
     }
 
     m_statusMessage = "Populated demo voxel scene";
@@ -184,27 +153,16 @@ void VoxelEditor3D::ClearMap() {
         return;
     }
 
-    std::vector<VoxelCoord> coords;
-    coords.reserve(all.size());
-    for (const auto& b : all) {
-        coords.push_back(b.coord);
-    }
-
     auto cmd = VoxelBatchCommand::CreateFromMutations(
         "Clear Map",
         m_voxelMap,
         {},
-        coords);
+        ExtractCoords(all));
     if (!cmd) {
         return;
     }
 
-    const auto beforeState = CaptureEditorStateSnapshot();
-    auto afterState = beforeState;
-    afterState.selection = {};
-    afterState.isSelectingBoxSecondCorner = false;
-
-    if (ExecuteWithStateHistory("Clear Map", std::move(cmd), beforeState, afterState)) {
+    if (CommitStateChange("Clear Map", std::move(cmd), ClearSelectionInSnapshot)) {
         m_statusMessage = "Cleared 3D voxel map";
     }
 }
@@ -218,10 +176,7 @@ bool VoxelEditor3D::SaveToJson(const std::string& path) {
 bool VoxelEditor3D::LoadFromJson(const std::string& path) {
     bool ok = MapJsonSerializer::LoadVoxelMap(path, m_voxelMap);
     if (ok) {
-        m_history.Clear();
-        ClearSelection(false);
-        ResetFillCorners(false);
-        CancelTransientToolStates();
+        ResetEditorSessionState();
         m_statusMessage = "Loaded " + std::to_string(m_voxelMap.GetBlockCount()) + " blocks";
     }
     else {

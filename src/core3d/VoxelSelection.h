@@ -18,6 +18,8 @@ struct VoxelBounds {
     bool Contains(const VoxelCoord& c) const;
     VoxelCoord GetSize() const;
     size_t GetVolume() const;
+    VoxelBounds Translated(const VoxelCoord& delta) const;
+    VECTOR GetWorldCenter(float voxelSize) const;
 };
 
 // Snapshot of selection state for Undo / Redo restoration.
@@ -86,6 +88,9 @@ public:
     std::vector<VoxelBlock> CollectSelectedBlocks(const VoxelMap& map) const;
 
 private:
+    // Side effect: updates m_primaryCoord to the first remaining selected coord (or nullopt).
+    void RefreshPrimaryCoord();
+
     std::unordered_set<VoxelCoord, VoxelCoordHash> m_selectedCoords;
     std::optional<VoxelCoord> m_primaryCoord;
     std::optional<VoxelCoord> m_boxAnchorA;

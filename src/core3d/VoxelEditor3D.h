@@ -174,6 +174,7 @@ public:
     void SetStatusMessage(std::string msg) { m_statusMessage = std::move(msg); }
 
 private:
+    const BlockDefinition* GetSelectedBlockDefinition() const;
     VoxelBlock MakePlacementTemplateBlock(const VoxelCoord& coord) const;
     std::optional<VoxelCoord> GetCurrentGridCursorCoord(bool preferExistingBlock) const;
     VoxelEditorStateSnapshot CaptureEditorStateSnapshot() const;
@@ -183,6 +184,19 @@ private:
         std::unique_ptr<VoxelBatchCommand> mapCmd,
         const VoxelEditorStateSnapshot& beforeState,
         const VoxelEditorStateSnapshot& afterState);
+    // Side effect: executes mapCmd via VoxelHistory and transitions editor state snapshot.
+    bool CommitStateChange(
+        std::string label,
+        std::unique_ptr<VoxelBatchCommand> mapCmd,
+        const std::function<void(VoxelEditorStateSnapshot&)>& mutateAfterState);
+    static void ModifySelectionSnapshot(
+        VoxelSelectionSnapshot& snapshot,
+        const std::function<void(VoxelSelection&)>& mutator);
+    static void ClearSelectionInSnapshot(VoxelEditorStateSnapshot& state);
+    // Side effect: clears history, selection, fill region, and transient tool states without recording history.
+    void ResetEditorSessionState();
+    // Side effect: executes Undo or Redo on m_history/m_voxelMap and updates selection & status message.
+    bool ApplyHistoryStep(bool isUndo);
     void CancelTransientToolStates();
 
     void HandleKeyboardShortcuts();

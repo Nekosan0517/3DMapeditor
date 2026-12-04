@@ -125,17 +125,11 @@ void DrawBulkFillSection(VoxelEditor3D& editor) {
         return;
     }
 
-    const char* shapeNames[] = {
-        "Solid Box (Cuboid)",
-        "Hollow Box (Room Shell)",
-        "Walls Only (4 Sides)",
-        "Floor & Ceiling",
-        "Plane XZ (Ground / Roof)",
-        "Plane XY (Wall along X)",
-        "Plane ZY (Wall along Z)"
+    auto shapeNameGetter = [](void*, int idx) -> const char* {
+        return FillShapeToDisplayName(static_cast<VoxelFillShape>(idx));
     };
     int shapeIdx = static_cast<int>(editor.GetFillShape());
-    if (ImGui::Combo("Shape", &shapeIdx, shapeNames, 7)) {
+    if (ImGui::Combo("Shape", &shapeIdx, shapeNameGetter, nullptr, FILL_SHAPE_COUNT)) {
         editor.SetFillShape(static_cast<VoxelFillShape>(shapeIdx));
     }
 

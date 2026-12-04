@@ -223,26 +223,17 @@ std::optional<VoxelRaycastHit> RaycastVoxelMap(
         if (minLayerY && block.coord.y < *minLayerY) {
             continue;
         }
-        VECTOR center = VGet(
-            static_cast<float>(block.coord.x) * s,
-            static_cast<float>(block.coord.y) * s,
-            static_cast<float>(block.coord.z) * s);
-        VECTOR bMin = VGet(center.x - half, center.y - half, center.z - half);
-        VECTOR bMax = VGet(center.x + half, center.y + half, center.z + half);
+        VECTOR bMin{}, bMax{};
+        MakeVoxelWorldAABB(block.coord, s, half, bMin, bMax);
 
         float t = 0.0f;
         VoxelCoord normal{};
-        if (IntersectRayAABB(ray, bMin, bMax, t, normal) && t < bestT &&
-            (normal.x != 0 || normal.y != 0 || normal.z != 0)) {
+        if (IntersectRayAABB(ray, bMin, bMax, t, normal) && t < bestT && !normal.IsZero()) {
             bestT = t;
             VoxelRaycastHit hit;
             hit.hitCoord = block.coord;
             hit.hitNormal = normal;
-            hit.adjacentCoord = {
-                block.coord.x + normal.x,
-                block.coord.y + normal.y,
-                block.coord.z + normal.z
-            };
+            hit.adjacentCoord = block.coord + normal;
             hit.distance = t;
             closestHit = hit;
         }
@@ -252,29 +243,7 @@ std::optional<VoxelRaycastHit> RaycastVoxelMap(
 }
 
 std::optional<VoxelCoord> RaycastEditPlane(const Ray3D& ray, int activeLayerY, float voxelSize, int maxGridExtent) {
-    if (std::fabs(ray.direction.y) < 1e-5f) {
-        return std::nullopt;
-    }
-
-    // Bottom face of voxels on activeLayerY sits on the edit grid plane.
-    float planeY = (static_cast<float>(activeLayerY) - 0.5f) * voxelSize;
-    float t = (planeY - ray.origin.y) / ray.direction.y;
-    if (t < 0.0f) {
-        return std::nullopt;
-    }
-
-    float hitX = ray.origin.x + ray.direction.x * t;
-    float hitZ = ray.origin.z + ray.direction.z * t;
-
-    int gridX = static_cast<int>(std::lround(hitX / voxelSize));
-    int gridZ = static_cast<int>(std::lround(hitZ / voxelSize));
-
-    // Reject hits outside the bounded edit grid so blocks cannot be placed at infinity.
-    if (std::abs(gridX) > maxGridExtent || std::abs(gridZ) > maxGridExtent) {
-        return std::nullopt;
-    }
-
-    return VoxelCoord{ gridX, activeLayerY, gridZ };
+    return RaycastHorizontalPlaneAtOrigin(ray, VoxelCoord{ 0, activeLayerY, 0 }, voxelSize, maxGridExtent);
 }
 
 std::optional<VoxelCoord> RaycastHorizontalPlaneAtOrigin(

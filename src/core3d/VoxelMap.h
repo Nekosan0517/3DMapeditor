@@ -39,6 +39,19 @@ public:
     std::set<VoxelChunkCoord> ConsumeDirtyChunks();
 
 private:
+    // Side effect: mutates block in m_blocks, sets hasOrientation=true, and marks its chunk dirty.
+    template <typename Fn>
+    bool ModifyBlockOrientation(const VoxelCoord& coord, Fn&& mutate) {
+        auto it = m_blocks.find(coord);
+        if (it == m_blocks.end()) {
+            return false;
+        }
+        mutate(it->second);
+        it->second.hasOrientation = true;
+        MarkChunkDirty(coord);
+        return true;
+    }
+
     void MarkChunkDirty(const VoxelCoord& coord);
 
     std::unordered_map<VoxelCoord, VoxelBlock, VoxelCoordHash> m_blocks;
