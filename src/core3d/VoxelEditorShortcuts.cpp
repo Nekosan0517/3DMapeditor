@@ -133,21 +133,28 @@ void VoxelEditor3D::HandleKeyboardShortcuts() {
             // rather than an underlying hovered or previously selected block.
             orientPlacement();
         }
-        else if (m_selection.GetSelectedBlockCount() > 1) {
-            RotateSelectedBlocks(step);
-        }
-        else if (m_rotateHoveredOnR && m_hoverHit) {
-            if (RotateBlockAt(m_hoverHit->hitCoord, step)) {
-                m_statusMessage = std::string("指したブロックを回転 (") + OrientStepToString(step) + ")";
-            }
-        }
-        else if (auto primary = m_selection.GetPrimaryCoord(); primary && m_voxelMap.HasBlock(*primary)) {
-            if (RotateBlockAt(*primary, step)) {
-                m_statusMessage = std::string("選択ブロックを回転 (") + OrientStepToString(step) + ")";
-            }
+        else if (m_isSelectingBoxSecondCorner) {
+            // While picking the second corner of a selection box, do not rotate hovered blocks.
+            return;
         }
         else {
-            orientPlacement();
+            m_selection.PruneMissingBlocks(m_voxelMap);
+            if (m_selection.GetSelectedBlockCount() > 1) {
+                RotateSelectedBlocks(step);
+            }
+            else if (auto primary = m_selection.GetPrimaryCoord(); primary && m_voxelMap.HasBlock(*primary)) {
+                if (RotateBlockAt(*primary, step)) {
+                    m_statusMessage = std::string("選択ブロックを回転 (") + OrientStepToString(step) + ")";
+                }
+            }
+            else if (m_rotateHoveredOnR && m_hoverHit) {
+                if (RotateBlockAt(m_hoverHit->hitCoord, step)) {
+                    m_statusMessage = std::string("指したブロックを回転 (") + OrientStepToString(step) + ")";
+                }
+            }
+            else {
+                orientPlacement();
+            }
         }
     };
 

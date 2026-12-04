@@ -32,7 +32,7 @@ ResetCameraToDefault:12, OnActivated:24, GetSelectedBlockId:34, SyncSelectedBloc
 ### `src/core3d/VoxelEditorRender.cpp` (204L) [VoxelEditor3D::]
 DrawSimpleHoverPreview(anon):15, RenderScene:27, RenderUI:191
 
-### `src/core3d/VoxelEditorShortcuts.cpp` (197L)
+### `src/core3d/VoxelEditorShortcuts.cpp` (204L)
 VoxelEditor3D::HandleKeyboardShortcuts:12
 
 ### `src/core3d/VoxelEditorUI.cpp` (228L) [Core3D::VoxelEditorUI::]
