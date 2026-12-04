@@ -82,7 +82,7 @@ struct VoxelEditorStateSnapshot {
 // High-level controller for the 3D voxel grid editor (input, editing actions, undo/redo, clipboard, bulk fill).
 class VoxelEditor3D {
 public:
-    VoxelEditor3D();
+    VoxelEditor3D(BlockRegistry& registry, ModelCache& modelCache);
     VoxelEditor3D(const VoxelEditor3D&) = delete;
     VoxelEditor3D& operator=(const VoxelEditor3D&) = delete;
     VoxelEditor3D(VoxelEditor3D&&) = delete;
@@ -137,6 +137,25 @@ public:
     bool RegisterModelBlock(const std::string& path);
 
     void ResetCameraAndSelection();
+    void ResetCameraToDefault();
+    void OnActivated();
+    void ResetEditorSessionState();
+
+    // Block-editor mode configuration (color paint & bounded editing region)
+    void SetColorPaintMode(bool enabled);
+    bool IsColorPaintMode() const { return m_colorPaintMode; }
+    ColorRGB& PaintColor() { return m_paintColor; }
+    const ColorRGB& PaintColor() const { return m_paintColor; }
+    bool PickColorFromHoveredOrSelected();
+    bool PickColorAt(const VoxelCoord& coord);
+
+    void SetEditBounds(std::optional<VoxelBounds> bounds);
+    const std::optional<VoxelBounds>& GetEditBounds() const { return m_editBounds; }
+    bool IsCoordEditable(const VoxelCoord& coord) const;
+    VoxelCoord ClampCoordToEditBounds(const VoxelCoord& coord) const;
+    int ClampLayerY(int layerY) const;
+    void FilterBlocksToEditBounds(std::vector<VoxelBlock>& blocks) const;
+    size_t TrimBlocksToEditBounds();
 
     // Tool & state accessors (used by VoxelEditorUI and tests)
     void SetToolMode(VoxelToolMode mode);
@@ -153,9 +172,12 @@ public:
 
     size_t GetSelectedBlockIndex() const { return m_selectedBlockIndex; }
     void SetSelectedBlockIndex(size_t idx);
+    std::string GetSelectedBlockId() const;
+    void SyncSelectedBlockById(const std::string& preferredBlockId);
 
     int& ActiveLayerY() { return m_activeLayerY; }
     int GetActiveLayerY() const { return m_activeLayerY; }
+    void SetActiveLayerY(int y) { m_activeLayerY = ClampLayerY(y); }
 
     BlockFacing& PlacementFacing() { return m_placementFacing; }
     BlockQuarterTurn& PlacementTurn() { return m_placementTurn; }
@@ -193,11 +215,10 @@ private:
         VoxelSelectionSnapshot& snapshot,
         const std::function<void(VoxelSelection&)>& mutator);
     static void ClearSelectionInSnapshot(VoxelEditorStateSnapshot& state);
-    // Side effect: clears history, selection, fill region, and transient tool states without recording history.
-    void ResetEditorSessionState();
     // Side effect: executes Undo or Redo on m_history/m_voxelMap and updates selection & status message.
     bool ApplyHistoryStep(bool isUndo);
     void CancelTransientToolStates();
+    VoxelCoord ClampMoveDeltaToEditBounds(const VoxelCoord& delta) const;
 
     void HandleKeyboardShortcuts();
     void UpdateHoverTarget();
@@ -214,10 +235,14 @@ private:
     bool IsLeftMouseJustPressed();
 
     VoxelMap m_voxelMap;
-    BlockRegistry m_registry;
-    ModelCache m_modelCache;
+    BlockRegistry& m_registry;
+    ModelCache& m_modelCache;
     Camera3D m_camera;
     VoxelRenderOptions m_renderOptions;
+
+    bool m_colorPaintMode = false;
+    ColorRGB m_paintColor{ 180, 130, 85 };
+    std::optional<VoxelBounds> m_editBounds;
 
     VoxelSelection m_selection;
     VoxelHistory m_history;
@@ -258,6 +283,7 @@ private:
     std::optional<VoxelCoord> m_hoverPlaceCoord;
     bool m_isShiftHeld = false;
     bool m_isCtrlHeld = false;
+    bool m_isAltHeld = false;
 
     // Status message for ImGui feedback
     std::string m_statusMessage = "準備完了";

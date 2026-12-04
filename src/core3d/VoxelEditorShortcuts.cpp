@@ -90,8 +90,23 @@ void VoxelEditor3D::HandleKeyboardShortcuts() {
         ApplyFill();
     }
 
+    if (m_colorPaintMode && IsKeyJustPressed(KEY_INPUT_I)) {
+        PickColorFromHoveredOrSelected();
+    }
+
     // Orientation (WASD: A/D left/right, W/S up/down)
     auto applyOrientationStep = [&](BlockOrientStep step) {
+        if (m_colorPaintMode) {
+            if (m_toolMode == VoxelToolMode::Paste && !m_clipboard.IsEmpty()) {
+                if (step == BlockOrientStep::Left) {
+                    RotateClipboard(false);
+                }
+                else if (step == BlockOrientStep::Right) {
+                    RotateClipboard(true);
+                }
+            }
+            return;
+        }
         auto orientPlacement = [&]() {
             if (IsHorizontalFacing(m_placementFacing)) {
                 m_lastHorizontalPlacementFacing = m_placementFacing;
@@ -150,15 +165,15 @@ void VoxelEditor3D::HandleKeyboardShortcuts() {
 
     // Active Layer Y (Down / Up)
     if (IsKeyJustPressed(KEY_INPUT_DOWN)) {
-        m_activeLayerY -= 1;
+        m_activeLayerY = ClampLayerY(m_activeLayerY - 1);
         if (m_isDraggingMove) {
-            m_moveDragPlaneY -= 1;
+            m_moveDragPlaneY = ClampLayerY(m_moveDragPlaneY - 1);
         }
     }
     if (IsKeyJustPressed(KEY_INPUT_UP)) {
-        m_activeLayerY += 1;
+        m_activeLayerY = ClampLayerY(m_activeLayerY + 1);
         if (m_isDraggingMove) {
-            m_moveDragPlaneY += 1;
+            m_moveDragPlaneY = ClampLayerY(m_moveDragPlaneY + 1);
         }
     }
 

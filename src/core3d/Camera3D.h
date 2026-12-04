@@ -25,6 +25,7 @@ public:
     Camera3D();
 
     void Reset();
+    void ResetTo(const VECTOR& target, float distance);
     void FocusOn(const VECTOR& newTarget);
     void Update(bool allowInput);
     void ApplyToDxLib() const;

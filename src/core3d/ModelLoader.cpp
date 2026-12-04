@@ -3,11 +3,14 @@
 #endif
 #include "core3d/ModelLoader.h"
 
+#include "core3d/PathUtils.h"
 #include <assimp/Importer.hpp>
 #include <assimp/config.h>
 #include <assimp/postprocess.h>
 #include <assimp/scene.h>
+#include <fstream>
 #include <limits>
+#include <vector>
 
 namespace Core3D {
 
@@ -25,6 +28,31 @@ std::optional<ModelData3D> ModelLoader::Load(const std::string& filePath, std::s
         aiProcess_SplitLargeMeshes;
 
     const aiScene* scene = importer.ReadFile(filePath, flags);
+    if (!scene || !scene->mRootNode || (scene->mFlags & AI_SCENE_FLAGS_INCOMPLETE)) {
+        const std::filesystem::path fsPath = PathUtils::PathFromUtf8(filePath);
+        const std::string shortPath = PathUtils::GetShortAsciiPath(fsPath);
+        if (!shortPath.empty() && shortPath != filePath) {
+            scene = importer.ReadFile(shortPath, flags);
+        }
+        if (!scene || !scene->mRootNode || (scene->mFlags & AI_SCENE_FLAGS_INCOMPLETE)) {
+            std::ifstream ifs(fsPath, std::ios::binary | std::ios::ate);
+            if (ifs.is_open()) {
+                const auto size = ifs.tellg();
+                if (size > 0) {
+                    std::vector<char> buffer(static_cast<size_t>(size));
+                    ifs.seekg(0, std::ios::beg);
+                    if (ifs.read(buffer.data(), size)) {
+                        const std::string extHint = PathUtils::PathToUtf8(fsPath.extension());
+                        scene = importer.ReadFileFromMemory(
+                            buffer.data(),
+                            buffer.size(),
+                            flags,
+                            extHint.empty() ? nullptr : extHint.c_str());
+                    }
+                }
+            }
+        }
+    }
     if (!scene || !scene->mRootNode || (scene->mFlags & AI_SCENE_FLAGS_INCOMPLETE)) {
         if (outError) {
             *outError = importer.GetErrorString();

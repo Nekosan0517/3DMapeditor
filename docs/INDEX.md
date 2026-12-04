@@ -7,26 +7,34 @@
 ### `src/core3d/`
 | 対象 | 主ファイル | 関連 | 索引 |
 |---|---|---|---|
+| ワークスペース統括（タブ分離・マップ/ブロック編集統合・自動スキャン連携） | `EditorWorkspace.h` / `.cpp`, `EditorWorkspaceBlockOps.cpp` | `VoxelEditor3D.h`, `UserBlockManager.h`, `BlockEditorUI.h` | [`editor`](index/editor.md) |
 | エディタ本体（更新・ホバー・状態管理） | `VoxelEditor3D.h` / `.cpp` | `VoxelEditorRender.cpp`, `Camera3D.h` | [`editor`](index/editor.md) |
+| 編集モード制約・スポイト・アクティブ化・選択同期 | `VoxelEditorMode.cpp` | `VoxelEditor3D.h`, `VoxelSelection.h` | [`editor`](index/editor.md) |
 | 描画統括（3Dパス・プレビュー・UI呼出） | `VoxelEditorRender.cpp` | `VoxelRenderer3D.h`, `VoxelGridRenderer.h`, `VoxelEditorUI.h` | [`editor`](index/editor.md) |
-| キーボードショートカット（ツール・Ctrl操作・回転・削除） | `VoxelEditorShortcuts.cpp` | `VoxelEditor3D.h` | [`editor`](index/editor.md) |
-| マウス操作・ツールクリック・移動ドラッグ | `VoxelEditorInput.cpp` | `VoxelEditor3D.h` | [`editor`](index/editor.md) |
+| キーボードショートカット（ツール・Ctrl操作・回転・削除・スポイト） | `VoxelEditorShortcuts.cpp` | `VoxelEditor3D.h` | [`editor`](index/editor.md) |
+| マウス操作・ツールクリック・移動ドラッグ・Altスポイト | `VoxelEditorInput.cpp` | `VoxelEditor3D.h` | [`editor`](index/editor.md) |
 | 基本編集（配置・削除・回転・移動・選択・フォーカス・Undo/Redo） | `VoxelEditorActions.cpp` | `VoxelEditor3D.h`, `VoxelHistory.h`, `VoxelSelection.h` | [`editor`](index/editor.md) |
 | Fill 範囲・形状操作（3ステップFill・クリア） | `VoxelEditorFillOps.cpp` | `VoxelEditor3D.h`, `VoxelOperations.h` | [`editor`](index/editor.md) |
 | 一括操作（コピペ・デモ・全消去・JSON・モデル登録） | `VoxelEditorBulkOps.cpp` | `VoxelEditor3D.h`, `VoxelOperations.h`, `MapJsonSerializer.h` | [`editor`](index/editor.md) |
-| ImGui パネル・HUD オーバーレイ | `VoxelEditorUI.h` / `.cpp` | `VoxelEditor3D.h` | [`editor`](index/editor.md) |
+| 共通 ImGui UI コンポーネント（パネル・ツール・選択・Fill・カテゴリ一覧・HUD） | `VoxelEditorUICommon.h` / `.cpp` | `VoxelEditorUI.cpp`, `BlockEditorUI.cpp` | [`editor`](index/editor.md) |
+| マップ編集 ImGui パネル（パレット・向き・保存） | `VoxelEditorUI.h` / `.cpp` | `VoxelEditorUICommon.h`, `VoxelEditor3D.h` | [`editor`](index/editor.md) |
+| モード切替タブバー・ブロック編集 ImGui パネル・上書き確認 | `BlockEditorUI.h` / `.cpp` | `EditorWorkspace.h`, `VoxelEditorUICommon.h` | [`editor`](index/editor.md) |
 | ImGui (DX11 + Win32) 初期化・フレーム管理 | `ImGuiManager.h` / `.cpp` | `src/app/Win.cpp` | [`editor`](index/editor.md) |
 | 複数選択・3D範囲ボックス (`VoxelBounds`, `VoxelSelection`) | `VoxelSelection.h` / `.cpp` | `VoxelMap.h` | [`voxel_core`](index/voxel_core.md) |
 | Undo/Redo 履歴 (`IVoxelCommand`, `VoxelBatchCommand`, `VoxelHistory`) | `VoxelHistory.h` / `.cpp` | `VoxelMap.h` | [`voxel_core`](index/voxel_core.md) |
 | クリップボード・埋尽 (`VoxelClipboard`, `VoxelFillShape`) | `VoxelOperations.h` / `.cpp` | `VoxelSelection.h` | [`voxel_core`](index/voxel_core.md) |
-| ブロック定義・色・デフォルトモデル | `BlockRegistry.h` / `.cpp` | `VoxelTypes.h` | [`voxel_core`](index/voxel_core.md) |
-| 座標・向き (`BlockFacing`)・90度回転・ワールド行列 | `VoxelTypes.h` | `VoxelMap.h` | [`voxel_core`](index/voxel_core.md) |
+| ブロック定義・色・ユーザーブロック同期 (`BlockRegistry`) | `BlockRegistry.h` / `.cpp` | `VoxelTypes.h`, `UserBlockManager.h` | [`voxel_core`](index/voxel_core.md) |
+| ユーザーブロック資産 JSON 入出力 (`*.vblock.json`) | `VoxelBlockAsset.h` / `.cpp` | `PathUtils.h`, `VoxelTypes.h` | [`voxel_core`](index/voxel_core.md) |
+| ユーザーブロック面カリングメッシュ生成 (`VoxelBlockMeshBuilder`) | `VoxelBlockMeshBuilder.h` / `.cpp` | `VoxelBlockAsset.h`, `ModelLoader.h` | [`voxel_core`](index/voxel_core.md) |
+| ユーザーブロックフォルダ管理・再帰自動スキャン (`UserBlockManager`) | `UserBlockManager.h` / `.cpp` | `BlockRegistry.h`, `ModelCache.h`, `VoxelBlockAsset.h` | [`voxel_core`](index/voxel_core.md) |
+| UTF-8 パス変換・実行ディレクトリ取得・名前検証・エクスプローラ起動 | `PathUtils.h` / `.cpp` | `UserBlockManager.cpp`, `ModelLoader.cpp`, `MapJsonSerializer.cpp` | [`voxel_core`](index/voxel_core.md) |
+| 座標・色・向き (`BlockFacing`)・90度回転・ワールド行列 | `VoxelTypes.h` | `VoxelMap.h` | [`voxel_core`](index/voxel_core.md) |
 | マップデータ・チャンク dirty 管理 | `VoxelMap.h` / `.cpp` | `VoxelTypes.h` | [`voxel_core`](index/voxel_core.md) |
-| マップ JSON 入出力 | `MapJsonSerializer.h` / `.cpp` | `VoxelMap.h` | [`voxel_core`](index/voxel_core.md) |
+| マップ JSON 入出力 | `MapJsonSerializer.h` / `.cpp` | `VoxelMap.h`, `PathUtils.h` | [`voxel_core`](index/voxel_core.md) |
 | 3D描画（パス・ライト・ブロック・向き矢印・ゴースト） | `VoxelRenderer3D.h` / `.cpp` | `VoxelSelection.h`, `BlockRegistry.h`, `ModelCache.h` | [`rendering_app`](index/rendering_app.md) |
-| 編集グリッド描画（通常XZ・Fill原点XZ・垂直グリッド） | `VoxelGridRenderer.h` / `.cpp` | `VoxelTypes.h` | [`rendering_app`](index/rendering_app.md) |
+| 編集グリッド描画（通常XZ・ブロック編集枠＋正面矢印・Fillグリッド） | `VoxelGridRenderer.h` / `.cpp` | `VoxelTypes.h`, `VoxelSelection.h` | [`rendering_app`](index/rendering_app.md) |
 | オービットカメラ・レイ変換・レイキャスト | `Camera3D.h` / `.cpp` | `VoxelMap.h` | [`rendering_app`](index/rendering_app.md) |
-| Assimp→DxLib モデル読込・キャッシュ | `ModelLoader.h` / `.cpp`, `ModelCache.h` / `.cpp` | `VoxelRenderer3D.cpp` | [`rendering_app`](index/rendering_app.md) |
+| Assimp/ボクセルブロック モデル読込・キャッシュ | `ModelLoader.h` / `.cpp`, `ModelCache.h` / `.cpp` | `VoxelBlockMeshBuilder.h`, `VoxelRenderer3D.cpp` | [`rendering_app`](index/rendering_app.md) |
 
 ### `src/app/`・ビルド
 | 対象 | 主ファイル | 関連 | 索引 |

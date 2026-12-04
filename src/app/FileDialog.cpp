@@ -40,17 +40,17 @@ std::vector<wchar_t> Utf8FilterToWide(const char* filter) {
     return result;
 }
 
-std::string WideToAcp(const wchar_t* text) {
+std::string WideToUtf8(const wchar_t* text) {
     if (!text || text[0] == L'\0') {
         return {};
     }
-    const int len = WideCharToMultiByte(CP_ACP, 0, text, -1, nullptr, 0, nullptr, nullptr);
+    const int len = WideCharToMultiByte(CP_UTF8, 0, text, -1, nullptr, 0, nullptr, nullptr);
     if (len <= 1) {
         return {};
     }
-    std::string narrow(static_cast<size_t>(len - 1), '\0');
-    WideCharToMultiByte(CP_ACP, 0, text, -1, narrow.data(), len, nullptr, nullptr);
-    return narrow;
+    std::string utf8(static_cast<size_t>(len - 1), '\0');
+    WideCharToMultiByte(CP_UTF8, 0, text, -1, utf8.data(), len, nullptr, nullptr);
+    return utf8;
 }
 
 } // namespace
@@ -78,12 +78,12 @@ std::string Show(bool isSave, const char* filter, const char* defaultName, const
     if (isSave) {
         ofn.Flags = OFN_OVERWRITEPROMPT | OFN_NOCHANGEDIR;
         if (GetSaveFileNameW(&ofn) == TRUE) {
-            return WideToAcp(ofn.lpstrFile);
+            return WideToUtf8(ofn.lpstrFile);
         }
     }
     else {
         if (GetOpenFileNameW(&ofn) == TRUE) {
-            return WideToAcp(ofn.lpstrFile);
+            return WideToUtf8(ofn.lpstrFile);
         }
     }
 

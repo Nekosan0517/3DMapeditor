@@ -4,6 +4,8 @@
 #include "core3d/VoxelEditor3D.h"
 
 #include "core3d/MapJsonSerializer.h"
+#include "core3d/PathUtils.h"
+#include <algorithm>
 #include <filesystem>
 #include <string>
 #include <vector>
@@ -63,6 +65,11 @@ bool VoxelEditor3D::PasteAt(const VoxelCoord& anchorCoord) {
     }
 
     auto placed = m_clipboard.InstantiateAt(anchorCoord);
+    FilterBlocksToEditBounds(placed);
+    if (placed.empty()) {
+        m_statusMessage = "貼付失敗: 編集範囲内に収まるブロックがありません";
+        return false;
+    }
     auto cmd = VoxelBatchCommand::CreateFromMutations(
         "貼付 (" + std::to_string(placed.size()) + "個)",
         m_voxelMap,
@@ -193,9 +200,18 @@ bool VoxelEditor3D::RegisterModelBlock(const std::string& path) {
         return false;
     }
 
-    std::string stem = std::filesystem::path(path).stem().string();
-    std::string blockId = "model_" + stem;
-    m_registry.Register({ blockId, "モデル: " + stem + "（向き対応）", { 230, 210, 140 }, true, path });
+    const std::string stem = PathUtils::PathToUtf8(PathUtils::PathFromUtf8(path).stem());
+    const std::string blockId = "model_" + stem;
+    m_registry.Register({
+        blockId,
+        "モデル: " + stem + "（向き対応）",
+        { 230, 210, 140 },
+        true,
+        path,
+        BlockSourceKind::ExternalModel,
+        "",
+        path
+    });
     const auto& defs = m_registry.GetAll();
     for (size_t i = 0; i < defs.size(); ++i) {
         if (defs[i].id == blockId) {

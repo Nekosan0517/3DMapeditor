@@ -7,9 +7,9 @@
 ```mermaid
 flowchart TD
     app["src/app/ (Win, Config, FileDialog)"]
-    ctrl["src/core3d/ Control & UI (VoxelEditor3D 7-TU, VoxelEditorUI)"]
+    ctrl["src/core3d/ Workspace & UI (EditorWorkspace 2-TU, VoxelEditor3D 8-TU, UI 3-module)"]
     edit["src/core3d/ Edit (VoxelSelection, VoxelHistory, VoxelOperations)"]
-    data["src/core3d/ Data & I/O (VoxelMap, VoxelTypes, BlockRegistry, MapJsonSerializer)"]
+    data["src/core3d/ Data & UserBlocks (VoxelMap, VoxelTypes, BlockRegistry, VoxelBlockAsset, VoxelBlockMeshBuilder, UserBlockManager, PathUtils, MapJsonSerializer)"]
     gfx["src/core3d/ Rendering (VoxelRenderer3D, VoxelGridRenderer, Camera3D, ModelLoader, ModelCache, ImGuiManager)"]
 
     app --> ctrl
@@ -21,19 +21,22 @@ flowchart TD
     gfx --> data
 ```
 
-- `VoxelEditor3D` 実装は 7 TU に分割（`VoxelEditor3D.cpp` / `VoxelEditorRender.cpp` / `VoxelEditorShortcuts.cpp` / `VoxelEditorInput.cpp` / `VoxelEditorActions.cpp` / `VoxelEditorFillOps.cpp` / `VoxelEditorBulkOps.cpp`）
+- `EditorWorkspace`（2 TU: `EditorWorkspace.cpp` / `EditorWorkspaceBlockOps.cpp`）が共有 `BlockRegistry` / `ModelCache` / `UserBlockManager` と完全分離された 2 つの `VoxelEditor3D`（マップ編集・ブロック編集）を統括
+- `VoxelEditor3D` 実装は 8 TU に分割（`VoxelEditor3D.cpp` / `VoxelEditorMode.cpp` / `VoxelEditorRender.cpp` / `VoxelEditorShortcuts.cpp` / `VoxelEditorInput.cpp` / `VoxelEditorActions.cpp` / `VoxelEditorFillOps.cpp` / `VoxelEditorBulkOps.cpp`）
+- UI は共通部品 `VoxelEditorUICommon`、マップ編集 `VoxelEditorUI`、タブバー＋ブロック編集 `BlockEditorUI` に分離
 
 ## メインループ (`src/app/Win.cpp`)
 
-1. 初期化: Direct3D 11 指定 → `DxLib_Init()` → `ImGuiManager::Init()` → `VoxelEditor3D` 生成
-2. フレーム: `ImGuiManager::BeginFrame()` → `Update()` → `ClearDrawScreen()` → `RenderScene()` → `RenderUI()` → `ImGuiManager::EndFrameAndRender()` → `ScreenFlip()`
-3. 終了: `ImGuiManager::Shutdown()` → `DxLib_End()`
+1. 初期化: Direct3D 11 指定 → `DxLib_Init()` → `ImGuiManager::Init()` → `EditorWorkspace` 生成（起動時に `<exe>/user_blocks/` 自動生成・再帰スキャン）
+2. フレーム: `ImGuiManager::BeginFrame()` → `workspace.Update()` → `ClearDrawScreen()` → `workspace.RenderScene()` → `workspace.RenderUI()` → `ImGuiManager::EndFrameAndRender()` → `ScreenFlip()`
+3. 終了: `VoxelRenderer3D::Shutdown()` → `ImGuiManager::Shutdown()` → `DxLib_End()`
 
 ## 独自仕様・ビルド制約（コードから推測しにくい点）
 
 - **ビルド系**: CMake 3.21+ / Ninja / MSVC C++20 (`/utf-8`)。`cmake` / `git` は PATH 未登録のため `.\scripts\verify.ps1` / `.\scripts\git.cmd` 必須
 - **日本語 Windows + Ninja 回避**: `/utf-8` 下での `/showIncludes` 文字化け対策として `CMakeLists.txt` で `CMAKE_CL_SHOWINCLUDES_PREFIX` を補正済み
-- **DxLib / 文字コード**: DxLib は `packages/DxLib.vc.3.2.4.3/build/native`（git 管理外、`.\scripts\restore_dxlib.ps1` で復元）。`SetUseCharCodeFormat(DX_CHARCODEFORMAT_UTF8)` + ImGui 日本語フォント読込済み
+- **DxLib / 文字コード**: DxLib は `packages/DxLib.vc.3.2.4.3/build/native`（git 管理外、`.\scripts\restore_dxlib.ps1` で復元）。`SetUseCharCodeFormat(DX_CHARCODEFORMAT_UTF8)` + ImGui 日本語フォント読込済み。ファイル入出力・ディレクトリ走査は `PathUtils` の UTF-8 ⇔ Wide 変換経由
+- **ユーザーブロック配布仕様**: `<exe>/user_blocks/` 配下（サブフォルダ再帰）の `*.vblock.json` と外部 3D モデルを自動スキャン。マップ JSON には絶対パスを書かずポータブル ID（`user_voxel:...` / `user_model:...`）で参照
 - **vcpkg**: `vcpkg.json`（ImGui DX11/Win32, nlohmann/json, Assimp）は `build/vcpkg_installed/` へ自動展開
 - **インクルードパス**: `src/` のみ登録（ファイル名単体 `#include` はビルドエラー）
 - **編集履歴原則**: `VoxelMap` 変更は `VoxelBatchCommand` + `VoxelHistory::Execute()` 経由必須

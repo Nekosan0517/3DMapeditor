@@ -96,6 +96,19 @@ enum class BlockQuarterTurn : uint8_t {
     Deg270 = 3
 };
 
+struct ColorRGB {
+    uint8_t r = 200;
+    uint8_t g = 200;
+    uint8_t b = 200;
+
+    bool operator==(const ColorRGB& other) const {
+        return r == other.r && g == other.g && b == other.b;
+    }
+    bool operator!=(const ColorRGB& other) const {
+        return !(*this == other);
+    }
+};
+
 struct VoxelBlock {
     VoxelCoord coord{};
     std::string blockId;
@@ -103,6 +116,8 @@ struct VoxelBlock {
     BlockFacing facing = BlockFacing::North;
     BlockQuarterTurn quarterTurn = BlockQuarterTurn::Deg0;
     bool hasOrientation = false;
+    bool useCustomColor = false;
+    ColorRGB customColor{ 200, 200, 200 };
     std::map<std::string, std::string> metadata;
 };
 

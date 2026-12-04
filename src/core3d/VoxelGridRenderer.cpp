@@ -114,6 +114,66 @@ void VoxelGridRenderer::DrawGrid(int activeLayerY, float voxelSize, int gridHalf
         false);
 }
 
+void VoxelGridRenderer::DrawBoundedGrid(
+    const VoxelBounds& bounds,
+    int activeLayerY,
+    float voxelSize,
+    bool drawGridPlane) {
+
+    const float minX = (static_cast<float>(bounds.min.x) - 0.5f) * voxelSize;
+    const float maxX = (static_cast<float>(bounds.max.x) + 0.5f) * voxelSize;
+    const float minY = (static_cast<float>(bounds.min.y) - 0.5f) * voxelSize;
+    const float maxY = (static_cast<float>(bounds.max.y) + 0.5f) * voxelSize;
+    const float minZ = (static_cast<float>(bounds.min.z) - 0.5f) * voxelSize;
+    const float maxZ = (static_cast<float>(bounds.max.z) + 0.5f) * voxelSize;
+
+    SetUseLighting(FALSE);
+
+    if (drawGridPlane) {
+        const float planeY = (static_cast<float>(activeLayerY) - 0.5f) * voxelSize;
+        DrawGridPlaneQuad(
+            VGet(minX, planeY, minZ),
+            VGet(maxX, planeY, minZ),
+            VGet(maxX, planeY, maxZ),
+            VGet(minX, planeY, maxZ),
+            110, 125, 145, 44);
+
+        const unsigned int minorColor = GetColor(68, 74, 86);
+        const unsigned int majorColor = GetColor(115, 130, 152);
+        const int sizeX = bounds.max.x - bounds.min.x + 1;
+        const int sizeZ = bounds.max.z - bounds.min.z + 1;
+
+        for (int ix = 0; ix <= sizeX; ++ix) {
+            const float xPos = minX + static_cast<float>(ix) * voxelSize;
+            const unsigned int col = (ix % 4 == 0 || ix == sizeX) ? majorColor : minorColor;
+            DrawLine3D(VGet(xPos, planeY, minZ), VGet(xPos, planeY, maxZ), col);
+        }
+        for (int iz = 0; iz <= sizeZ; ++iz) {
+            const float zPos = minZ + static_cast<float>(iz) * voxelSize;
+            const unsigned int col = (iz % 4 == 0 || iz == sizeZ) ? majorColor : minorColor;
+            DrawLine3D(VGet(minX, planeY, zPos), VGet(maxX, planeY, zPos), col);
+        }
+    }
+
+    // Outer 1-block boundary frame
+    const unsigned int frameColor = GetColor(125, 200, 255);
+    DrawCube3D(VGet(minX, minY, minZ), VGet(maxX, maxY, maxZ), frameColor, frameColor, FALSE);
+
+    // Front (+Z / North) orientation guide arrow outside the front face on the bottom plane
+    const float midX = (minX + maxX) * 0.5f;
+    const float arrowLen = (maxZ - minZ) * 0.22f;
+    const float arrowHalfW = (maxX - minX) * 0.12f;
+    const float arrowBaseZ = maxZ + voxelSize * 0.35f;
+    const float arrowTipZ = arrowBaseZ + arrowLen;
+    const unsigned int frontColor = GetColor(255, 215, 85);
+    DrawLine3D(VGet(midX, minY, arrowBaseZ), VGet(midX, minY, arrowTipZ), frontColor);
+    DrawLine3D(VGet(midX, minY, arrowTipZ), VGet(midX - arrowHalfW, minY, arrowTipZ - arrowLen * 0.45f), frontColor);
+    DrawLine3D(VGet(midX, minY, arrowTipZ), VGet(midX + arrowHalfW, minY, arrowTipZ - arrowLen * 0.45f), frontColor);
+
+    DrawOriginAxes(minX, minY + 0.01f, minZ, voxelSize, true);
+    SetUseLighting(TRUE);
+}
+
 void VoxelGridRenderer::DrawFillOriginGrid(const VoxelCoord& origin, float voxelSize, int gridHalfExtent) {
     DrawHorizontalGrid(
         origin.x, origin.z, origin.y, 0.015f, voxelSize, gridHalfExtent,

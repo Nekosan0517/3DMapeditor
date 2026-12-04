@@ -14,9 +14,20 @@ VoxelBlock VoxelEditor3D::MakePlacementTemplateBlock(const VoxelCoord& coord) co
     VoxelBlock block;
     block.coord = coord;
 
+    if (m_colorPaintMode) {
+        block.blockId = "voxel_paint";
+        block.hasOrientation = false;
+        block.useCustomColor = true;
+        block.customColor = m_paintColor;
+        return block;
+    }
+
     if (const BlockDefinition* def = GetSelectedBlockDefinition()) {
         block.blockId = def->id;
-        block.modelPath = def->defaultModelPath;
+        // User blocks resolve their model path dynamically from BlockRegistry so map JSON stays portable.
+        if (def->sourceKind == BlockSourceKind::ExternalModel) {
+            block.modelPath = def->defaultModelPath;
+        }
         block.hasOrientation = def->hasOrientation;
         if (def->hasOrientation) {
             block.facing = m_placementFacing;
@@ -27,13 +38,21 @@ VoxelBlock VoxelEditor3D::MakePlacementTemplateBlock(const VoxelCoord& coord) co
 }
 
 void VoxelEditor3D::PlaceBlockAt(const VoxelCoord& coord) {
-    const BlockDefinition* def = GetSelectedBlockDefinition();
-    if (!def) {
+    if (!IsCoordEditable(coord)) {
+        m_statusMessage = "配置範囲外です";
         return;
     }
 
+    std::string displayName = "ボクセル";
+    if (!m_colorPaintMode) {
+        const BlockDefinition* def = GetSelectedBlockDefinition();
+        if (!def) {
+            return;
+        }
+        displayName = def->displayName;
+    }
+
     VoxelBlock block = MakePlacementTemplateBlock(coord);
-    const std::string displayName = def->displayName;
 
     auto cmd = VoxelBatchCommand::CreateFromMutations(
         "配置: " + displayName,
@@ -183,6 +202,10 @@ bool VoxelEditor3D::MoveSelectedBlocks(const VoxelCoord& delta) {
     for (const auto& b : blocks) {
         VoxelBlock moved = b;
         moved.coord += delta;
+        if (!IsCoordEditable(moved.coord)) {
+            m_statusMessage = "移動失敗: 編集範囲の外には移動できません";
+            return false;
+        }
         movedBlocks.push_back(std::move(moved));
     }
 

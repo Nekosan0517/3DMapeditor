@@ -33,20 +33,29 @@ set(APP_SOURCES
 )
 
 set(CORE3D_SOURCES
+    src/core3d/BlockEditorUI.cpp
     src/core3d/BlockRegistry.cpp
     src/core3d/Camera3D.cpp
+    src/core3d/EditorWorkspace.cpp
+    src/core3d/EditorWorkspaceBlockOps.cpp
     src/core3d/ImGuiManager.cpp
     src/core3d/MapJsonSerializer.cpp
     src/core3d/ModelCache.cpp
     src/core3d/ModelLoader.cpp
+    src/core3d/PathUtils.cpp
+    src/core3d/UserBlockManager.cpp
+    src/core3d/VoxelBlockAsset.cpp
+    src/core3d/VoxelBlockMeshBuilder.cpp
     src/core3d/VoxelEditor3D.cpp
     src/core3d/VoxelEditorActions.cpp
     src/core3d/VoxelEditorBulkOps.cpp
     src/core3d/VoxelEditorFillOps.cpp
     src/core3d/VoxelEditorInput.cpp
+    src/core3d/VoxelEditorMode.cpp
     src/core3d/VoxelEditorRender.cpp
     src/core3d/VoxelEditorShortcuts.cpp
     src/core3d/VoxelEditorUI.cpp
+    src/core3d/VoxelEditorUICommon.cpp
     src/core3d/VoxelGridRenderer.cpp
     src/core3d/VoxelHistory.cpp
     src/core3d/VoxelMap.cpp
@@ -70,6 +79,7 @@ target_link_libraries(Mapeditor PRIVATE
     imgui::imgui
     nlohmann_json::nlohmann_json
     assimp::assimp
+    shell32
 )
 
 if(MSVC)

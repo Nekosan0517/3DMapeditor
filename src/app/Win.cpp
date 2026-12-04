@@ -1,8 +1,8 @@
 #include "DxLib.h"
 #include "app/Config.h"
 #include "app/FileDialog.h"
+#include "core3d/EditorWorkspace.h"
 #include "core3d/ImGuiManager.h"
-#include "core3d/VoxelEditor3D.h"
 
 namespace {
 constexpr int WINDOW_MODE = TRUE; // ボーダレスウィンドウ表示
@@ -32,8 +32,8 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
     SetWaitVSyncFlag(TRUE); // 60FPS垂直同期を有効化
 
     {
-        Core3D::VoxelEditor3D voxelEditor;
-        voxelEditor.PopulateDemoBlocks();
+        Core3D::EditorWorkspace workspace;
+        workspace.PopulateMapDemoBlocks();
 
         const Core3D::FileDialogFn fileDialogCallback = [](bool isSave, const char* filter, const char* defaultName, const char* defaultExt) {
             return FileDialog::Show(isSave, filter, defaultName, defaultExt);
@@ -44,13 +44,13 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         {
             Core3D::ImGuiManager::BeginFrame();
 
-            voxelEditor.Update(
+            workspace.Update(
                 !Core3D::ImGuiManager::WantCaptureMouse(),
                 !Core3D::ImGuiManager::WantCaptureKeyboard());
 
             ClearDrawScreen();
-            voxelEditor.RenderScene(screenWidth, screenHeight);
-            voxelEditor.RenderUI(screenWidth, screenHeight, fileDialogCallback);
+            workspace.RenderScene(screenWidth, screenHeight);
+            workspace.RenderUI(screenWidth, screenHeight, fileDialogCallback);
 
             Core3D::ImGuiManager::EndFrameAndRender();
 

@@ -79,11 +79,15 @@ Camera3D::Camera3D() {
 }
 
 void Camera3D::Reset() {
-    m_target = VGet(0.0f, 0.0f, 0.0f);
+    ResetTo(VGet(0.0f, 0.0f, 0.0f), 18.0f);
+}
+
+void Camera3D::ResetTo(const VECTOR& target, float distance) {
+    m_target = target;
     m_focusTarget.reset();
     m_yaw = -0.785398f;
     m_pitch = 0.610865f;
-    m_distance = 18.0f;
+    m_distance = distance;
 }
 
 void Camera3D::FocusOn(const VECTOR& newTarget) {

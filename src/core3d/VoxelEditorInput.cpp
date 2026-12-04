@@ -13,6 +13,12 @@ void VoxelEditor3D::HandleMouseActions() {
         return;
     }
 
+    // Alt+Click in color paint mode picks color (eyedropper).
+    if (m_colorPaintMode && m_isAltHeld) {
+        PickColorFromHoveredOrSelected();
+        return;
+    }
+
     // Ctrl+Click always selects/toggles blocks regardless of active tool (except Paste).
     if (m_isCtrlHeld && m_toolMode != VoxelToolMode::Paste) {
         if (m_hoverHit) {
@@ -145,7 +151,7 @@ void VoxelEditor3D::UpdateMoveToolDrag(bool canUseLeftMouse, bool leftDown) {
                 m_moveDragPlaneY,
                 m_voxelMap.GetVoxelSize(),
                 m_renderOptions.gridHalfExtent)) {
-            m_moveDelta = *planeCoord - m_moveStartCoord;
+            m_moveDelta = ClampMoveDeltaToEditBounds(*planeCoord - m_moveStartCoord);
         }
         return;
     }

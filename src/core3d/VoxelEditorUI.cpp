@@ -3,217 +3,111 @@
 #endif
 #include "core3d/VoxelEditorUI.h"
 
-#include "core3d/ImGuiManager.h"
+#include "core3d/VoxelEditorUICommon.h"
 #include <imgui.h>
+#include <string>
+#include <vector>
 
 namespace Core3D {
 namespace VoxelEditorUI {
 
 namespace {
 
-template <typename BodyFn>
-void DrawEditorPanel(
-    const char* title,
-    const ImVec2& defaultPos,
-    const ImVec2& defaultSize,
-    ImGuiWindowFlags flags,
-    BodyFn&& drawBody) {
-    if (!ImGuiManager::IsInitialized()) {
-        return;
-    }
+void DrawPaletteRow(
+    VoxelEditor3D& editor,
+    size_t defIndex,
+    const BlockDefinition& def,
+    size_t selectedIdx,
+    const MapEditorUICallbacks& callbacks) {
 
-    ImGui::SetNextWindowPos(defaultPos, ImGuiCond_FirstUseEver);
-    if (defaultSize.x > 0.0f && defaultSize.y > 0.0f) {
-        ImGui::SetNextWindowSize(defaultSize, ImGuiCond_FirstUseEver);
-    }
+    const bool canEdit =
+        (def.sourceKind == BlockSourceKind::UserVoxel) &&
+        static_cast<bool>(callbacks.onEditUserVoxelBlock);
 
-    if (ImGui::Begin(title, nullptr, flags)) {
-        drawBody();
-    }
-    ImGui::End();
+    VoxelEditorUICommon::DrawBlockDefinitionRow(
+        static_cast<int>(defIndex),
+        def,
+        defIndex == selectedIdx,
+        [&]() { editor.SetSelectedBlockIndex(defIndex); },
+        canEdit ? "編集" : nullptr,
+        canEdit ? std::function<void()>([&]() { callbacks.onEditUserVoxelBlock(def.id); }) : nullptr);
 }
 
-void DrawToolAndHistorySection(VoxelEditor3D& editor) {
-    ImGui::Text("ツール (1〜4キー)");
+void DrawPaletteSection(
+    VoxelEditor3D& editor,
+    const FileDialogFn& openFileDialog,
+    const MapEditorUICallbacks& callbacks) {
 
-    const VoxelToolMode current = editor.GetToolMode();
-    auto drawModeButton = [&](const char* label, VoxelToolMode mode) {
-        bool active = (current == mode);
-        if (active) {
-            ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.22f, 0.52f, 0.85f, 1.0f));
-        }
-        if (ImGui::Button(label)) {
-            editor.SetToolMode(mode);
-        }
-        if (active) {
-            ImGui::PopStyleColor();
-        }
-    };
-
-    drawModeButton("1:配置", VoxelToolMode::Place);
-    ImGui::SameLine();
-    drawModeButton("2:選択", VoxelToolMode::Select);
-    ImGui::SameLine();
-    drawModeButton("3:一括配置", VoxelToolMode::Fill);
-    ImGui::SameLine();
-    drawModeButton("4:移動", VoxelToolMode::Move);
-    ImGui::SameLine();
-    ImGui::BeginDisabled(editor.GetClipboard().IsEmpty());
-    drawModeButton("貼付", VoxelToolMode::Paste);
-    ImGui::EndDisabled();
-
-    // Undo / Redo controls
-    const auto& history = editor.GetHistory();
-    ImGui::BeginDisabled(!history.CanUndo());
-    if (ImGui::Button("Undo (Ctrl+Z)")) {
-        editor.Undo();
-    }
-    ImGui::EndDisabled();
-    ImGui::SameLine();
-    ImGui::BeginDisabled(!history.CanRedo());
-    if (ImGui::Button("Redo (Ctrl+Y)")) {
-        editor.Redo();
-    }
-    ImGui::EndDisabled();
-    ImGui::TextDisabled("履歴: Undo %zu / Redo %zu", history.GetUndoCount(), history.GetRedoCount());
-}
-
-void DrawSelectionAndClipboardSection(VoxelEditor3D& editor) {
-    const auto& sel = editor.GetSelection();
-    const auto& clip = editor.GetClipboard();
-
-    ImGui::Text("選択・クリップボード");
-    if (sel.HasSelectedBlocks()) {
-        ImGui::Text("選択中: %zu 個", sel.GetSelectedBlockCount());
-        if (auto primary = sel.GetPrimaryCoord()) {
-            ImGui::SameLine();
-            ImGui::TextDisabled("(基準: %d,%d,%d)", primary->x, primary->y, primary->z);
-        }
-    }
-    else {
-        ImGui::TextDisabled("未選択 (Ctrl+クリック / 選択ツール)");
-    }
-
-    ImGui::BeginDisabled(!sel.HasSelectedBlocks() && !sel.HasBox());
-    if (ImGui::Button("コピー (Ctrl+C)")) {
-        editor.CopySelection();
-    }
-    ImGui::SameLine();
-    if (ImGui::Button("切取 (Ctrl+X)")) {
-        editor.CutSelection();
-    }
-    ImGui::SameLine();
-    if (ImGui::Button("削除 (Del)")) {
-        editor.DeleteSelectedBlocks();
-    }
-    ImGui::EndDisabled();
-
-    ImGui::BeginDisabled(clip.IsEmpty());
-    if (ImGui::Button("貼付 (Ctrl+V)")) {
-        editor.EnterPasteMode();
-    }
-    ImGui::SameLine();
-    if (ImGui::Button("左回転 -90°")) {
-        editor.RotateClipboard(false);
-    }
-    ImGui::SameLine();
-    if (ImGui::Button("右回転 +90°")) {
-        editor.RotateClipboard(true);
-    }
-    ImGui::EndDisabled();
-
-    if (!clip.IsEmpty()) {
-        auto dims = clip.GetDimensions();
-        ImGui::TextDisabled("コピー中: %zu 個 (%dx%dx%d)",
-            clip.GetBlockCount(), dims.x, dims.y, dims.z);
-    }
-
-    if (!sel.IsEmpty()) {
-        if (ImGui::SmallButton("選択解除")) {
-            editor.ClearSelection();
-        }
-        if (auto box = sel.GetBoxBounds()) {
-            ImGui::SameLine();
-            if (ImGui::SmallButton("選択範囲を一括配置へ")) {
-                editor.SetFillCorners(box->min, box->max);
-            }
-        }
-    }
-}
-
-void DrawBulkFillSection(VoxelEditor3D& editor) {
-    if (!ImGui::CollapsingHeader("一括配置（面・壁・屋根・箱）", ImGuiTreeNodeFlags_DefaultOpen)) {
-        return;
-    }
-
-    auto shapeNameGetter = [](void*, int idx) -> const char* {
-        return FillShapeToDisplayName(static_cast<VoxelFillShape>(idx));
-    };
-    int shapeIdx = static_cast<int>(editor.GetFillShape());
-    if (ImGui::Combo("形状", &shapeIdx, shapeNameGetter, nullptr, FILL_SHAPE_COUNT)) {
-        editor.SetFillShape(static_cast<VoxelFillShape>(shapeIdx));
-    }
-
-    ImGui::Text("手順: %s", FillStepToDisplayName(editor.GetFillStep()));
-    ImGui::Checkbox("3クリック目で自動実行", &editor.FillAutoApplyOnConfirm());
-
-    int cornerA[3] = { editor.FillCornerA().x, editor.FillCornerA().y, editor.FillCornerA().z };
-    int cornerB[3] = { editor.FillCornerB().x, editor.FillCornerB().y, editor.FillCornerB().z };
-    if (ImGui::InputInt3("始点 A (X,Y,Z)", cornerA)) {
-        editor.SetFillCornerA({ cornerA[0], cornerA[1], cornerA[2] });
-    }
-    if (ImGui::InputInt3("終点 B (X,Y,Z)", cornerB)) {
-        editor.SetFillCornerB({ cornerB[0], cornerB[1], cornerB[2] });
-    }
-
-    if (auto bounds = editor.GetActiveFillBounds()) {
-        auto sz = bounds->GetSize();
-        ImGui::Text("範囲: (%d,%d,%d)〜(%d,%d,%d) | %dx%dx%d",
-            bounds->min.x, bounds->min.y, bounds->min.z,
-            bounds->max.x, bounds->max.y, bounds->max.z,
-            sz.x, sz.y, sz.z);
-    }
-    else {
-        ImGui::TextDisabled("起点 → XZ範囲 → 高さY の順にクリック (Escで取消)");
-    }
-
-    ImGui::BeginDisabled(!editor.GetActiveFillBounds().has_value());
-    if (ImGui::Button("一括配置 (Enter)")) {
-        editor.ApplyFill();
-    }
-    ImGui::SameLine();
-    if (ImGui::Button("範囲消去")) {
-        editor.ClearFillRegion();
-    }
-    ImGui::EndDisabled();
-    ImGui::SameLine();
-    if (ImGui::Button("リセット##Fill")) {
-        editor.ResetFillCorners();
-    }
-}
-
-void DrawPaletteSection(VoxelEditor3D& editor, const FileDialogFn& openFileDialog) {
     if (!ImGui::CollapsingHeader("ブロック・向き", ImGuiTreeNodeFlags_DefaultOpen)) {
         return;
     }
 
     const auto& defs = editor.GetRegistry().GetAll();
     const size_t selectedIdx = editor.GetSelectedBlockIndex();
-    for (size_t i = 0; i < defs.size(); ++i) {
-        const auto& def = defs[i];
-        bool selected = (i == selectedIdx);
 
-        ImGui::PushID(static_cast<int>(i));
-        ImVec4 swatch(def.color.r / 255.0f, def.color.g / 255.0f, def.color.b / 255.0f, 1.0f);
-        ImGui::ColorButton("##swatch", swatch, ImGuiColorEditFlags_NoTooltip, ImVec2(14, 14));
-        ImGui::SameLine();
-        if (ImGui::Selectable(def.displayName.c_str(), selected)) {
-            editor.SetSelectedBlockIndex(i);
+    std::vector<size_t> builtinIndices;
+    std::vector<size_t> userIndices;
+    std::vector<size_t> externalIndices;
+
+    for (size_t i = 0; i < defs.size(); ++i) {
+        switch (defs[i].sourceKind) {
+            case BlockSourceKind::Builtin:       builtinIndices.push_back(i);  break;
+            case BlockSourceKind::ExternalModel: externalIndices.push_back(i); break;
+            case BlockSourceKind::UserVoxel:
+            case BlockSourceKind::UserModel:     userIndices.push_back(i);     break;
         }
-        ImGui::PopID();
     }
 
-    if (ImGui::Button("3Dモデルをブロック登録...") && openFileDialog) {
+    if (ImGui::TreeNodeEx("標準ブロック", ImGuiTreeNodeFlags_DefaultOpen)) {
+        for (size_t idx : builtinIndices) {
+            DrawPaletteRow(editor, idx, defs[idx], selectedIdx, callbacks);
+        }
+        ImGui::TreePop();
+    }
+
+    if (ImGui::TreeNodeEx("ユーザーブロック", ImGuiTreeNodeFlags_DefaultOpen)) {
+        ImGui::TextDisabled("自作: %zu / 外部3D: %zu（自動スキャン有効）",
+            callbacks.userVoxelCount, callbacks.userModelCount);
+        if (callbacks.onCreateNewUserBlock && ImGui::SmallButton("新規作成")) {
+            callbacks.onCreateNewUserBlock();
+        }
+        if (callbacks.onRescanUserBlocks) {
+            ImGui::SameLine();
+            if (ImGui::SmallButton("再スキャン")) {
+                callbacks.onRescanUserBlocks();
+            }
+        }
+        if (callbacks.onOpenUserBlocksFolder) {
+            ImGui::SameLine();
+            if (ImGui::SmallButton("フォルダを開く")) {
+                callbacks.onOpenUserBlocksFolder();
+            }
+        }
+
+        if (userIndices.empty()) {
+            ImGui::TextDisabled("未登録（ブロック編集タブで作成 or user_blocks へ配置）");
+        }
+        else {
+            VoxelEditorUICommon::DrawCategorizedBlockGroups(
+                defs,
+                userIndices,
+                [&](size_t idx, const BlockDefinition& def) {
+                    DrawPaletteRow(editor, idx, def, selectedIdx, callbacks);
+                });
+        }
+        ImGui::TreePop();
+    }
+
+    if (!externalIndices.empty()) {
+        if (ImGui::TreeNodeEx("外部モデル（直接参照）", ImGuiTreeNodeFlags_DefaultOpen)) {
+            for (size_t idx : externalIndices) {
+                DrawPaletteRow(editor, idx, defs[idx], selectedIdx, callbacks);
+            }
+            ImGui::TreePop();
+        }
+    }
+
+    if (ImGui::Button("3Dモデルを直接登録...") && openFileDialog) {
         std::string path = openFileDialog(
             false,
             "3Dモデル (*.fbx;*.gltf;*.glb;*.obj;*.dae)\0*.fbx;*.gltf;*.glb;*.obj;*.dae\0すべてのファイル (*.*)\0*.*\0",
@@ -246,99 +140,84 @@ void DrawGridAndIoSection(
     VoxelEditor3D& editor,
     const FileDialogFn& openFileDialog) {
 
-    if (ImGui::CollapsingHeader("グリッド・表示・保存", ImGuiTreeNodeFlags_DefaultOpen)) {
-        auto& opts = editor.GetRenderOptions();
-        ImGui::InputInt("編集レイヤー Y", &editor.ActiveLayerY());
-        ImGui::Checkbox("グリッド", &opts.showGrid);
-        ImGui::SameLine();
-        ImGui::Checkbox("枠線表示", &opts.showWireframe);
-        ImGui::Checkbox("向き矢印を表示", &opts.showOrientationIndicators);
+    if (!ImGui::CollapsingHeader("グリッド・表示・保存", ImGuiTreeNodeFlags_DefaultOpen)) {
+        return;
+    }
 
-        ImGui::Separator();
+    auto& opts = editor.GetRenderOptions();
+    ImGui::InputInt("編集レイヤー Y", &editor.ActiveLayerY());
+    ImGui::Checkbox("グリッド", &opts.showGrid);
+    ImGui::SameLine();
+    ImGui::Checkbox("枠線表示", &opts.showWireframe);
+    ImGui::Checkbox("向き矢印を表示", &opts.showOrientationIndicators);
 
-        if (ImGui::Button("JSON保存") && openFileDialog) {
-            std::string path = openFileDialog(true, "JSONファイル (*.json)\0*.json\0すべてのファイル (*.*)\0*.*\0", "voxel_map.json", "json");
-            if (!path.empty()) {
-                editor.SaveToJson(path);
-            }
-        }
-        ImGui::SameLine();
-        if (ImGui::Button("JSON読込") && openFileDialog) {
-            std::string path = openFileDialog(false, "JSONファイル (*.json)\0*.json\0すべてのファイル (*.*)\0*.*\0", "voxel_map.json", "json");
-            if (!path.empty()) {
-                editor.LoadFromJson(path);
-            }
-        }
+    ImGui::Separator();
 
-        if (ImGui::Button("デモ配置")) {
-            editor.PopulateDemoBlocks(true);
+    if (ImGui::Button("JSON保存") && openFileDialog) {
+        std::string path = openFileDialog(
+            true,
+            "JSONファイル (*.json)\0*.json\0すべてのファイル (*.*)\0*.*\0",
+            "voxel_map.json",
+            "json");
+        if (!path.empty()) {
+            editor.SaveToJson(path);
         }
-        ImGui::SameLine();
-        if (ImGui::Button("全消去")) {
-            editor.ClearMap();
+    }
+    ImGui::SameLine();
+    if (ImGui::Button("JSON読込") && openFileDialog) {
+        std::string path = openFileDialog(
+            false,
+            "JSONファイル (*.json)\0*.json\0すべてのファイル (*.*)\0*.*\0",
+            "voxel_map.json",
+            "json");
+        if (!path.empty()) {
+            editor.LoadFromJson(path);
         }
+    }
+
+    if (ImGui::Button("デモ配置")) {
+        editor.PopulateDemoBlocks(true);
+    }
+    ImGui::SameLine();
+    if (ImGui::Button("全消去")) {
+        editor.ClearMap();
     }
 }
 
 } // namespace
 
-void RenderHudOverlay(const VoxelEditor3D& editor) {
-    DrawEditorPanel(
-        "操作ヘルプ",
-        ImVec2(10.0f, 10.0f),
-        ImVec2(0.0f, 0.0f),
-        ImGuiWindowFlags_AlwaysAutoResize,
-        [&]() {
-            const ImVec4 accentColor(0.63f, 0.86f, 1.0f, 1.0f);
-            ImGui::TextColored(accentColor, "ツール: %s", ToolModeToDisplayName(editor.GetToolMode()));
-            if (editor.GetToolMode() == VoxelToolMode::Fill) {
-                ImGui::TextColored(accentColor, "一括配置手順: %s (Esc:取消 | Enter:実行 | Ctrl+Z:Undo)",
-                    FillStepToDisplayName(editor.GetFillStep()));
-            }
-            ImGui::Separator();
-            ImGui::Text("視点: 右ドラッグ 回転 | 中ドラッグ 平行移動 | ホイール 拡大縮小 | C リセット");
-            ImGui::Text("ツール: [1]配置 | [2]範囲選択 | [3]一括配置(Enter) | [4]移動(ドラッグ)");
-            ImGui::Text("編集: Ctrl+クリック 選択 | Ctrl+Shift+クリック 複数選択 | Shift+クリック/Del 削除");
-            ImGui::Text("操作: Ctrl+C コピー | Ctrl+X 切取 | Ctrl+V 貼付 | Ctrl+Z/Y Undo/Redo | WASD 向き");
-            ImGui::Separator();
-            ImGui::TextDisabled("レイヤーY: %d (↑/↓) | ブロック: %zu | 選択: %zu | コピー: %zu",
-                editor.GetActiveLayerY(),
-                editor.GetMap().GetBlockCount(),
-                editor.GetSelection().GetSelectedBlockCount(),
-                editor.GetClipboard().GetBlockCount());
-        });
+void RenderHudOverlay(const VoxelEditor3D& editor, float topOffsetY) {
+    VoxelEditorUICommon::RenderHudOverlay(editor, topOffsetY, false);
 }
 
 void RenderToolsWindow(
     VoxelEditor3D& editor,
     int screenWidth,
-    int /*screenHeight*/,
-    const FileDialogFn& openFileDialog) {
+    int screenHeight,
+    const FileDialogFn& openFileDialog,
+    const MapEditorUICallbacks& callbacks,
+    float topOffsetY) {
 
-    DrawEditorPanel(
+    const float panelHeight = static_cast<float>(screenHeight) - topOffsetY - 10.0f;
+    VoxelEditorUICommon::DrawEditorPanel(
         "3Dマップ編集ツール",
-        ImVec2(static_cast<float>(screenWidth - 380), 10.0f),
-        ImVec2(370.0f, 680.0f),
+        ImVec2(static_cast<float>(screenWidth - 390), topOffsetY),
+        ImVec2(380.0f, panelHeight > 400.0f ? panelHeight : 640.0f),
         ImGuiWindowFlags_None,
         [&]() {
-            if (ImGui::Button("視点リセット (C)")) {
-                editor.ResetCameraAndSelection();
-            }
-            ImGui::SameLine();
-            ImGui::Checkbox("配置時に自動追従", &editor.AutoFollowPlacedBlock());
-            ImGui::TextWrapped("状態: %s", editor.GetStatusMessage().c_str());
+            VoxelEditorUICommon::DrawCameraAndStatusHeader(editor);
             ImGui::Separator();
 
-            DrawToolAndHistorySection(editor);
+            VoxelEditorUICommon::DrawToolAndHistorySection(editor);
             ImGui::Separator();
 
-            DrawSelectionAndClipboardSection(editor);
+            VoxelEditorUICommon::DrawSelectionAndClipboardSection(editor);
             ImGui::Separator();
 
-            DrawBulkFillSection(editor);
+            VoxelEditorUICommon::DrawBulkFillSection(editor);
             ImGui::Separator();
 
-            DrawPaletteSection(editor, openFileDialog);
+            DrawPaletteSection(editor, openFileDialog, callbacks);
             ImGui::Separator();
 
             DrawGridAndIoSection(editor, openFileDialog);

@@ -1,5 +1,9 @@
 #include "core3d/ModelCache.h"
 
+#include "core3d/PathUtils.h"
+#include "core3d/VoxelBlockAsset.h"
+#include "core3d/VoxelBlockMeshBuilder.h"
+
 namespace Core3D {
 
 std::shared_ptr<const ModelData3D> ModelCache::GetOrLoad(const std::string& filePath, std::string* outError) {
@@ -12,14 +16,31 @@ std::shared_ptr<const ModelData3D> ModelCache::GetOrLoad(const std::string& file
         return it->second;
     }
 
+    const std::filesystem::path fsPath = PathUtils::PathFromUtf8(filePath);
+    if (VoxelBlockAssetIO::IsVoxelBlockFile(fsPath)) {
+        VoxelBlockAsset asset;
+        if (!VoxelBlockAssetIO::LoadFromJson(fsPath, asset, outError)) {
+            m_cache[filePath] = nullptr; // Negative cache avoids 60fps disk retry until invalidated
+            return nullptr;
+        }
+        auto ptr = std::make_shared<ModelData3D>(VoxelBlockMeshBuilder::Build(asset, filePath));
+        m_cache[filePath] = ptr;
+        return ptr;
+    }
+
     auto loaded = ModelLoader::Load(filePath, outError);
     if (!loaded) {
+        m_cache[filePath] = nullptr; // Negative cache avoids 60fps disk retry until invalidated
         return nullptr;
     }
 
     auto ptr = std::make_shared<ModelData3D>(std::move(*loaded));
     m_cache[filePath] = ptr;
     return ptr;
+}
+
+void ModelCache::Invalidate(const std::string& filePath) {
+    m_cache.erase(filePath);
 }
 
 void ModelCache::Clear() {

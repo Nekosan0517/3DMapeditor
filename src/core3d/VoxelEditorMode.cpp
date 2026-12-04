@@ -1,0 +1,172 @@
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include "core3d/VoxelEditor3D.h"
+
+#include <algorithm>
+#include <string>
+#include <vector>
+
+namespace Core3D {
+
+void VoxelEditor3D::ResetCameraToDefault() {
+    if (m_editBounds) {
+        const auto size = m_editBounds->GetSize();
+        const int maxDim = (std::max)({ size.x, size.y, size.z });
+        const float dist = (std::max)(12.0f, static_cast<float>(maxDim) * 1.85f * m_voxelMap.GetVoxelSize());
+        m_camera.ResetTo(m_editBounds->GetWorldCenter(m_voxelMap.GetVoxelSize()), dist);
+    }
+    else {
+        m_camera.Reset();
+    }
+}
+
+void VoxelEditor3D::OnActivated() {
+    CancelTransientToolStates();
+    m_suppressLeftUntilRelease = true;
+    m_suppressRightUntilRelease = true;
+    m_prevLeftMouse = true;
+    m_prevRightMouse = true;
+    UpdateKeyStates(false);
+    m_prevKeys = m_currKeys;
+}
+
+std::string VoxelEditor3D::GetSelectedBlockId() const {
+    const BlockDefinition* def = GetSelectedBlockDefinition();
+    return def ? def->id : std::string{};
+}
+
+void VoxelEditor3D::SyncSelectedBlockById(const std::string& preferredBlockId) {
+    const auto& defs = m_registry.GetAll();
+    if (defs.empty()) {
+        m_selectedBlockIndex = 0;
+        return;
+    }
+    if (!preferredBlockId.empty()) {
+        const int idx = m_registry.FindIndex(preferredBlockId);
+        if (idx >= 0) {
+            m_selectedBlockIndex = static_cast<size_t>(idx);
+            return;
+        }
+    }
+    m_selectedBlockIndex = (std::min)(m_selectedBlockIndex, defs.size() - 1);
+}
+
+void VoxelEditor3D::SetColorPaintMode(bool enabled) {
+    m_colorPaintMode = enabled;
+}
+
+bool VoxelEditor3D::PickColorAt(const VoxelCoord& coord) {
+    auto existing = m_voxelMap.GetBlock(coord);
+    if (!existing) {
+        return false;
+    }
+    if (existing->useCustomColor) {
+        m_paintColor = existing->customColor;
+    }
+    else if (const BlockDefinition* def = m_registry.Find(existing->blockId)) {
+        m_paintColor = def->color;
+    }
+    else {
+        return false;
+    }
+    m_statusMessage = "色を取得: RGB(" +
+        std::to_string(m_paintColor.r) + ", " +
+        std::to_string(m_paintColor.g) + ", " +
+        std::to_string(m_paintColor.b) + ")";
+    return true;
+}
+
+bool VoxelEditor3D::PickColorFromHoveredOrSelected() {
+    if (m_hoverHit && PickColorAt(m_hoverHit->hitCoord)) {
+        return true;
+    }
+    if (auto primary = m_selection.GetPrimaryCoord(); primary && PickColorAt(*primary)) {
+        return true;
+    }
+    m_statusMessage = "スポイト: ボクセルにカーソルを合わせてください";
+    return false;
+}
+
+void VoxelEditor3D::SetEditBounds(std::optional<VoxelBounds> bounds) {
+    m_editBounds = bounds;
+    if (m_editBounds) {
+        const auto sz = m_editBounds->GetSize();
+        const int maxDim = (std::max)({ sz.x, sz.y, sz.z });
+        m_renderOptions.gridHalfExtent = (std::max)(16, maxDim + 2);
+        m_activeLayerY = ClampLayerY(m_activeLayerY);
+    }
+}
+
+bool VoxelEditor3D::IsCoordEditable(const VoxelCoord& coord) const {
+    return !m_editBounds || m_editBounds->Contains(coord);
+}
+
+VoxelCoord VoxelEditor3D::ClampCoordToEditBounds(const VoxelCoord& coord) const {
+    if (!m_editBounds) {
+        return coord;
+    }
+    return {
+        std::clamp(coord.x, m_editBounds->min.x, m_editBounds->max.x),
+        std::clamp(coord.y, m_editBounds->min.y, m_editBounds->max.y),
+        std::clamp(coord.z, m_editBounds->min.z, m_editBounds->max.z)
+    };
+}
+
+int VoxelEditor3D::ClampLayerY(int layerY) const {
+    if (!m_editBounds) {
+        return layerY;
+    }
+    return std::clamp(layerY, m_editBounds->min.y, m_editBounds->max.y);
+}
+
+void VoxelEditor3D::FilterBlocksToEditBounds(std::vector<VoxelBlock>& blocks) const {
+    if (!m_editBounds) {
+        return;
+    }
+    blocks.erase(
+        std::remove_if(blocks.begin(), blocks.end(), [this](const VoxelBlock& b) {
+            return !m_editBounds->Contains(b.coord);
+        }),
+        blocks.end());
+}
+
+VoxelCoord VoxelEditor3D::ClampMoveDeltaToEditBounds(const VoxelCoord& delta) const {
+    if (!m_editBounds) {
+        return delta;
+    }
+    auto selBounds = m_selection.GetSelectedBounds();
+    if (!selBounds) {
+        return delta;
+    }
+    const int minDx = m_editBounds->min.x - selBounds->min.x;
+    const int maxDx = m_editBounds->max.x - selBounds->max.x;
+    const int minDy = m_editBounds->min.y - selBounds->min.y;
+    const int maxDy = m_editBounds->max.y - selBounds->max.y;
+    const int minDz = m_editBounds->min.z - selBounds->min.z;
+    const int maxDz = m_editBounds->max.z - selBounds->max.z;
+    return {
+        std::clamp(delta.x, minDx, maxDx),
+        std::clamp(delta.y, minDy, maxDy),
+        std::clamp(delta.z, minDz, maxDz)
+    };
+}
+
+size_t VoxelEditor3D::TrimBlocksToEditBounds() {
+    if (!m_editBounds) {
+        return 0;
+    }
+    std::vector<VoxelCoord> outside;
+    for (const auto& block : m_voxelMap.GetAllBlocks()) {
+        if (!m_editBounds->Contains(block.coord)) {
+            outside.push_back(block.coord);
+        }
+    }
+    for (const auto& coord : outside) {
+        m_voxelMap.RemoveBlock(coord);
+    }
+    m_selection.PruneMissingBlocks(m_voxelMap);
+    return outside.size();
+}
+
+} // namespace Core3D

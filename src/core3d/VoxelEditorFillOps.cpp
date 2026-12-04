@@ -3,6 +3,7 @@
 #endif
 #include "core3d/VoxelEditor3D.h"
 
+#include <algorithm>
 #include <string>
 #include <vector>
 
@@ -38,7 +39,9 @@ bool VoxelEditor3D::ApplyFill() {
     VoxelBlock tmpl = MakePlacementTemplateBlock({});
     bool truncated = false;
     auto blocks = BuildFillBlocks(*bounds, m_fillShape, tmpl, &truncated);
+    FilterBlocksToEditBounds(blocks);
     if (blocks.empty()) {
+        m_statusMessage = "一括配置: 編集範囲内に配置対象がありません";
         return false;
     }
 
@@ -110,6 +113,8 @@ bool VoxelEditor3D::ClearFillRegion() {
 }
 
 void VoxelEditor3D::SetFillCorners(const VoxelCoord& cornerA, const VoxelCoord& cornerB, bool recordHistory) {
+    const VoxelCoord clampedA = ClampCoordToEditBounds(cornerA);
+    const VoxelCoord clampedB = ClampCoordToEditBounds(cornerB);
     if (recordHistory) {
         const bool committed = CommitStateChange("一括配置: 範囲設定", nullptr, [&](VoxelEditorStateSnapshot& state) {
             state.toolMode = VoxelToolMode::Fill;
@@ -120,16 +125,16 @@ void VoxelEditor3D::SetFillCorners(const VoxelCoord& cornerA, const VoxelCoord& 
                 state.isSelectingBoxSecondCorner = false;
             }
             state.fill.step = FillSelectionStep::Ready;
-            state.fill.cornerA = cornerA;
-            state.fill.cornerB = cornerB;
+            state.fill.cornerA = clampedA;
+            state.fill.cornerB = clampedB;
         });
         if (committed) {
             m_statusMessage = "一括配置範囲を更新しました";
             return;
         }
     }
-    m_fillCornerA = cornerA;
-    m_fillCornerB = cornerB;
+    m_fillCornerA = clampedA;
+    m_fillCornerB = clampedB;
     m_fillStep = FillSelectionStep::Ready;
 }
 

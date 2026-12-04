@@ -13,6 +13,8 @@ bool BlocksEqual(const VoxelBlock& a, const VoxelBlock& b) {
            a.facing == b.facing &&
            a.quarterTurn == b.quarterTurn &&
            a.hasOrientation == b.hasOrientation &&
+           a.useCustomColor == b.useCustomColor &&
+           a.customColor == b.customColor &&
            a.metadata == b.metadata;
 }
 

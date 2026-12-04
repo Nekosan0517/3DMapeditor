@@ -29,7 +29,8 @@ const char* FillStepToDisplayName(FillSelectionStep step) {
     return "1/3: 起点をクリック";
 }
 
-VoxelEditor3D::VoxelEditor3D() {
+VoxelEditor3D::VoxelEditor3D(BlockRegistry& registry, ModelCache& modelCache)
+    : m_registry(registry), m_modelCache(modelCache) {
     m_camera.Reset();
 }
 
@@ -81,6 +82,8 @@ void VoxelEditor3D::Update(bool allowMouseInput, bool allowKeyboardInput) {
         (m_currKeys[KEY_INPUT_LSHIFT] || m_currKeys[KEY_INPUT_RSHIFT]);
     m_isCtrlHeld = allowKeyboardInput &&
         (m_currKeys[KEY_INPUT_LCONTROL] || m_currKeys[KEY_INPUT_RCONTROL]);
+    m_isAltHeld = allowKeyboardInput &&
+        (m_currKeys[KEY_INPUT_LALT] || m_currKeys[KEY_INPUT_RALT]);
 
     if (allowKeyboardInput) {
         HandleKeyboardShortcuts();
@@ -142,7 +145,7 @@ void VoxelEditor3D::UpdateHoverTarget() {
     m_hoverHit = RaycastVoxelMap(ray, m_voxelMap, m_activeLayerY);
 
     if (m_hoverHit) {
-        if (m_hoverHit->adjacentCoord.y >= m_activeLayerY) {
+        if (m_hoverHit->adjacentCoord.y >= m_activeLayerY && IsCoordEditable(m_hoverHit->adjacentCoord)) {
             m_hoverPlaceCoord = m_hoverHit->adjacentCoord;
         }
         else {
@@ -150,11 +153,17 @@ void VoxelEditor3D::UpdateHoverTarget() {
         }
     }
     else {
-        m_hoverPlaceCoord = RaycastEditPlane(
+        auto planeHit = RaycastEditPlane(
             ray,
             m_activeLayerY,
             m_voxelMap.GetVoxelSize(),
             m_renderOptions.gridHalfExtent);
+        if (planeHit && IsCoordEditable(*planeHit)) {
+            m_hoverPlaceCoord = *planeHit;
+        }
+        else {
+            m_hoverPlaceCoord = std::nullopt;
+        }
     }
 
     if (m_toolMode == VoxelToolMode::Fill && m_fillStep == FillSelectionStep::SelectPlaneXZ) {
@@ -163,6 +172,9 @@ void VoxelEditor3D::UpdateHoverTarget() {
             m_fillCornerA,
             m_voxelMap.GetVoxelSize(),
             m_renderOptions.gridHalfExtent);
+        if (m_fillHoverPlaneCoord) {
+            m_fillHoverPlaneCoord = ClampCoordToEditBounds(*m_fillHoverPlaneCoord);
+        }
         m_fillHoverHeightY.reset();
     }
     else if (m_toolMode == VoxelToolMode::Fill && m_fillStep == FillSelectionStep::SelectHeightY) {
@@ -174,6 +186,9 @@ void VoxelEditor3D::UpdateHoverTarget() {
             m_fillVerticalUseXY,
             m_voxelMap.GetVoxelSize(),
             m_renderOptions.gridHalfExtent);
+        if (m_fillHoverHeightY) {
+            m_fillHoverHeightY = ClampLayerY(*m_fillHoverHeightY);
+        }
     }
     else {
         m_fillHoverPlaneCoord.reset();
@@ -318,7 +333,7 @@ void VoxelEditor3D::CancelTransientToolStates() {
 
 void VoxelEditor3D::ResetCameraAndSelection() {
     ClearSelection(true);
-    m_camera.Reset();
+    ResetCameraToDefault();
     m_statusMessage = "視点と選択をリセットしました";
 }
 

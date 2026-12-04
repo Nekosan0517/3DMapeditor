@@ -1,5 +1,6 @@
 #pragma once
 
+#include "core3d/VoxelTypes.h"
 #include <cstdint>
 #include <string>
 #include <unordered_map>
@@ -7,20 +8,23 @@
 
 namespace Core3D {
 
-struct ColorRGB {
-    uint8_t r = 200;
-    uint8_t g = 200;
-    uint8_t b = 200;
+enum class BlockSourceKind : uint8_t {
+    Builtin = 0,
+    UserVoxel = 1,
+    UserModel = 2,
+    ExternalModel = 3
 };
 
 // Metadata describing a type of voxel block.
-// Designed so block definitions can later be loaded dynamically from JSON.
 struct BlockDefinition {
     std::string id;
     std::string displayName;
     ColorRGB color{ 200, 200, 200 };
     bool hasOrientation = false;
     std::string defaultModelPath;
+    BlockSourceKind sourceKind = BlockSourceKind::Builtin;
+    std::string category;
+    std::string sourceFilePath;
 };
 
 // Central catalog of available voxel block types.
@@ -31,10 +35,16 @@ public:
     void RegisterDefaults();
     void Register(const BlockDefinition& def);
 
+    // Replaces all UserVoxel / UserModel entries while preserving Builtin and ExternalModel entries.
+    void SyncUserBlocks(const std::vector<BlockDefinition>& userDefs);
+
     const BlockDefinition* Find(const std::string& id) const;
+    int FindIndex(const std::string& id) const;
     const std::vector<BlockDefinition>& GetAll() const { return m_orderedList; }
 
 private:
+    void RebuildIndex();
+
     std::vector<BlockDefinition> m_orderedList;
     std::unordered_map<std::string, size_t> m_indexById;
 };

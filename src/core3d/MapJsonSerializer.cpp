@@ -1,5 +1,6 @@
 #include "core3d/MapJsonSerializer.h"
 
+#include "core3d/PathUtils.h"
 #include <fstream>
 #include <nlohmann/json.hpp>
 
@@ -9,9 +10,9 @@ using json = nlohmann::json;
 
 namespace {
 
-// Side effect: writes/overwrites JSON file on disk at filePath.
+// Side effect: writes/overwrites JSON file on disk at filePath (UTF-8 path).
 bool WriteJsonFile(const std::string& filePath, const json& root) {
-    std::ofstream ofs(filePath);
+    std::ofstream ofs(PathUtils::PathFromUtf8(filePath), std::ios::binary | std::ios::trunc);
     if (!ofs.is_open()) {
         return false;
     }
@@ -19,9 +20,9 @@ bool WriteJsonFile(const std::string& filePath, const json& root) {
     return ofs.good();
 }
 
-// Side effect: reads JSON file from disk at filePath and writes parsed object into outRoot.
+// Side effect: reads JSON file from disk at filePath (UTF-8 path) and writes parsed object into outRoot.
 bool ReadJsonFileWithArray(const std::string& filePath, const char* requiredArrayKey, json& outRoot) {
-    std::ifstream ifs(filePath);
+    std::ifstream ifs(PathUtils::PathFromUtf8(filePath), std::ios::binary);
     if (!ifs.is_open()) {
         return false;
     }

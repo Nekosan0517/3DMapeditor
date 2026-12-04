@@ -90,6 +90,17 @@ void VoxelRenderer3D::DrawVoxelMap(
     const unsigned int specColor = GetColor(40, 40, 40);
 
     for (const auto& block : map.GetAllBlocks()) {
+        if (block.useCustomColor) {
+            const ColorRGB& rgb = block.customColor;
+            VECTOR pos1{}, pos2{};
+            MakeVoxelWorldAABB(block.coord, s, half, pos1, pos2);
+            DrawCube3D(pos1, pos2, GetColor(rgb.r, rgb.g, rgb.b), specColor, TRUE);
+            if (options.showWireframe) {
+                DrawCube3D(pos1, pos2, wireColor, wireColor, FALSE);
+            }
+            continue;
+        }
+
         const BlockDefinition* def = registry.Find(block.blockId);
 
         std::string modelPath = !block.modelPath.empty()
@@ -102,6 +113,9 @@ void VoxelRenderer3D::DrawVoxelMap(
 
         if (model) {
             MATRIX world = GetVoxelWorldMatrix(block.coord, s, block.facing, block.quarterTurn);
+            if (def && def->sourceKind == BlockSourceKind::UserVoxel && s != 1.0f) {
+                world = MMult(MGetScale(VGet(s, s, s)), world);
+            }
             ModelLoader::DrawTransformed(*model, world);
         }
         else {
@@ -223,8 +237,13 @@ void VoxelRenderer3D::DrawGhostBlocks(
     SetDrawBlendMode(DX_BLENDMODE_ALPHA, 115);
     for (size_t i = 0; i < blocks.size(); i += step) {
         const auto& block = blocks[i];
-        const BlockDefinition* def = registry.Find(block.blockId);
-        ColorRGB rgb = def ? def->color : ColorRGB{ 160, 220, 255 };
+        ColorRGB rgb{ 160, 220, 255 };
+        if (block.useCustomColor) {
+            rgb = block.customColor;
+        }
+        else if (const BlockDefinition* def = registry.Find(block.blockId)) {
+            rgb = def->color;
+        }
 
         VECTOR pos1{}, pos2{};
         MakeVoxelWorldAABB(block.coord, voxelSize, half, pos1, pos2);

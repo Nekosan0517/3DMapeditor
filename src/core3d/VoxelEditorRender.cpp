@@ -32,23 +32,35 @@ void VoxelEditor3D::RenderScene(int /*screenWidth*/, int /*screenHeight*/) {
     const float voxelSize = m_voxelMap.GetVoxelSize();
     VoxelRenderer3D::DrawVoxelMap(m_voxelMap, m_registry, m_modelCache, m_renderOptions);
 
-    if (m_renderOptions.showGrid) {
-        if (m_toolMode == VoxelToolMode::Fill && m_fillStep == FillSelectionStep::SelectPlaneXZ) {
-            VoxelGridRenderer::DrawFillOriginGrid(m_fillCornerA, voxelSize, m_renderOptions.gridHalfExtent);
-        }
-        else if (m_toolMode == VoxelToolMode::Fill && m_fillStep == FillSelectionStep::SelectHeightY) {
-            const int previewY = m_fillHoverHeightY.value_or(m_fillCornerA.y);
-            VoxelGridRenderer::DrawFillVerticalGrid(
-                m_fillCornerA,
-                m_fillCornerB,
-                previewY,
-                m_fillVerticalUseXY,
-                voxelSize,
-                m_renderOptions.gridHalfExtent);
-        }
-        else {
-            VoxelGridRenderer::DrawGrid(m_activeLayerY, voxelSize, m_renderOptions.gridHalfExtent);
-        }
+    const bool drawFillPlaneGrid =
+        m_renderOptions.showGrid &&
+        m_toolMode == VoxelToolMode::Fill &&
+        m_fillStep == FillSelectionStep::SelectPlaneXZ;
+    const bool drawFillVerticalGrid =
+        m_renderOptions.showGrid &&
+        m_toolMode == VoxelToolMode::Fill &&
+        m_fillStep == FillSelectionStep::SelectHeightY;
+
+    if (m_editBounds) {
+        const bool drawBoundedPlane = m_renderOptions.showGrid && !drawFillPlaneGrid && !drawFillVerticalGrid;
+        VoxelGridRenderer::DrawBoundedGrid(*m_editBounds, m_activeLayerY, voxelSize, drawBoundedPlane);
+    }
+
+    if (drawFillPlaneGrid) {
+        VoxelGridRenderer::DrawFillOriginGrid(m_fillCornerA, voxelSize, m_renderOptions.gridHalfExtent);
+    }
+    else if (drawFillVerticalGrid) {
+        const int previewY = m_fillHoverHeightY.value_or(m_fillCornerA.y);
+        VoxelGridRenderer::DrawFillVerticalGrid(
+            m_fillCornerA,
+            m_fillCornerB,
+            previewY,
+            m_fillVerticalUseXY,
+            voxelSize,
+            m_renderOptions.gridHalfExtent);
+    }
+    else if (m_renderOptions.showGrid && !m_editBounds) {
+        VoxelGridRenderer::DrawGrid(m_activeLayerY, voxelSize, m_renderOptions.gridHalfExtent);
     }
 
     // 1. Selected blocks highlight
@@ -57,7 +69,7 @@ void VoxelEditor3D::RenderScene(int /*screenWidth*/, int /*screenHeight*/) {
     }
 
     // 2. Tool-specific 3D previews
-    const BlockDefinition* selectedDef = GetSelectedBlockDefinition();
+    const BlockDefinition* selectedDef = m_colorPaintMode ? nullptr : GetSelectedBlockDefinition();
     const bool selectedHasOrientation = selectedDef ? selectedDef->hasOrientation : false;
 
     std::optional<VoxelCoord> liveSelectEndCoord;
@@ -76,6 +88,7 @@ void VoxelEditor3D::RenderScene(int /*screenWidth*/, int /*screenHeight*/) {
     if (m_toolMode == VoxelToolMode::Paste && !m_clipboard.IsEmpty()) {
         if (auto cursor = GetCurrentGridCursorCoord(false)) {
             auto ghostBlocks = m_clipboard.InstantiateAt(*cursor);
+            FilterBlocksToEditBounds(ghostBlocks);
             VoxelRenderer3D::DrawGhostBlocks(ghostBlocks, m_registry, voxelSize, true);
         }
     }
@@ -89,6 +102,7 @@ void VoxelEditor3D::RenderScene(int /*screenWidth*/, int /*screenHeight*/) {
             VoxelRenderer3D::DrawBoundsBox(*fillBounds, voxelSize, GetColor(75, 215, 255), false);
             VoxelBlock tmpl = MakePlacementTemplateBlock({});
             auto previewBlocks = BuildFillBlocks(*fillBounds, m_fillShape, tmpl);
+            FilterBlocksToEditBounds(previewBlocks);
             VoxelRenderer3D::DrawGhostBlocks(previewBlocks, m_registry, voxelSize, false);
         }
         else if (m_hoverPlaceCoord) {
