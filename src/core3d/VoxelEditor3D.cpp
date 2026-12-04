@@ -10,11 +10,12 @@ namespace Core3D {
 
 const char* ToolModeToDisplayName(VoxelToolMode mode) {
     switch (mode) {
-        case VoxelToolMode::Place:  return "配置";
-        case VoxelToolMode::Select: return "選択";
-        case VoxelToolMode::Fill:   return "一括配置";
-        case VoxelToolMode::Move:   return "移動";
-        case VoxelToolMode::Paste:  return "貼付";
+        case VoxelToolMode::Place:       return "配置";
+        case VoxelToolMode::Select:      return "選択";
+        case VoxelToolMode::RangeSelect: return "範囲選択";
+        case VoxelToolMode::Fill:        return "一括配置";
+        case VoxelToolMode::Move:        return "移動";
+        case VoxelToolMode::Paste:       return "貼付";
     }
     return "配置";
 }
@@ -356,7 +357,7 @@ void VoxelEditor3D::SetToolMode(VoxelToolMode mode) {
     }
     m_toolMode = mode;
     if (mode == VoxelToolMode::Move && !m_selection.HasSelectedBlocks()) {
-        m_statusMessage = "ツール: 移動 (先に選択ツールか Ctrl+クリックで選択)";
+        m_statusMessage = "ツール: 移動 (先に選択 / 範囲選択ツールで選択)";
     }
     else {
         m_statusMessage = std::string("ツール: ") + ToolModeToDisplayName(mode);

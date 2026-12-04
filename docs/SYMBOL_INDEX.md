@@ -7,8 +7,8 @@
 | Module | Files | Total Lines |
 |--------|------:|------------:|
 | `src/app/` | 4 | 200 |
-| `src/core3d/` | 51 | 7999 |
-| **Total** | **55** | **8199** |
+| `src/core3d/` | 51 | 8001 |
+| **Total** | **55** | **8201** |
 
 ## Split Indexes
 
@@ -51,18 +51,18 @@
 | `src/core3d/VoxelBlockAsset.h` | 45 | [`index/rendering_app.md`](index/rendering_app.md) |
 | `src/core3d/VoxelBlockMeshBuilder.cpp` | 159 | [`index/rendering_app.md`](index/rendering_app.md) |
 | `src/core3d/VoxelBlockMeshBuilder.h` | 16 | [`index/rendering_app.md`](index/rendering_app.md) |
-| `src/core3d/VoxelEditor3D.cpp` | 373 | [`index/editor.md`](index/editor.md) |
-| `src/core3d/VoxelEditor3D.h` | 300 | [`index/editor.md`](index/editor.md) |
+| `src/core3d/VoxelEditor3D.cpp` | 374 | [`index/editor.md`](index/editor.md) |
+| `src/core3d/VoxelEditor3D.h` | 302 | [`index/editor.md`](index/editor.md) |
 | `src/core3d/VoxelEditorActions.cpp` | 319 | [`index/editor.md`](index/editor.md) |
 | `src/core3d/VoxelEditorBulkOps.cpp` | 226 | [`index/editor.md`](index/editor.md) |
 | `src/core3d/VoxelEditorFillOps.cpp` | 180 | [`index/editor.md`](index/editor.md) |
-| `src/core3d/VoxelEditorInput.cpp` | 229 | [`index/editor.md`](index/editor.md) |
+| `src/core3d/VoxelEditorInput.cpp` | 228 | [`index/editor.md`](index/editor.md) |
 | `src/core3d/VoxelEditorMode.cpp` | 172 | [`index/editor.md`](index/editor.md) |
 | `src/core3d/VoxelEditorRender.cpp` | 204 | [`index/editor.md`](index/editor.md) |
-| `src/core3d/VoxelEditorShortcuts.cpp` | 204 | [`index/editor.md`](index/editor.md) |
+| `src/core3d/VoxelEditorShortcuts.cpp` | 202 | [`index/editor.md`](index/editor.md) |
 | `src/core3d/VoxelEditorUI.cpp` | 228 | [`index/editor.md`](index/editor.md) |
 | `src/core3d/VoxelEditorUI.h` | 33 | [`index/editor.md`](index/editor.md) |
-| `src/core3d/VoxelEditorUICommon.cpp` | 320 | [`index/editor.md`](index/editor.md) |
+| `src/core3d/VoxelEditorUICommon.cpp` | 322 | [`index/editor.md`](index/editor.md) |
 | `src/core3d/VoxelEditorUICommon.h` | 47 | [`index/editor.md`](index/editor.md) |
 | `src/core3d/VoxelGridRenderer.cpp` | 245 | [`index/rendering_app.md`](index/rendering_app.md) |
 | `src/core3d/VoxelGridRenderer.h` | 23 | [`index/rendering_app.md`](index/rendering_app.md) |

@@ -19,32 +19,15 @@ void VoxelEditor3D::HandleMouseActions() {
         return;
     }
 
-    // Ctrl+Click always selects/toggles blocks regardless of active tool (except Paste).
-    if (m_isCtrlHeld && m_toolMode != VoxelToolMode::Paste) {
-        if (m_hoverHit) {
-            if (m_isShiftHeld) {
-                ToggleBlockSelectionAt(m_hoverHit->hitCoord);
-            }
-            else {
-                SelectBlockAt(m_hoverHit->hitCoord);
-                m_statusMessage = FormatCoord(m_hoverHit->hitCoord) + " を選択";
-            }
-        }
-        else if (!m_isShiftHeld) {
-            ClearSelection();
-            m_statusMessage = "選択を解除しました";
-        }
-        return;
-    }
-
     switch (m_toolMode) {
-        case VoxelToolMode::Place:  HandlePlaceToolClick();  break;
-        case VoxelToolMode::Select: HandleSelectToolClick(); break;
-        case VoxelToolMode::Fill:   HandleFillToolClick();   break;
+        case VoxelToolMode::Place:       HandlePlaceToolClick();       break;
+        case VoxelToolMode::Select:      HandleSelectToolClick();      break;
+        case VoxelToolMode::RangeSelect: HandleRangeSelectToolClick(); break;
+        case VoxelToolMode::Fill:        HandleFillToolClick();        break;
         case VoxelToolMode::Move: {
             m_selection.PruneMissingBlocks(m_voxelMap);
             if (!m_selection.HasSelectedBlocks()) {
-                m_statusMessage = "移動: ブロックが未選択です (選択ツールか Ctrl+クリック)";
+                m_statusMessage = "移動: ブロックが未選択です (選択 / 範囲選択ツールで選択)";
                 break;
             }
             auto cursor = GetCurrentGridCursorCoord(true);
@@ -76,6 +59,22 @@ void VoxelEditor3D::HandlePlaceToolClick() {
 }
 
 void VoxelEditor3D::HandleSelectToolClick() {
+    if (m_hoverHit) {
+        if (m_isShiftHeld) {
+            ToggleBlockSelectionAt(m_hoverHit->hitCoord);
+        }
+        else {
+            SelectBlockAt(m_hoverHit->hitCoord);
+            m_statusMessage = FormatCoord(m_hoverHit->hitCoord) + " を選択";
+        }
+    }
+    else if (!m_isShiftHeld) {
+        ClearSelection();
+        m_statusMessage = "選択を解除しました";
+    }
+}
+
+void VoxelEditor3D::HandleRangeSelectToolClick() {
     auto cursor = GetCurrentGridCursorCoord(true);
     if (!cursor && m_isSelectingBoxSecondCorner) {
         cursor = m_selectHoverEndCoord;
@@ -97,10 +96,10 @@ void VoxelEditor3D::HandleSelectToolClick() {
             nextSel.BeginBox(*cursor);
             state.selection = nextSel.CaptureSnapshot();
             state.isSelectingBoxSecondCorner = true;
-            state.toolMode = VoxelToolMode::Select;
+            state.toolMode = VoxelToolMode::RangeSelect;
         });
         m_selectHoverEndCoord = *cursor;
-        m_statusMessage = "選択開始: " + FormatCoord(*cursor) + " - 終点をクリック";
+        m_statusMessage = "範囲選択開始: " + FormatCoord(*cursor) + " - 終点をクリック";
     }
     else {
         CommitStateChange("範囲選択", nullptr, [&](VoxelEditorStateSnapshot& state) {

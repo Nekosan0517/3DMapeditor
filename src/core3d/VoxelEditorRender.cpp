@@ -92,11 +92,6 @@ void VoxelEditor3D::RenderScene(int /*screenWidth*/, int /*screenHeight*/) {
             VoxelRenderer3D::DrawGhostBlocks(ghostBlocks, m_registry, voxelSize, true);
         }
     }
-    else if (m_isCtrlHeld && m_toolMode != VoxelToolMode::Paste && !m_isDraggingMove) {
-        if (m_hoverHit) {
-            DrawSimpleHoverPreview(m_hoverHit->hitCoord, voxelSize, HoverPreviewMode::Select);
-        }
-    }
     else if (m_toolMode == VoxelToolMode::Fill) {
         if (auto fillBounds = GetActiveFillBounds()) {
             VoxelRenderer3D::DrawBoundsBox(*fillBounds, voxelSize, GetColor(75, 215, 255), false);
@@ -128,6 +123,11 @@ void VoxelEditor3D::RenderScene(int /*screenWidth*/, int /*screenHeight*/) {
         }
     }
     else if (m_toolMode == VoxelToolMode::Select) {
+        if (m_hoverHit) {
+            DrawSimpleHoverPreview(m_hoverHit->hitCoord, voxelSize, HoverPreviewMode::Select);
+        }
+    }
+    else if (m_toolMode == VoxelToolMode::RangeSelect) {
         if (m_isShiftHeld) {
             if (m_hoverHit) {
                 DrawSimpleHoverPreview(m_hoverHit->hitCoord, voxelSize, HoverPreviewMode::Select);

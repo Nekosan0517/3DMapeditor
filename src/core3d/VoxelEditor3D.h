@@ -27,9 +27,10 @@ using FileDialogFn = std::function<std::string(
 enum class VoxelToolMode : uint8_t {
     Place = 0,
     Select = 1,
-    Fill = 2,
-    Move = 3,
-    Paste = 4
+    RangeSelect = 2,
+    Fill = 3,
+    Move = 4,
+    Paste = 5
 };
 
 const char* ToolModeToDisplayName(VoxelToolMode mode);
@@ -226,6 +227,7 @@ private:
     void HandleMouseActions();
     void HandlePlaceToolClick();
     void HandleSelectToolClick();
+    void HandleRangeSelectToolClick();
     void HandleFillToolClick();
     void HandlePasteToolClick();
     void UpdateMoveToolDrag(bool canUseLeftMouse, bool leftDown);

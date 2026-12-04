@@ -133,7 +133,7 @@ void DrawPaletteSection(
     if (ImGui::Button("右回転 (+90°)")) {
         RotateBlockClockwise(editor.PlacementFacing(), editor.PlacementTurn());
     }
-    ImGui::Checkbox("選択/移動時 WASD で指したブロックを回転", &editor.RotateHoveredOnR());
+    ImGui::Checkbox("選択時(未選択) WASD で指したブロックを回転", &editor.RotateHoveredOnR());
 }
 
 void DrawGridAndIoSection(

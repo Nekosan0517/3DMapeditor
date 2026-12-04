@@ -40,7 +40,7 @@ void VoxelEditor3D::HandleKeyboardShortcuts() {
         return;
     }
 
-    // Tool switching: 1 = Place, 2 = Select, 3 = Fill, 4 = Move
+    // Tool switching: 1 = Place, 2 = Select, 3 = RangeSelect, 4 = Fill, 5 = Move
     if (IsKeyJustPressed(KEY_INPUT_1)) {
         SetToolMode(VoxelToolMode::Place);
     }
@@ -48,9 +48,12 @@ void VoxelEditor3D::HandleKeyboardShortcuts() {
         SetToolMode(VoxelToolMode::Select);
     }
     if (IsKeyJustPressed(KEY_INPUT_3)) {
-        SetToolMode(VoxelToolMode::Fill);
+        SetToolMode(VoxelToolMode::RangeSelect);
     }
     if (IsKeyJustPressed(KEY_INPUT_4)) {
+        SetToolMode(VoxelToolMode::Fill);
+    }
+    if (IsKeyJustPressed(KEY_INPUT_5)) {
         SetToolMode(VoxelToolMode::Move);
     }
 
@@ -128,16 +131,7 @@ void VoxelEditor3D::HandleKeyboardShortcuts() {
                 RotateClipboard(true);
             }
         }
-        else if (m_toolMode == VoxelToolMode::Place || m_toolMode == VoxelToolMode::Fill) {
-            // In placement modes, WASD always orients the block/fill being placed
-            // rather than an underlying hovered or previously selected block.
-            orientPlacement();
-        }
-        else if (m_isSelectingBoxSecondCorner) {
-            // While picking the second corner of a selection box, do not rotate hovered blocks.
-            return;
-        }
-        else {
+        else if (m_toolMode == VoxelToolMode::Select) {
             m_selection.PruneMissingBlocks(m_voxelMap);
             if (m_selection.GetSelectedBlockCount() > 1) {
                 RotateSelectedBlocks(step);
@@ -155,6 +149,10 @@ void VoxelEditor3D::HandleKeyboardShortcuts() {
             else {
                 orientPlacement();
             }
+        }
+        else {
+            // Outside Select mode (Place / RangeSelect / Fill / Move), never rotate already-placed blocks.
+            orientPlacement();
         }
     };
 

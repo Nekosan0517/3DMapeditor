@@ -125,7 +125,7 @@ void DrawCameraAndStatusHeader(VoxelEditor3D& editor) {
 }
 
 void DrawToolAndHistorySection(VoxelEditor3D& editor) {
-    ImGui::Text("ツール (1〜4キー)");
+    ImGui::Text("ツール (1〜5キー)");
 
     const VoxelToolMode current = editor.GetToolMode();
     auto drawModeButton = [&](const char* label, VoxelToolMode mode) {
@@ -145,9 +145,11 @@ void DrawToolAndHistorySection(VoxelEditor3D& editor) {
     ImGui::SameLine();
     drawModeButton("2:選択", VoxelToolMode::Select);
     ImGui::SameLine();
-    drawModeButton("3:一括配置", VoxelToolMode::Fill);
+    drawModeButton("3:範囲選択", VoxelToolMode::RangeSelect);
+
+    drawModeButton("4:一括配置", VoxelToolMode::Fill);
     ImGui::SameLine();
-    drawModeButton("4:移動", VoxelToolMode::Move);
+    drawModeButton("5:移動", VoxelToolMode::Move);
     ImGui::SameLine();
     ImGui::BeginDisabled(editor.GetClipboard().IsEmpty());
     drawModeButton("貼付", VoxelToolMode::Paste);
@@ -181,7 +183,7 @@ void DrawSelectionAndClipboardSection(VoxelEditor3D& editor) {
         }
     }
     else {
-        ImGui::TextDisabled("未選択 (Ctrl+クリック / 選択ツール)");
+        ImGui::TextDisabled("未選択 (選択 / 範囲選択ツール)");
     }
 
     ImGui::BeginDisabled(!sel.HasSelectedBlocks() && !sel.HasBox());
@@ -298,14 +300,14 @@ void RenderHudOverlay(const VoxelEditor3D& editor, float topOffsetY, bool isBloc
             }
             ImGui::Separator();
             ImGui::Text("視点: 右ドラッグ 回転 | 中ドラッグ 平行移動 | ホイール 拡大縮小 | C リセット");
-            ImGui::Text("ツール: [1]配置 | [2]範囲選択 | [3]一括配置(Enter) | [4]移動(ドラッグ)");
+            ImGui::Text("ツール: [1]配置 | [2]選択 | [3]範囲選択 | [4]一括配置(Enter) | [5]移動(ドラッグ)");
             if (isBlockEditorMode) {
-                ImGui::Text("編集: Ctrl+クリック 選択 | Shift+クリック/Del 削除 | Alt+クリック/I スポイト");
+                ImGui::Text("編集: 選択モード(左クリック/Shiftで複数) | Shift+クリック/Del 削除 | Alt+クリック/I スポイト");
                 ImGui::Text("操作: Ctrl+C/X/V コピペ | Ctrl+Z/Y Undo/Redo | 黄色矢印側が正面(+Z)");
             }
             else {
-                ImGui::Text("編集: Ctrl+クリック 選択 | Ctrl+Shift+クリック 複数選択 | Shift+クリック/Del 削除");
-                ImGui::Text("操作: Ctrl+C コピー | Ctrl+X 切取 | Ctrl+V 貼付 | Ctrl+Z/Y Undo/Redo | WASD 向き");
+                ImGui::Text("編集: 選択モード(左クリック/Shiftで複数) | Shift+クリック/Del 削除");
+                ImGui::Text("操作: Ctrl+C コピー | Ctrl+X 切取 | Ctrl+V 貼付 | Ctrl+Z/Y Undo/Redo | WASD 向き(選択時は既存)");
             }
             ImGui::Separator();
             ImGui::TextDisabled("レイヤーY: %d (↑/↓) | ボクセル: %zu | 選択: %zu | コピー: %zu",
