@@ -1,0 +1,173 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|x64">
+      <Configuration>Debug</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>17.0</VCProjectVersion>
+    <Keyword>Win32Proj</Keyword>
+    <ProjectGuid>{D4F6A9C2-8B1E-4E3A-9C7D-5A2E1F8B4C6D}</ProjectGuid>
+    <RootNamespace>Mapeditor</RootNamespace>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <UseDebugLibraries>true</UseDebugLibraries>
+    <PlatformToolset>v143</PlatformToolset>
+    <CharacterSet>MultiByte</CharacterSet>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <PlatformToolset>v143</PlatformToolset>
+    <WholeProgramOptimization>true</WholeProgramOptimization>
+    <CharacterSet>MultiByte</CharacterSet>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <ImportGroup Label="ExtensionSettings">
+  </ImportGroup>
+  <ImportGroup Label="Shared">
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <PropertyGroup Label="UserMacros" />
+  <PropertyGroup Label="Vcpkg">
+    <VcpkgEnableManifest>true</VcpkgEnableManifest>
+    <VcpkgManifestInstall>true</VcpkgManifestInstall>
+    <VcpkgTriplet>x64-windows</VcpkgTriplet>
+    <VcpkgInstalledDir>$(ProjectDir)vcpkg_installed\</VcpkgInstalledDir>
+    <VcpkgAutoLink>true</VcpkgAutoLink>
+    <VcpkgApplocalDeps>true</VcpkgApplocalDeps>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <OutDir>$(SolutionDir)$(Platform)\$(Configuration)\</OutDir>
+    <IntDir>$(ProjectDir)obj\$(Platform)\$(Configuration)\</IntDir>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <OutDir>$(SolutionDir)$(Platform)\$(Configuration)\</OutDir>
+    <IntDir>$(ProjectDir)obj\$(Platform)\$(Configuration)\</IntDir>
+  </PropertyGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <ClCompile>
+      <WarningLevel>Level3</WarningLevel>
+      <SDLCheck>true</SDLCheck>
+      <PreprocessorDefinitions>_DEBUG;_WINDOWS;_MBCS;_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <ConformanceMode>true</ConformanceMode>
+      <LanguageStandard>stdcpp20</LanguageStandard>
+      <MultiProcessorCompilation>true</MultiProcessorCompilation>
+      <RuntimeLibrary>MultiThreadedDebugDLL</RuntimeLibrary>
+      <AdditionalIncludeDirectories>$(ProjectDir)src;$(ProjectDir)packages\DxLib.vc.3.2.4.3\build\native\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalOptions>/Zc:__cplusplus /utf-8 %(AdditionalOptions)</AdditionalOptions>
+    </ClCompile>
+    <Link>
+      <SubSystem>Windows</SubSystem>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+      <AdditionalLibraryDirectories>$(ProjectDir)packages\DxLib.vc.3.2.4.3\build\native\lib;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalDependencies>d3d11.lib;dxgi.lib;shell32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <ClCompile>
+      <WarningLevel>Level3</WarningLevel>
+      <FunctionLevelLinking>true</FunctionLevelLinking>
+      <IntrinsicFunctions>true</IntrinsicFunctions>
+      <SDLCheck>true</SDLCheck>
+      <PreprocessorDefinitions>NDEBUG;_WINDOWS;_MBCS;_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <ConformanceMode>true</ConformanceMode>
+      <LanguageStandard>stdcpp20</LanguageStandard>
+      <MultiProcessorCompilation>true</MultiProcessorCompilation>
+      <RuntimeLibrary>MultiThreadedDLL</RuntimeLibrary>
+      <AdditionalIncludeDirectories>$(ProjectDir)src;$(ProjectDir)packages\DxLib.vc.3.2.4.3\build\native\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalOptions>/Zc:__cplusplus /utf-8 %(AdditionalOptions)</AdditionalOptions>
+    </ClCompile>
+    <Link>
+      <SubSystem>Windows</SubSystem>
+      <EnableCOMDATFolding>true</EnableCOMDATFolding>
+      <OptimizeReferences>true</OptimizeReferences>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+      <AdditionalLibraryDirectories>$(ProjectDir)packages\DxLib.vc.3.2.4.3\build\native\lib;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalDependencies>d3d11.lib;dxgi.lib;shell32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClCompile Include="src\app\FileDialog.cpp" />
+    <ClCompile Include="src\app\Win.cpp" />
+    <ClCompile Include="src\core3d\BlockEditorUI.cpp" />
+    <ClCompile Include="src\core3d\BlockRegistry.cpp" />
+    <ClCompile Include="src\core3d\Camera3D.cpp" />
+    <ClCompile Include="src\core3d\EditorWorkspace.cpp" />
+    <ClCompile Include="src\core3d\EditorWorkspaceBlockOps.cpp" />
+    <ClCompile Include="src\core3d\ImGuiManager.cpp" />
+    <ClCompile Include="src\core3d\MapJsonSerializer.cpp" />
+    <ClCompile Include="src\core3d\ModelCache.cpp" />
+    <ClCompile Include="src\core3d\ModelLoader.cpp" />
+    <ClCompile Include="src\core3d\PathUtils.cpp" />
+    <ClCompile Include="src\core3d\UserBlockManager.cpp" />
+    <ClCompile Include="src\core3d\VoxelBlockAsset.cpp" />
+    <ClCompile Include="src\core3d\VoxelBlockMeshBuilder.cpp" />
+    <ClCompile Include="src\core3d\VoxelEditor3D.cpp" />
+    <ClCompile Include="src\core3d\VoxelEditorActions.cpp" />
+    <ClCompile Include="src\core3d\VoxelEditorBulkOps.cpp" />
+    <ClCompile Include="src\core3d\VoxelEditorFillOps.cpp" />
+    <ClCompile Include="src\core3d\VoxelEditorInput.cpp" />
+    <ClCompile Include="src\core3d\VoxelEditorMode.cpp" />
+    <ClCompile Include="src\core3d\VoxelEditorRender.cpp" />
+    <ClCompile Include="src\core3d\VoxelEditorShortcuts.cpp" />
+    <ClCompile Include="src\core3d\VoxelEditorUI.cpp" />
+    <ClCompile Include="src\core3d\VoxelEditorUICommon.cpp" />
+    <ClCompile Include="src\core3d\VoxelGridRenderer.cpp" />
+    <ClCompile Include="src\core3d\VoxelHistory.cpp" />
+    <ClCompile Include="src\core3d\VoxelMap.cpp" />
+    <ClCompile Include="src\core3d\VoxelOperations.cpp" />
+    <ClCompile Include="src\core3d\VoxelRenderer3D.cpp" />
+    <ClCompile Include="src\core3d\VoxelSelection.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="src\app\Config.h" />
+    <ClInclude Include="src\app\FileDialog.h" />
+    <ClInclude Include="src\core3d\BlockEditorUI.h" />
+    <ClInclude Include="src\core3d\BlockRegistry.h" />
+    <ClInclude Include="src\core3d\Camera3D.h" />
+    <ClInclude Include="src\core3d\EditorWorkspace.h" />
+    <ClInclude Include="src\core3d\ImGuiManager.h" />
+    <ClInclude Include="src\core3d\MapJsonSerializer.h" />
+    <ClInclude Include="src\core3d\ModelCache.h" />
+    <ClInclude Include="src\core3d\ModelLoader.h" />
+    <ClInclude Include="src\core3d\PathUtils.h" />
+    <ClInclude Include="src\core3d\UserBlockManager.h" />
+    <ClInclude Include="src\core3d\VoxelBlockAsset.h" />
+    <ClInclude Include="src\core3d\VoxelBlockMeshBuilder.h" />
+    <ClInclude Include="src\core3d\VoxelEditor3D.h" />
+    <ClInclude Include="src\core3d\VoxelEditorUI.h" />
+    <ClInclude Include="src\core3d\VoxelEditorUICommon.h" />
+    <ClInclude Include="src\core3d\VoxelGridRenderer.h" />
+    <ClInclude Include="src\core3d\VoxelHistory.h" />
+    <ClInclude Include="src\core3d\VoxelMap.h" />
+    <ClInclude Include="src\core3d\VoxelOperations.h" />
+    <ClInclude Include="src\core3d\VoxelRenderer3D.h" />
+    <ClInclude Include="src\core3d\VoxelSelection.h" />
+    <ClInclude Include="src\core3d\VoxelTypes.h" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  <ImportGroup Label="ExtensionTargets">
+    <Import Condition="'$(_ZVcpkgRoot)' == '' and '$(VCPKG_ROOT)' != '' and Exists('$(VCPKG_ROOT)\scripts\buildsystems\msbuild\vcpkg.targets')" Project="$(VCPKG_ROOT)\scripts\buildsystems\msbuild\vcpkg.targets" />
+    <Import Condition="'$(_ZVcpkgRoot)' == '' and Exists('$(VCInstallDir)vcpkg\scripts\buildsystems\msbuild\vcpkg.targets')" Project="$(VCInstallDir)vcpkg\scripts\buildsystems\msbuild\vcpkg.targets" />
+  </ImportGroup>
+  <Target Name="EnsureDxLibPresent" BeforeTargets="PrepareForBuild">
+    <Error Condition="!Exists('$(ProjectDir)packages\DxLib.vc.3.2.4.3\build\native\include\DxLib.h')"
+           Text="DxLib headers not found at: $(ProjectDir)packages\DxLib.vc.3.2.4.3\build\native\include. Run: .\scripts\restore_dxlib.ps1" />
+  </Target>
+</Project>
+

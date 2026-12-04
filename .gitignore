@@ -362,11 +362,9 @@ MigrationBackup/
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
 
-# CMake & vcpkg (vcpkg は build/vcpkg_installed/ にインストール)
-build/
+# vcpkg manifest install (ルート直下 vcpkg_installed/ に展開)
 vcpkg_installed/
 # DxLib (packages/) は scripts/restore_dxlib.ps1 で復元するため追跡しない
-CMakeUserPresets.json
 
 # Runtime logs & backup copies
 Log.txt

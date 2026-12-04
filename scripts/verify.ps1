@@ -1,7 +1,7 @@
 param(
-    [ValidateSet("x64-debug", "x64-release")]
-    [string]$Preset = "x64-debug",
-    [switch]$Configure,
+    [ValidateSet("Debug", "Release")]
+    [string]$Configuration = "Debug",
+    [switch]$Rebuild,
     [switch]$Clean,
     [switch]$SkipIndex,
     [switch]$FixIndex
@@ -9,13 +9,17 @@ param(
 
 $ErrorActionPreference = "Stop"
 $RepoRoot = Split-Path -Parent $PSScriptRoot
+$origPath = $env:PATH
 Push-Location $RepoRoot
 
 try {
     $vsRoot = $null
     $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
     if (Test-Path $vswhere) {
-        $detected = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath 2>$null
+        $detected = & $vswhere -version "[17.0,18.0)" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath 2>$null
+        if (-not $detected) {
+            $detected = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath 2>$null
+        }
         if ($detected -and (Test-Path $detected)) {
             $vsRoot = $detected.Trim()
         }
@@ -24,32 +28,32 @@ try {
         $vsRoot = "C:\Program Files\Microsoft Visual Studio\2022\Community"
     }
 
-    $vcvars = Join-Path $vsRoot "VC\Auxiliary\Build\vcvars64.bat"
-    $cmake  = Join-Path $vsRoot "Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\cmake.exe"
-
-    if (-not (Test-Path $vcvars)) {
-        Write-Error "vcvars64.bat not found at: $vcvars"
-        exit 1
-    }
-    if (-not (Test-Path $cmake)) {
-        $cmd = Get-Command cmake -ErrorAction SilentlyContinue
-        if ($cmd) { $cmake = $cmd.Source } else {
-            Write-Error "cmake.exe not found."
+    $msbuild = Join-Path $vsRoot "MSBuild\Current\Bin\MSBuild.exe"
+    if (-not (Test-Path $msbuild)) {
+        $cmd = Get-Command msbuild -ErrorAction SilentlyContinue
+        if ($cmd) { $msbuild = $cmd.Source } else {
+            Write-Error "MSBuild.exe not found at: $msbuild"
             exit 1
         }
     }
 
-    $buildCmd = "`"$vcvars`" >nul"
-    if ($Configure -or -not (Test-Path (Join-Path $RepoRoot "build\$Preset\build.ninja"))) {
-        $buildCmd += " && `"$cmake`" --preset $Preset"
+    # Ensure git.exe is reachable for vcpkg manifest resolution when git is not in system PATH
+    if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
+        $vsGitCmd = Join-Path $vsRoot "Common7\IDE\CommonExtensions\Microsoft\TeamFoundation\Team Explorer\Git\cmd"
+        if (Test-Path (Join-Path $vsGitCmd "git.exe")) {
+            $env:PATH = "$vsGitCmd;$env:PATH"
+        }
     }
-    if ($Clean) {
-        $buildCmd += " && `"$cmake`" --build --preset $Preset --target clean"
-    }
-    $buildCmd += " && `"$cmake`" --build --preset $Preset"
 
-    Write-Host "[verify] Building preset: $Preset"
-    & cmd.exe /C $buildCmd
+    $slnPath = Join-Path $RepoRoot "3DMapeditor.sln"
+    if (-not (Test-Path $slnPath)) {
+        Write-Error "Solution file not found: $slnPath"
+        exit 1
+    }
+
+    $target = if ($Rebuild) { "Rebuild" } elseif ($Clean) { "Clean;Build" } else { "Build" }
+    Write-Host "[verify] Building 3DMapeditor.sln ($Configuration|x64, target=$target)"
+    & $msbuild $slnPath "/t:$target" "/p:Configuration=$Configuration" "/p:Platform=x64" "/m" "/nologo" "/v:minimal"
     if ($LASTEXITCODE -ne 0) {
         Write-Error "[verify] Build failed (exit code $LASTEXITCODE)."
         exit $LASTEXITCODE
@@ -71,19 +75,23 @@ try {
         }
     }
 
-    # 1. Check CMakeLists.txt source registration sync with src/**/*.cpp
-    $cmakePath = Join-Path $RepoRoot "CMakeLists.txt"
-    $cmakeText = [System.IO.File]::ReadAllText($cmakePath)
-    $listedCpp = [regex]::Matches($cmakeText, 'src/[A-Za-z0-9_/]+\.cpp') | ForEach-Object { $_.Value } | Sort-Object -Unique
-    $actualCpp = Get-ChildItem -Path (Join-Path $RepoRoot "src") -Recurse -File -Filter *.cpp |
-        ForEach-Object { $_.FullName.Substring($RepoRoot.Length + 1).Replace('\', '/') } | Sort-Object
-    $cppDiff = Compare-Object -ReferenceObject @($listedCpp) -DifferenceObject @($actualCpp)
+    # 1. Check Mapeditor.vcxproj <ClCompile Include="..." /> sync with src/**/*.cpp
+    $vcxprojPath = Join-Path $RepoRoot "Mapeditor.vcxproj"
+    [xml]$vcxprojXml = [System.IO.File]::ReadAllText($vcxprojPath)
+    $listedCpp = @($vcxprojXml.GetElementsByTagName("ClCompile") |
+        Where-Object { -not [string]::IsNullOrWhiteSpace($_.GetAttribute("Include")) } |
+        ForEach-Object { $_.GetAttribute("Include").Replace('\', '/') } |
+        Sort-Object -Unique)
+    $actualCpp = @(Get-ChildItem -Path (Join-Path $RepoRoot "src") -Recurse -File -Filter *.cpp |
+        ForEach-Object { $_.FullName.Substring($RepoRoot.Length + 1).Replace('\', '/') } |
+        Sort-Object)
+    $cppDiff = Compare-Object -ReferenceObject $listedCpp -DifferenceObject $actualCpp
     if ($cppDiff) {
         foreach ($d in $cppDiff) {
             if ($d.SideIndicator -eq "=>") {
-                Write-Host "[verify] Unregistered .cpp not in CMakeLists.txt: $($d.InputObject)"
+                Write-Host "[verify] Unregistered .cpp not in Mapeditor.vcxproj: $($d.InputObject)"
             } else {
-                Write-Host "[verify] Missing .cpp listed in CMakeLists.txt: $($d.InputObject)"
+                Write-Host "[verify] Missing .cpp listed in Mapeditor.vcxproj: $($d.InputObject)"
             }
         }
         exit 1
@@ -179,5 +187,6 @@ try {
     exit 0
 }
 finally {
+    $env:PATH = $origPath
     Pop-Location
 }

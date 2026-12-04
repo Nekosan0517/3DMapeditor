@@ -33,11 +33,10 @@ flowchart TD
 
 ## 独自仕様・ビルド制約（コードから推測しにくい点）
 
-- **ビルド系**: CMake 3.21+ / Ninja / MSVC C++20 (`/utf-8`)。`cmake` / `git` は PATH 未登録のため `.\scripts\verify.ps1` / `.\scripts\git.cmd` 必須
-- **日本語 Windows + Ninja 回避**: `/utf-8` 下での `/showIncludes` 文字化け対策として `CMakeLists.txt` で `CMAKE_CL_SHOWINCLUDES_PREFIX` を補正済み
-- **DxLib / 文字コード**: DxLib は `packages/DxLib.vc.3.2.4.3/build/native`（git 管理外、`.\scripts\restore_dxlib.ps1` で復元）。`SetUseCharCodeFormat(DX_CHARCODEFORMAT_UTF8)` + ImGui 日本語フォント読込済み。ファイル入出力・ディレクトリ走査は `PathUtils` の UTF-8 ⇔ Wide 変換経由
+- **ビルド系**: Visual Studio 2022（`3DMapeditor.sln` / `Mapeditor.vcxproj`, Toolset `v143`）/ MSBuild / MSVC C++20（`/utf-8`）。`msbuild` / `git` は PATH 未登録のため `.\scripts\verify.ps1` / `.\scripts\git.cmd` 必須
+- **DxLib / 文字コード**: DxLib は `packages/DxLib.vc.3.2.4.3/build/native`（git 管理外、`.\scripts\restore_dxlib.ps1` で復元＋CP932 ヘッダを UTF-8 へ変換）。`SetUseCharCodeFormat(DX_CHARCODEFORMAT_UTF8)` + ImGui 日本語フォント読込済み。ファイル入出力・ディレクトリ走査は `PathUtils` の UTF-8 ⇔ Wide 変換経由
 - **ユーザーブロック配布仕様**: `<exe>/user_blocks/` 配下（サブフォルダ再帰）の `*.vblock.json` と外部 3D モデルを自動スキャン。マップ JSON には絶対パスを書かずポータブル ID（`user_voxel:...` / `user_model:...`）で参照
-- **vcpkg**: `vcpkg.json`（ImGui DX11/Win32, nlohmann/json, Assimp）は `build/vcpkg_installed/` へ自動展開
+- **vcpkg**: `vcpkg.json`（ImGui DX11/Win32, nlohmann/json, Assimp）はマニフェストモード（`x64-windows`）で `vcpkg_installed/` へ自動展開、依存 DLL を `x64/Debug/`・`x64/Release/` へ自動配置
 - **インクルードパス**: `src/` のみ登録（ファイル名単体 `#include` はビルドエラー）
 - **編集履歴原則**: `VoxelMap` 変更は `VoxelBatchCommand` + `VoxelHistory::Execute()` 経由必須
 

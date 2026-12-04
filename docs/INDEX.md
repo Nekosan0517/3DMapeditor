@@ -42,7 +42,7 @@
 | エントリーポイント・メインループ・DxLib/ImGui 初期化 | `src/app/Win.cpp` | `Config.h`, `VoxelEditor3D.h` | [`rendering_app`](index/rendering_app.md) |
 | ウィンドウ定数 | `src/app/Config.h` | `Win.cpp` | [`rendering_app`](index/rendering_app.md) |
 | Win32 ファイル選択ダイアログ | `src/app/FileDialog.h` / `.cpp` | `Win.cpp` | [`rendering_app`](index/rendering_app.md) |
-| ビルド設定・依存 | `CMakeLists.txt`, `CMakePresets.json`, `vcpkg.json` | `docs/ARCHITECTURE.md` | — |
+| ビルド設定・依存 | `3DMapeditor.sln`, `Mapeditor.vcxproj`, `Mapeditor.vcxproj.filters`, `vcpkg.json` | `docs/ARCHITECTURE.md` | — |
 
 ## ディレクトリ扱い
 
@@ -53,4 +53,4 @@
 | `docs/` | 索引・自動生成分割シンボル索引・設計要点 | 可 |
 | `scripts/` | `verify.ps1`, `git.cmd`, `generate_index.ps1`, `restore_dxlib.ps1` | 必要時 |
 | `.agents/` | PreToolUse トークン効率ガードフック (`hooks.json`, `hooks/guard.js`) | 必要時 |
-| `packages/`, `build/`, `.vs/` | DxLib NuGet・CMake/vcpkg 生成物（git 管理外） | 禁止 |
+| `packages/`, `vcpkg_installed/`, `x64/`, `obj/`, `.vs/` | DxLib NuGet・vcpkg・MSBuild 生成物（git 管理外） | 禁止 |
