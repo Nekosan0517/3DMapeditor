@@ -1,6 +1,8 @@
 #include "core3d/ImGuiManager.h"
 
 #include "DxLib.h"
+#include <algorithm>
+#include <cmath>
 #include <d3d11.h>
 #include <imgui.h>
 #include <imgui_impl_dx11.h>
@@ -14,10 +16,47 @@ namespace Core3D {
 bool ImGuiManager::s_initialized = false;
 
 namespace {
+LPARAM RemapClientMouseLParamToDrawScreen(HWND hWnd, LPARAM lParam) {
+    RECT clientRect{};
+    int drawW = 0;
+    int drawH = 0;
+    if (!GetClientRect(hWnd, &clientRect) ||
+        GetDrawScreenSize(&drawW, &drawH) != 0 ||
+        drawW <= 0 || drawH <= 0) {
+        return lParam;
+    }
+
+    const int clientW = clientRect.right - clientRect.left;
+    const int clientH = clientRect.bottom - clientRect.top;
+    if (clientW <= 0 || clientH <= 0 || (clientW == drawW && clientH == drawH)) {
+        return lParam;
+    }
+
+    const int rawX = static_cast<int>(static_cast<short>(LOWORD(lParam)));
+    const int rawY = static_cast<int>(static_cast<short>(HIWORD(lParam)));
+    const int scaledX = std::clamp(
+        static_cast<int>(std::lround(
+            static_cast<double>(rawX) * static_cast<double>(drawW) / static_cast<double>(clientW))),
+        -32768, 32767);
+    const int scaledY = std::clamp(
+        static_cast<int>(std::lround(
+            static_cast<double>(rawY) * static_cast<double>(drawH) / static_cast<double>(clientH))),
+        -32768, 32767);
+    return MAKELPARAM(scaledX, scaledY);
+}
+
 LRESULT CALLBACK DxLibImGuiWndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam) {
     if (!ImGuiManager::IsInitialized() || ImGui::GetCurrentContext() == nullptr) {
         SetUseHookWinProcReturnValue(FALSE);
         return 0;
+    }
+    if (msg == WM_NCMOUSEMOVE) {
+        // Avoid injecting unscaled screen coordinates; client mouse pos is synced in logical space.
+        SetUseHookWinProcReturnValue(FALSE);
+        return 0;
+    }
+    if (msg == WM_MOUSEMOVE) {
+        lParam = RemapClientMouseLParamToDrawScreen(hWnd, lParam);
     }
     if (ImGui_ImplWin32_WndProcHandler(hWnd, msg, wParam, lParam)) {
         SetUseHookWinProcReturnValue(TRUE);

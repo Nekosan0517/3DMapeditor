@@ -7,8 +7,8 @@
 | Module | Files | Total Lines |
 |--------|------:|------------:|
 | `src/app/` | 4 | 148 |
-| `src/core3d/` | 35 | 5331 |
-| **Total** | **39** | **5479** |
+| `src/core3d/` | 35 | 5370 |
+| **Total** | **39** | **5518** |
 
 ## Split Indexes
 
@@ -30,7 +30,7 @@
 | `src/core3d/BlockRegistry.h` | 42 | [`index/voxel_core.md`](index/voxel_core.md) |
 | `src/core3d/Camera3D.cpp` | 352 | [`index/rendering_app.md`](index/rendering_app.md) |
 | `src/core3d/Camera3D.h` | 79 | [`index/rendering_app.md`](index/rendering_app.md) |
-| `src/core3d/ImGuiManager.cpp` | 132 | [`index/editor.md`](index/editor.md) |
+| `src/core3d/ImGuiManager.cpp` | 171 | [`index/editor.md`](index/editor.md) |
 | `src/core3d/ImGuiManager.h` | 28 | [`index/editor.md`](index/editor.md) |
 | `src/core3d/MapJsonSerializer.cpp` | 149 | [`index/voxel_core.md`](index/voxel_core.md) |
 | `src/core3d/MapJsonSerializer.h` | 32 | [`index/voxel_core.md`](index/voxel_core.md) |

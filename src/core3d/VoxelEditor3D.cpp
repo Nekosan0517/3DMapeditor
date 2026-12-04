@@ -49,13 +49,13 @@ void VoxelEditor3D::Update(bool allowMouseInput, bool allowKeyboardInput) {
         if (leftDown) {
             m_suppressLeftUntilRelease = true;
         }
-        if (rightDown) {
+        if (rightDown && !m_prevRightMouse) {
             m_suppressRightUntilRelease = true;
         }
     }
 
     const bool canUseLeftMouse = allowMouseInput && !m_suppressLeftUntilRelease;
-    const bool canUseRightMouse = allowMouseInput && !m_suppressRightUntilRelease;
+    const bool canUseRightMouse = !m_suppressRightUntilRelease && (allowMouseInput || m_prevRightMouse);
 
     // On right mouse press, smoothly re-center on the selected block(s) if panned away.
     if (canUseRightMouse && rightDown && !m_prevRightMouse) {
