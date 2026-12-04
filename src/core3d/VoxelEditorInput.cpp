@@ -168,20 +168,20 @@ void VoxelEditor3D::HandleFillToolClick() {
         if (!cursor) {
             return;
         }
-        CommitStateChange("一括: 起点設定", nullptr, [&](VoxelEditorStateSnapshot& state) {
+        CommitStateChange("一括配置: 起点設定", nullptr, [&](VoxelEditorStateSnapshot& state) {
             state.toolMode = VoxelToolMode::Fill;
             state.fill.step = FillSelectionStep::SelectPlaneXZ;
             state.fill.cornerA = *cursor;
             state.fill.cornerB = *cursor;
         });
-        m_statusMessage = "一括 [1/3] 起点 " + FormatCoord(*cursor) + " - XZ範囲をクリック";
+        m_statusMessage = "一括配置 [1/3] 起点 " + FormatCoord(*cursor) + " - XZ範囲をクリック";
         return;
     }
 
     if (m_fillStep == FillSelectionStep::SelectPlaneXZ) {
         const VoxelCoord planeEnd = m_fillHoverPlaneCoord.value_or(m_fillCornerA);
         const bool useXY = ShouldUseXYVerticalPlane(m_camera);
-        CommitStateChange("一括: XZ範囲設定", nullptr, [&](VoxelEditorStateSnapshot& state) {
+        CommitStateChange("一括配置: XZ範囲設定", nullptr, [&](VoxelEditorStateSnapshot& state) {
             state.toolMode = VoxelToolMode::Fill;
             state.fill.step = FillSelectionStep::SelectHeightY;
             state.fill.cornerB = { planeEnd.x, state.fill.cornerA.y, planeEnd.z };
@@ -189,14 +189,14 @@ void VoxelEditor3D::HandleFillToolClick() {
         });
         const auto bounds = VoxelBounds::FromCorners(m_fillCornerA, m_fillCornerB);
         const auto sz = bounds.GetSize();
-        m_statusMessage = "一括 [2/3] 平面 " + std::to_string(sz.x) + "x" + std::to_string(sz.z) +
+        m_statusMessage = "一括配置 [2/3] 平面 " + std::to_string(sz.x) + "x" + std::to_string(sz.z) +
             " - 上下に動かして高さYをクリック";
         return;
     }
 
     if (m_fillStep == FillSelectionStep::SelectHeightY) {
         const int targetY = m_fillHoverHeightY.value_or(m_fillCornerA.y);
-        CommitStateChange("一括: 高さY設定", nullptr, [&](VoxelEditorStateSnapshot& state) {
+        CommitStateChange("一括配置: 高さY設定", nullptr, [&](VoxelEditorStateSnapshot& state) {
             state.toolMode = VoxelToolMode::Fill;
             state.fill.step = FillSelectionStep::Ready;
             state.fill.cornerB = { state.fill.cornerB.x, targetY, state.fill.cornerB.z };
@@ -206,7 +206,7 @@ void VoxelEditor3D::HandleFillToolClick() {
         }
         else {
             const auto bounds = VoxelBounds::FromCorners(m_fillCornerA, m_fillCornerB);
-            m_statusMessage = "一括 [3/3] 準備完了 (" + FormatDimensions(bounds.GetSize()) +
+            m_statusMessage = "一括配置 [3/3] 準備完了 (" + FormatDimensions(bounds.GetSize()) +
                 ") - Enter または 一括配置 で実行";
         }
     }

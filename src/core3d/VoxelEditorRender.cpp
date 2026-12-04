@@ -172,7 +172,6 @@ void VoxelEditor3D::RenderScene(int /*screenWidth*/, int /*screenHeight*/) {
     }
 
     VoxelRenderer3D::End3DPass();
-    VoxelEditorUI::RenderHudOverlay(*this);
 }
 
 void VoxelEditor3D::RenderUI(
@@ -180,6 +179,7 @@ void VoxelEditor3D::RenderUI(
     int screenHeight,
     const FileDialogFn& openFileDialog) {
 
+    VoxelEditorUI::RenderHudOverlay(*this);
     VoxelEditorUI::RenderToolsWindow(
         *this,
         screenWidth,

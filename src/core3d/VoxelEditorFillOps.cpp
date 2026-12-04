@@ -111,7 +111,7 @@ bool VoxelEditor3D::ClearFillRegion() {
 
 void VoxelEditor3D::SetFillCorners(const VoxelCoord& cornerA, const VoxelCoord& cornerB, bool recordHistory) {
     if (recordHistory) {
-        const bool committed = CommitStateChange("一括: 範囲設定", nullptr, [&](VoxelEditorStateSnapshot& state) {
+        const bool committed = CommitStateChange("一括配置: 範囲設定", nullptr, [&](VoxelEditorStateSnapshot& state) {
             state.toolMode = VoxelToolMode::Fill;
             if (state.isSelectingBoxSecondCorner) {
                 ModifySelectionSnapshot(state.selection, [](VoxelSelection& sel) {
@@ -124,7 +124,7 @@ void VoxelEditor3D::SetFillCorners(const VoxelCoord& cornerA, const VoxelCoord& 
             state.fill.cornerB = cornerB;
         });
         if (committed) {
-            m_statusMessage = "一括範囲を更新しました";
+            m_statusMessage = "一括配置範囲を更新しました";
             return;
         }
     }
@@ -146,7 +146,7 @@ void VoxelEditor3D::SetFillShape(VoxelFillShape shape) {
         return;
     }
     CommitStateChange(
-        std::string("一括形状: ") + FillShapeToDisplayName(shape),
+        std::string("一括配置形状: ") + FillShapeToDisplayName(shape),
         nullptr,
         [shape](VoxelEditorStateSnapshot& state) {
             state.fill.shape = shape;
@@ -156,20 +156,20 @@ void VoxelEditor3D::SetFillShape(VoxelFillShape shape) {
 void VoxelEditor3D::ResetFillCorners(bool recordHistory) {
     CancelTransientToolStates();
     if (recordHistory) {
-        const bool committed = CommitStateChange("一括: 範囲リセット", nullptr, [](VoxelEditorStateSnapshot& state) {
+        const bool committed = CommitStateChange("一括配置: 範囲リセット", nullptr, [](VoxelEditorStateSnapshot& state) {
             state.fill.step = FillSelectionStep::Idle;
             state.fill.cornerA = { 0, 0, 0 };
             state.fill.cornerB = { 0, 0, 0 };
         });
         if (committed) {
-            m_statusMessage = "一括範囲をリセットしました";
+            m_statusMessage = "一括配置範囲をリセットしました";
             return;
         }
     }
     m_fillStep = FillSelectionStep::Idle;
     m_fillCornerA = { 0, 0, 0 };
     m_fillCornerB = { 0, 0, 0 };
-    m_statusMessage = "一括範囲をリセットしました";
+    m_statusMessage = "一括配置範囲をリセットしました";
 }
 
 } // namespace Core3D

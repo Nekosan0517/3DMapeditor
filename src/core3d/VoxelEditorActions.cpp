@@ -271,7 +271,7 @@ void VoxelEditor3D::ClearSelection(bool recordHistory) {
 bool VoxelEditor3D::ApplyHistoryStep(bool isUndo) {
     const bool canRun = isUndo ? m_history.CanUndo() : m_history.CanRedo();
     if (!canRun) {
-        m_statusMessage = isUndo ? "元に戻せる操作がありません" : "やり直せる操作がありません";
+        m_statusMessage = isUndo ? "Undoできる操作がありません" : "Redoできる操作がありません";
         return false;
     }
     const std::string label = isUndo ? m_history.GetUndoLabel() : m_history.GetRedoLabel();
@@ -279,7 +279,7 @@ bool VoxelEditor3D::ApplyHistoryStep(bool isUndo) {
     if (succeeded) {
         CancelTransientToolStates();
         m_selection.PruneMissingBlocks(m_voxelMap);
-        m_statusMessage = std::string(isUndo ? "元に戻す: " : "やり直す: ") + label;
+        m_statusMessage = std::string(isUndo ? "Undo: " : "Redo: ") + label;
         return true;
     }
     return false;

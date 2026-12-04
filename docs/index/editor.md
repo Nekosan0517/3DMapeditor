@@ -27,13 +27,13 @@ GetActiveFillBounds:11, ApplyFill:31, ClearFillRegion:73, SetFillCorners:112, Se
 HandleMouseActions:11, HandlePlaceToolClick:59, HandleSelectToolClick:72, UpdateMoveToolDrag:124, HandleFillToolClick:165, HandlePasteToolClick:215
 
 ### `src/core3d/VoxelEditorRender.cpp` (190L) [VoxelEditor3D::]
-DrawSimpleHoverPreview(anon):15, RenderScene:27, RenderUI:178
+DrawSimpleHoverPreview(anon):15, RenderScene:27, RenderUI:177
 
 ### `src/core3d/VoxelEditorShortcuts.cpp` (182L)
 VoxelEditor3D::HandleKeyboardShortcuts:12
 
-### `src/core3d/VoxelEditorUI.cpp` (331L) [Core3D::VoxelEditorUI::]
-DrawToolAndHistorySection(anon):15, DrawSelectionAndClipboardSection(anon):60, DrawBulkFillSection(anon):123, DrawPaletteSection(anon):174, DrawGridAndIoSection(anon):224, RenderHudOverlay:264, RenderToolsWindow:287
+### `src/core3d/VoxelEditorUI.cpp` (349L) [Core3D::VoxelEditorUI::]
+DrawEditorPanel(anon):15, DrawToolAndHistorySection(anon):36, DrawSelectionAndClipboardSection(anon):81, DrawBulkFillSection(anon):144, DrawPaletteSection(anon):195, DrawGridAndIoSection(anon):245, RenderHudOverlay:285, RenderToolsWindow:312
 
 ### `src/core3d/VoxelEditorUI.h` (21L)
 ns VoxelEditorUI:9, RenderHudOverlay:11, RenderToolsWindow:13

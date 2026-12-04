@@ -4,7 +4,7 @@
 
 namespace Core3D {
 
-// Renders the 3D editor's DxLib HUD overlay and Dear ImGui tool panel.
+// Renders the 3D editor's Dear ImGui panels (help overlay & tool panel).
 // Separated from VoxelEditor3D to keep editing logic decoupled from UI layout.
 namespace VoxelEditorUI {
 

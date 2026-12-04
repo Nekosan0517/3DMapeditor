@@ -3,7 +3,6 @@
 #endif
 #include "core3d/VoxelEditorUI.h"
 
-#include "DxLib.h"
 #include "core3d/ImGuiManager.h"
 #include <imgui.h>
 
@@ -11,6 +10,28 @@ namespace Core3D {
 namespace VoxelEditorUI {
 
 namespace {
+
+template <typename BodyFn>
+void DrawEditorPanel(
+    const char* title,
+    const ImVec2& defaultPos,
+    const ImVec2& defaultSize,
+    ImGuiWindowFlags flags,
+    BodyFn&& drawBody) {
+    if (!ImGuiManager::IsInitialized()) {
+        return;
+    }
+
+    ImGui::SetNextWindowPos(defaultPos, ImGuiCond_FirstUseEver);
+    if (defaultSize.x > 0.0f && defaultSize.y > 0.0f) {
+        ImGui::SetNextWindowSize(defaultSize, ImGuiCond_FirstUseEver);
+    }
+
+    if (ImGui::Begin(title, nullptr, flags)) {
+        drawBody();
+    }
+    ImGui::End();
+}
 
 void DrawToolAndHistorySection(VoxelEditor3D& editor) {
     ImGui::Text("ツール (1〜4キー)");
@@ -33,7 +54,7 @@ void DrawToolAndHistorySection(VoxelEditor3D& editor) {
     ImGui::SameLine();
     drawModeButton("2:選択", VoxelToolMode::Select);
     ImGui::SameLine();
-    drawModeButton("3:一括", VoxelToolMode::Fill);
+    drawModeButton("3:一括配置", VoxelToolMode::Fill);
     ImGui::SameLine();
     drawModeButton("4:移動", VoxelToolMode::Move);
     ImGui::SameLine();
@@ -44,17 +65,17 @@ void DrawToolAndHistorySection(VoxelEditor3D& editor) {
     // Undo / Redo controls
     const auto& history = editor.GetHistory();
     ImGui::BeginDisabled(!history.CanUndo());
-    if (ImGui::Button("元に戻す (Ctrl+Z)")) {
+    if (ImGui::Button("Undo (Ctrl+Z)")) {
         editor.Undo();
     }
     ImGui::EndDisabled();
     ImGui::SameLine();
     ImGui::BeginDisabled(!history.CanRedo());
-    if (ImGui::Button("やり直す (Ctrl+Y)")) {
+    if (ImGui::Button("Redo (Ctrl+Y)")) {
         editor.Redo();
     }
     ImGui::EndDisabled();
-    ImGui::TextDisabled("履歴: 戻す %zu / やり直し %zu", history.GetUndoCount(), history.GetRedoCount());
+    ImGui::TextDisabled("履歴: Undo %zu / Redo %zu", history.GetUndoCount(), history.GetRedoCount());
 }
 
 void DrawSelectionAndClipboardSection(VoxelEditor3D& editor) {
@@ -113,7 +134,7 @@ void DrawSelectionAndClipboardSection(VoxelEditor3D& editor) {
         }
         if (auto box = sel.GetBoxBounds()) {
             ImGui::SameLine();
-            if (ImGui::SmallButton("選択範囲を一括ツールへ")) {
+            if (ImGui::SmallButton("選択範囲を一括配置へ")) {
                 editor.SetFillCorners(box->min, box->max);
             }
         }
@@ -262,26 +283,30 @@ void DrawGridAndIoSection(
 } // namespace
 
 void RenderHudOverlay(const VoxelEditor3D& editor) {
-    const unsigned int titleColor = GetColor(160, 220, 255);
-    const unsigned int textColor = GetColor(225, 225, 225);
-    int y = 10;
-    const int step = 18;
-
-    DrawFormatString(10, y, titleColor, "[3Dマップエディタ] ツール: %s", ToolModeToDisplayName(editor.GetToolMode())); y += step;
-    if (editor.GetToolMode() == VoxelToolMode::Fill) {
-        DrawFormatString(10, y, titleColor, "  一括手順: %s (Esc:取消 | Enter:実行 | Ctrl+Z:戻す)",
-            FillStepToDisplayName(editor.GetFillStep()));
-        y += step;
-    }
-    DrawFormatString(10, y, textColor, "  視点: 右ドラッグ 回転 | 中ドラッグ 平行移動 | ホイール 拡大縮小 | C リセット"); y += step;
-    DrawFormatString(10, y, textColor, "  ツール: [1]配置 | [2]範囲選択 | [3]一括配置(Enter) | [4]移動(ドラッグ)"); y += step;
-    DrawFormatString(10, y, textColor, "  編集: Ctrl+クリック 選択 | Ctrl+Shift+クリック 複数選択 | Shift+クリック/Del 削除"); y += step;
-    DrawFormatString(10, y, textColor, "  操作: Ctrl+C コピー | Ctrl+X 切取 | Ctrl+V 貼付 | Ctrl+Z/Y 戻す/やり直し | WASD 向き"); y += step;
-    DrawFormatString(10, y, textColor, "  レイヤーY: %d (↑/↓) | ブロック: %zu | 選択: %zu | コピー: %zu",
-        editor.GetActiveLayerY(),
-        editor.GetMap().GetBlockCount(),
-        editor.GetSelection().GetSelectedBlockCount(),
-        editor.GetClipboard().GetBlockCount());
+    DrawEditorPanel(
+        "操作ヘルプ",
+        ImVec2(10.0f, 10.0f),
+        ImVec2(0.0f, 0.0f),
+        ImGuiWindowFlags_AlwaysAutoResize,
+        [&]() {
+            const ImVec4 accentColor(0.63f, 0.86f, 1.0f, 1.0f);
+            ImGui::TextColored(accentColor, "ツール: %s", ToolModeToDisplayName(editor.GetToolMode()));
+            if (editor.GetToolMode() == VoxelToolMode::Fill) {
+                ImGui::TextColored(accentColor, "一括配置手順: %s (Esc:取消 | Enter:実行 | Ctrl+Z:Undo)",
+                    FillStepToDisplayName(editor.GetFillStep()));
+            }
+            ImGui::Separator();
+            ImGui::Text("視点: 右ドラッグ 回転 | 中ドラッグ 平行移動 | ホイール 拡大縮小 | C リセット");
+            ImGui::Text("ツール: [1]配置 | [2]範囲選択 | [3]一括配置(Enter) | [4]移動(ドラッグ)");
+            ImGui::Text("編集: Ctrl+クリック 選択 | Ctrl+Shift+クリック 複数選択 | Shift+クリック/Del 削除");
+            ImGui::Text("操作: Ctrl+C コピー | Ctrl+X 切取 | Ctrl+V 貼付 | Ctrl+Z/Y Undo/Redo | WASD 向き");
+            ImGui::Separator();
+            ImGui::TextDisabled("レイヤーY: %d (↑/↓) | ブロック: %zu | 選択: %zu | コピー: %zu",
+                editor.GetActiveLayerY(),
+                editor.GetMap().GetBlockCount(),
+                editor.GetSelection().GetSelectedBlockCount(),
+                editor.GetClipboard().GetBlockCount());
+        });
 }
 
 void RenderToolsWindow(
@@ -290,41 +315,34 @@ void RenderToolsWindow(
     int /*screenHeight*/,
     const FileDialogFn& openFileDialog) {
 
-    if (!ImGuiManager::IsInitialized()) {
-        return;
-    }
+    DrawEditorPanel(
+        "3Dマップ編集ツール",
+        ImVec2(static_cast<float>(screenWidth - 380), 10.0f),
+        ImVec2(370.0f, 680.0f),
+        ImGuiWindowFlags_None,
+        [&]() {
+            if (ImGui::Button("視点リセット (C)")) {
+                editor.ResetCameraAndSelection();
+            }
+            ImGui::SameLine();
+            ImGui::Checkbox("配置時に自動追従", &editor.AutoFollowPlacedBlock());
+            ImGui::TextWrapped("状態: %s", editor.GetStatusMessage().c_str());
+            ImGui::Separator();
 
-    ImGui::SetNextWindowPos(ImVec2(static_cast<float>(screenWidth - 380), 10.0f), ImGuiCond_FirstUseEver);
-    ImGui::SetNextWindowSize(ImVec2(370.0f, 680.0f), ImGuiCond_FirstUseEver);
+            DrawToolAndHistorySection(editor);
+            ImGui::Separator();
 
-    if (!ImGui::Begin("3Dマップ編集ツール")) {
-        ImGui::End();
-        return;
-    }
+            DrawSelectionAndClipboardSection(editor);
+            ImGui::Separator();
 
-    if (ImGui::Button("視点リセット (C)")) {
-        editor.ResetCameraAndSelection();
-    }
-    ImGui::SameLine();
-    ImGui::Checkbox("配置時に自動追従", &editor.AutoFollowPlacedBlock());
-    ImGui::TextWrapped("状態: %s", editor.GetStatusMessage().c_str());
-    ImGui::Separator();
+            DrawBulkFillSection(editor);
+            ImGui::Separator();
 
-    DrawToolAndHistorySection(editor);
-    ImGui::Separator();
+            DrawPaletteSection(editor, openFileDialog);
+            ImGui::Separator();
 
-    DrawSelectionAndClipboardSection(editor);
-    ImGui::Separator();
-
-    DrawBulkFillSection(editor);
-    ImGui::Separator();
-
-    DrawPaletteSection(editor, openFileDialog);
-    ImGui::Separator();
-
-    DrawGridAndIoSection(editor, openFileDialog);
-
-    ImGui::End();
+            DrawGridAndIoSection(editor, openFileDialog);
+        });
 }
 
 } // namespace VoxelEditorUI
