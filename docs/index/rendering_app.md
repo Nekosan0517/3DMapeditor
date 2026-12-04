@@ -5,13 +5,13 @@
 ### `src/app/Config.h` (25L)
 class Config:6
 
-### `src/app/FileDialog.cpp` (43L)
-FileDialog::Show:8
+### `src/app/FileDialog.cpp` (93L)
+Utf8ToWide(anon):11, Utf8FilterToWide(anon):24, WideToAcp(anon):43, FileDialog::Show:58
 
 ### `src/app/FileDialog.h` (16L)
 ns FileDialog:6, Show:11
 
-### `src/app/Win.cpp` (64L)
+### `src/app/Win.cpp` (66L)
 WinMain:11
 
 ### `src/core3d/Camera3D.cpp` (321L) [Camera3D::]

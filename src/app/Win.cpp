@@ -11,6 +11,8 @@ constexpr int WINDOW_MODE = TRUE; // ボーダレスウィンドウ表示
 int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine, int nCmdShow)
 {
     // --- 初期化フェーズ ---
+    SetUseCharCodeFormat(DX_CHARCODEFORMAT_UTF8);
+    SetMainWindowText("3Dマップエディタ");
     SetUseDirect3DVersion(DX_DIRECT3D_11);
     ChangeWindowMode(WINDOW_MODE);
     SetWindowStyleMode(7);

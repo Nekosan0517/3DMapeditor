@@ -260,7 +260,7 @@ private:
     bool m_isCtrlHeld = false;
 
     // Status message for ImGui feedback
-    std::string m_statusMessage = "Ready";
+    std::string m_statusMessage = "準備完了";
 
     // Edge-detection & UI click-through suppression states
     bool m_prevLeftMouse = false;

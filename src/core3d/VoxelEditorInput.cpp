@@ -21,12 +21,12 @@ void VoxelEditor3D::HandleMouseActions() {
             }
             else {
                 SelectBlockAt(m_hoverHit->hitCoord);
-                m_statusMessage = "Selected block at " + FormatCoord(m_hoverHit->hitCoord);
+                m_statusMessage = FormatCoord(m_hoverHit->hitCoord) + " を選択";
             }
         }
         else if (!m_isShiftHeld) {
             ClearSelection();
-            m_statusMessage = "Selection cleared";
+            m_statusMessage = "選択を解除しました";
         }
         return;
     }
@@ -38,7 +38,7 @@ void VoxelEditor3D::HandleMouseActions() {
         case VoxelToolMode::Move: {
             m_selection.PruneMissingBlocks(m_voxelMap);
             if (!m_selection.HasSelectedBlocks()) {
-                m_statusMessage = "Move: no blocks selected (use Select tool or Ctrl+Click)";
+                m_statusMessage = "移動: ブロックが未選択です (選択ツールか Ctrl+クリック)";
                 break;
             }
             auto cursor = GetCurrentGridCursorCoord(true);
@@ -49,7 +49,7 @@ void VoxelEditor3D::HandleMouseActions() {
             m_moveStartCoord = *cursor;
             m_moveDragPlaneY = cursor->y;
             m_moveDelta = { 0, 0, 0 };
-            m_statusMessage = "Dragging selection... (release Left Mouse to place, Down/Up for Y)";
+            m_statusMessage = "移動ドラッグ中... (左クリックを離して確定 / ↑↓で高さ変更)";
             break;
         }
         case VoxelToolMode::Paste:  HandlePasteToolClick();  break;
@@ -59,7 +59,7 @@ void VoxelEditor3D::HandleMouseActions() {
 void VoxelEditor3D::HandlePlaceToolClick() {
     if (m_isShiftHeld) {
         if (m_hoverHit && RemoveBlockAt(m_hoverHit->hitCoord)) {
-            m_statusMessage = "Deleted block";
+            m_statusMessage = "ブロックを削除しました";
         }
         return;
     }
@@ -86,7 +86,7 @@ void VoxelEditor3D::HandleSelectToolClick() {
     }
 
     if (!m_isSelectingBoxSecondCorner) {
-        CommitStateChange("Select Box Start", nullptr, [&](VoxelEditorStateSnapshot& state) {
+        CommitStateChange("範囲選択開始", nullptr, [&](VoxelEditorStateSnapshot& state) {
             VoxelSelection nextSel;
             nextSel.BeginBox(*cursor);
             state.selection = nextSel.CaptureSnapshot();
@@ -94,10 +94,10 @@ void VoxelEditor3D::HandleSelectToolClick() {
             state.toolMode = VoxelToolMode::Select;
         });
         m_selectHoverEndCoord = *cursor;
-        m_statusMessage = "Select box start: " + FormatCoord(*cursor) + " - click end corner";
+        m_statusMessage = "選択開始: " + FormatCoord(*cursor) + " - 終点をクリック";
     }
     else {
-        CommitStateChange("Select Box", nullptr, [&](VoxelEditorStateSnapshot& state) {
+        CommitStateChange("範囲選択", nullptr, [&](VoxelEditorStateSnapshot& state) {
             bool hasBlocks = false;
             ModifySelectionSnapshot(state.selection, [&](VoxelSelection& sel) {
                 sel.UpdateBox(*cursor);
@@ -112,11 +112,11 @@ void VoxelEditor3D::HandleSelectToolClick() {
         m_selectHoverEndCoord.reset();
         if (m_selection.HasSelectedBlocks()) {
             FocusCameraOnSelection();
-            m_statusMessage = "Selected " + std::to_string(m_selection.GetSelectedBlockCount()) +
-                " block(s) -> Move mode (Left Drag to move)";
+            m_statusMessage = std::to_string(m_selection.GetSelectedBlockCount()) +
+                " 個を選択 → 移動モード (左ドラッグで移動)";
         }
         else {
-            m_statusMessage = "No blocks in box";
+            m_statusMessage = "範囲内にブロックがありません";
         }
     }
 }
@@ -130,7 +130,7 @@ void VoxelEditor3D::UpdateMoveToolDrag(bool canUseLeftMouse, bool leftDown) {
         if (!leftDown) {
             m_isDraggingMove = false;
             m_moveDelta = { 0, 0, 0 };
-            m_statusMessage = "Move cancelled";
+            m_statusMessage = "移動をキャンセルしました";
         }
         return;
     }
@@ -158,7 +158,7 @@ void VoxelEditor3D::UpdateMoveToolDrag(bool canUseLeftMouse, bool leftDown) {
         MoveSelectedBlocks(delta);
     }
     else {
-        m_statusMessage = "Move: drag to relocate selected blocks";
+        m_statusMessage = "移動: 選択ブロックを左ドラッグで移動";
     }
 }
 
@@ -168,20 +168,20 @@ void VoxelEditor3D::HandleFillToolClick() {
         if (!cursor) {
             return;
         }
-        CommitStateChange("Fill: Set Origin", nullptr, [&](VoxelEditorStateSnapshot& state) {
+        CommitStateChange("一括: 起点設定", nullptr, [&](VoxelEditorStateSnapshot& state) {
             state.toolMode = VoxelToolMode::Fill;
             state.fill.step = FillSelectionStep::SelectPlaneXZ;
             state.fill.cornerA = *cursor;
             state.fill.cornerB = *cursor;
         });
-        m_statusMessage = "Fill [1/3] Origin " + FormatCoord(*cursor) + " - click XZ plane on grid";
+        m_statusMessage = "一括 [1/3] 起点 " + FormatCoord(*cursor) + " - XZ範囲をクリック";
         return;
     }
 
     if (m_fillStep == FillSelectionStep::SelectPlaneXZ) {
         const VoxelCoord planeEnd = m_fillHoverPlaneCoord.value_or(m_fillCornerA);
         const bool useXY = ShouldUseXYVerticalPlane(m_camera);
-        CommitStateChange("Fill: Set Plane XZ", nullptr, [&](VoxelEditorStateSnapshot& state) {
+        CommitStateChange("一括: XZ範囲設定", nullptr, [&](VoxelEditorStateSnapshot& state) {
             state.toolMode = VoxelToolMode::Fill;
             state.fill.step = FillSelectionStep::SelectHeightY;
             state.fill.cornerB = { planeEnd.x, state.fill.cornerA.y, planeEnd.z };
@@ -189,14 +189,14 @@ void VoxelEditor3D::HandleFillToolClick() {
         });
         const auto bounds = VoxelBounds::FromCorners(m_fillCornerA, m_fillCornerB);
         const auto sz = bounds.GetSize();
-        m_statusMessage = "Fill [2/3] Plane " + std::to_string(sz.x) + "x" + std::to_string(sz.z) +
-            " - move vertically & click Height Y";
+        m_statusMessage = "一括 [2/3] 平面 " + std::to_string(sz.x) + "x" + std::to_string(sz.z) +
+            " - 上下に動かして高さYをクリック";
         return;
     }
 
     if (m_fillStep == FillSelectionStep::SelectHeightY) {
         const int targetY = m_fillHoverHeightY.value_or(m_fillCornerA.y);
-        CommitStateChange("Fill: Set Height Y", nullptr, [&](VoxelEditorStateSnapshot& state) {
+        CommitStateChange("一括: 高さY設定", nullptr, [&](VoxelEditorStateSnapshot& state) {
             state.toolMode = VoxelToolMode::Fill;
             state.fill.step = FillSelectionStep::Ready;
             state.fill.cornerB = { state.fill.cornerB.x, targetY, state.fill.cornerB.z };
@@ -206,8 +206,8 @@ void VoxelEditor3D::HandleFillToolClick() {
         }
         else {
             const auto bounds = VoxelBounds::FromCorners(m_fillCornerA, m_fillCornerB);
-            m_statusMessage = "Fill [3/3] Ready (" + FormatDimensions(bounds.GetSize()) +
-                ") - press Enter or Apply Fill";
+            m_statusMessage = "一括 [3/3] 準備完了 (" + FormatDimensions(bounds.GetSize()) +
+                ") - Enter または 一括配置 で実行";
         }
     }
 }

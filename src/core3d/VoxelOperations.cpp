@@ -6,15 +6,15 @@ namespace Core3D {
 
 const char* FillShapeToDisplayName(VoxelFillShape shape) {
     switch (shape) {
-        case VoxelFillShape::SolidBox:        return "Solid Box (Cuboid)";
-        case VoxelFillShape::HollowBox:       return "Hollow Box (Room Shell)";
-        case VoxelFillShape::WallsOnly:       return "Walls Only (4 Sides)";
-        case VoxelFillShape::FloorAndCeiling: return "Floor & Ceiling";
-        case VoxelFillShape::PlaneXZ:         return "Plane XZ (Ground / Roof)";
-        case VoxelFillShape::PlaneXY:         return "Plane XY (Wall along X)";
-        case VoxelFillShape::PlaneZY:         return "Plane ZY (Wall along Z)";
+        case VoxelFillShape::SolidBox:        return "直方体（中詰め）";
+        case VoxelFillShape::HollowBox:       return "中空ボックス（部屋）";
+        case VoxelFillShape::WallsOnly:       return "壁のみ（4面）";
+        case VoxelFillShape::FloorAndCeiling: return "床と天井";
+        case VoxelFillShape::PlaneXZ:         return "水平面 XZ（床・屋根）";
+        case VoxelFillShape::PlaneXY:         return "垂直面 XY（X軸壁）";
+        case VoxelFillShape::PlaneZY:         return "垂直面 ZY（Z軸壁）";
     }
-    return "Solid Box (Cuboid)";
+    return "直方体（中詰め）";
 }
 
 std::vector<VoxelCoord> GenerateFillCoords(

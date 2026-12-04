@@ -58,16 +58,16 @@ void VoxelEditor3D::HandleKeyboardShortcuts() {
     if (IsKeyJustPressed(KEY_INPUT_ESCAPE)) {
         if (m_isDraggingMove) {
             CancelTransientToolStates();
-            m_statusMessage = "Move cancelled";
+            m_statusMessage = "移動をキャンセルしました";
         }
         else if (m_isSelectingBoxSecondCorner) {
-            CommitStateChange("Cancel Select Box", nullptr, [](VoxelEditorStateSnapshot& state) {
+            CommitStateChange("範囲選択取消", nullptr, [](VoxelEditorStateSnapshot& state) {
                 ModifySelectionSnapshot(state.selection, [](VoxelSelection& sel) {
                     sel.ClearBox();
                 });
                 state.isSelectingBoxSecondCorner = false;
             });
-            m_statusMessage = "Select box cancelled";
+            m_statusMessage = "範囲選択をキャンセルしました";
         }
         else if (m_toolMode == VoxelToolMode::Fill && m_fillStep != FillSelectionStep::Idle) {
             ResetFillCorners(true);
@@ -77,7 +77,7 @@ void VoxelEditor3D::HandleKeyboardShortcuts() {
         }
         else if (!m_selection.IsEmpty()) {
             ClearSelection(true);
-            m_statusMessage = "Selection cleared";
+            m_statusMessage = "選択を解除しました";
         }
         else if (m_toolMode != VoxelToolMode::Place) {
             SetToolMode(VoxelToolMode::Place);
@@ -100,9 +100,9 @@ void VoxelEditor3D::HandleKeyboardShortcuts() {
             if (IsHorizontalFacing(m_placementFacing)) {
                 m_lastHorizontalPlacementFacing = m_placementFacing;
             }
-            m_statusMessage = std::string("Placement facing: ") +
-                FacingToString(m_placementFacing) + " (" +
-                std::to_string(QuarterTurnToDegrees(m_placementTurn)) + " deg)";
+            m_statusMessage = std::string("配置向き: ") +
+                FacingToDisplayName(m_placementFacing) + " (" +
+                std::to_string(QuarterTurnToDegrees(m_placementTurn)) + "°)";
         };
 
         if (m_toolMode == VoxelToolMode::Paste && !m_clipboard.IsEmpty()) {
@@ -123,12 +123,12 @@ void VoxelEditor3D::HandleKeyboardShortcuts() {
         }
         else if (m_rotateHoveredOnR && m_hoverHit) {
             if (RotateBlockAt(m_hoverHit->hitCoord, step)) {
-                m_statusMessage = std::string("Rotated hovered block ") + OrientStepToString(step);
+                m_statusMessage = std::string("指したブロックを回転 (") + OrientStepToString(step) + ")";
             }
         }
         else if (auto primary = m_selection.GetPrimaryCoord(); primary && m_voxelMap.HasBlock(*primary)) {
             if (RotateBlockAt(*primary, step)) {
-                m_statusMessage = std::string("Rotated selected block ") + OrientStepToString(step);
+                m_statusMessage = std::string("選択ブロックを回転 (") + OrientStepToString(step) + ")";
             }
         }
         else {
@@ -173,7 +173,7 @@ void VoxelEditor3D::HandleKeyboardShortcuts() {
         IsKeyJustPressed(KEY_INPUT_BACK)) {
         if (!DeleteSelectedBlocks()) {
             if (m_hoverHit && RemoveBlockAt(m_hoverHit->hitCoord)) {
-                m_statusMessage = "Deleted hovered block";
+                m_statusMessage = "指したブロックを削除しました";
             }
         }
     }

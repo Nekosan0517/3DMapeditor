@@ -13,12 +13,12 @@ namespace Core3D {
 bool VoxelEditor3D::CopySelection() {
     auto blocks = m_selection.CollectSelectedBlocks(m_voxelMap);
     if (blocks.empty()) {
-        m_statusMessage = "Copy failed: no blocks selected";
+        m_statusMessage = "コピー失敗: ブロックが選択されていません";
         return false;
     }
 
     m_clipboard.CopyFrom(blocks);
-    m_statusMessage = "Copied " + std::to_string(blocks.size()) + " block(s) [" +
+    m_statusMessage = std::to_string(blocks.size()) + " 個をコピー [" +
         FormatDimensions(m_clipboard.GetDimensions()) + "]";
     return true;
 }
@@ -30,7 +30,7 @@ bool VoxelEditor3D::CutSelection() {
 
     const auto coords = ExtractCoords(m_selection.CollectSelectedBlocks(m_voxelMap));
     auto cmd = VoxelBatchCommand::CreateFromMutations(
-        "Cut " + std::to_string(coords.size()) + " Block(s)",
+        "切取 (" + std::to_string(coords.size()) + "個)",
         m_voxelMap,
         {},
         coords);
@@ -40,7 +40,7 @@ bool VoxelEditor3D::CutSelection() {
 
     const std::string label = cmd->GetLabel();
     if (CommitStateChange(label, std::move(cmd), ClearSelectionInSnapshot)) {
-        m_statusMessage = "Cut " + std::to_string(coords.size()) + " block(s) to clipboard";
+        m_statusMessage = std::to_string(coords.size()) + " 個を切り取りました";
         return true;
     }
     return false;
@@ -48,12 +48,12 @@ bool VoxelEditor3D::CutSelection() {
 
 bool VoxelEditor3D::EnterPasteMode() {
     if (m_clipboard.IsEmpty()) {
-        m_statusMessage = "Paste failed: clipboard is empty";
+        m_statusMessage = "貼付失敗: クリップボードが空です";
         return false;
     }
     SetToolMode(VoxelToolMode::Paste);
-    m_statusMessage = "Paste mode (" + std::to_string(m_clipboard.GetBlockCount()) +
-        " blocks) - Left Click to place, R to rotate";
+    m_statusMessage = "貼付モード (" + std::to_string(m_clipboard.GetBlockCount()) +
+        "個) - 左クリックで配置 / A・Dで回転";
     return true;
 }
 
@@ -64,7 +64,7 @@ bool VoxelEditor3D::PasteAt(const VoxelCoord& anchorCoord) {
 
     auto placed = m_clipboard.InstantiateAt(anchorCoord);
     auto cmd = VoxelBatchCommand::CreateFromMutations(
-        "Paste " + std::to_string(placed.size()) + " Block(s)",
+        "貼付 (" + std::to_string(placed.size()) + "個)",
         m_voxelMap,
         placed,
         {});
@@ -74,7 +74,7 @@ bool VoxelEditor3D::PasteAt(const VoxelCoord& anchorCoord) {
 
     const std::string label = cmd->GetLabel();
     if (CommitStateChange(label, std::move(cmd), ClearSelectionInSnapshot)) {
-        m_statusMessage = "Pasted " + std::to_string(placed.size()) + " block(s) at " + FormatCoord(anchorCoord);
+        m_statusMessage = std::to_string(placed.size()) + " 個を " + FormatCoord(anchorCoord) + " に貼付";
         return true;
     }
     return false;
@@ -85,7 +85,7 @@ void VoxelEditor3D::RotateClipboard(bool clockwise) {
         return;
     }
     m_clipboard.RotateY(clockwise);
-    m_statusMessage = std::string(clockwise ? "Rotated clipboard +90 deg [" : "Rotated clipboard -90 deg [") +
+    m_statusMessage = std::string(clockwise ? "クリップボードを +90° 回転 [" : "クリップボードを -90° 回転 [") +
         FormatDimensions(m_clipboard.GetDimensions()) + "]";
 }
 
@@ -129,11 +129,11 @@ void VoxelEditor3D::PopulateDemoBlocks(bool recordHistory) {
     if (recordHistory) {
         const auto existingCoords = ExtractCoords(m_voxelMap.GetAllBlocks());
         auto cmd = VoxelBatchCommand::CreateFromMutations(
-            "Populate Demo Scene",
+            "デモ配置",
             m_voxelMap,
             demoBlocks,
             existingCoords);
-        CommitStateChange("Populate Demo Scene", std::move(cmd), ClearSelectionInSnapshot);
+        CommitStateChange("デモ配置", std::move(cmd), ClearSelectionInSnapshot);
     }
     else {
         m_voxelMap.Clear();
@@ -143,18 +143,18 @@ void VoxelEditor3D::PopulateDemoBlocks(bool recordHistory) {
         ResetEditorSessionState();
     }
 
-    m_statusMessage = "Populated demo voxel scene";
+    m_statusMessage = "デモシーンを配置しました";
 }
 
 void VoxelEditor3D::ClearMap() {
     auto all = m_voxelMap.GetAllBlocks();
     if (all.empty()) {
-        m_statusMessage = "Map is already empty";
+        m_statusMessage = "マップは既に空です";
         return;
     }
 
     auto cmd = VoxelBatchCommand::CreateFromMutations(
-        "Clear Map",
+        "全消去",
         m_voxelMap,
         {},
         ExtractCoords(all));
@@ -162,14 +162,14 @@ void VoxelEditor3D::ClearMap() {
         return;
     }
 
-    if (CommitStateChange("Clear Map", std::move(cmd), ClearSelectionInSnapshot)) {
-        m_statusMessage = "Cleared 3D voxel map";
+    if (CommitStateChange("全消去", std::move(cmd), ClearSelectionInSnapshot)) {
+        m_statusMessage = "マップを全消去しました";
     }
 }
 
 bool VoxelEditor3D::SaveToJson(const std::string& path) {
     bool ok = MapJsonSerializer::SaveVoxelMap(path, m_voxelMap);
-    m_statusMessage = ok ? ("Saved: " + path) : "Failed to save Voxel JSON";
+    m_statusMessage = ok ? ("保存完了: " + path) : "JSON保存に失敗しました";
     return ok;
 }
 
@@ -177,10 +177,10 @@ bool VoxelEditor3D::LoadFromJson(const std::string& path) {
     bool ok = MapJsonSerializer::LoadVoxelMap(path, m_voxelMap);
     if (ok) {
         ResetEditorSessionState();
-        m_statusMessage = "Loaded " + std::to_string(m_voxelMap.GetBlockCount()) + " blocks";
+        m_statusMessage = std::to_string(m_voxelMap.GetBlockCount()) + " 個を読み込みました";
     }
     else {
-        m_statusMessage = "Failed to load Voxel JSON";
+        m_statusMessage = "JSON読込に失敗しました";
     }
     return ok;
 }
@@ -189,13 +189,13 @@ bool VoxelEditor3D::RegisterModelBlock(const std::string& path) {
     std::string err;
     auto loaded = m_modelCache.GetOrLoad(path, &err);
     if (!loaded) {
-        m_statusMessage = "Model load failed: " + err;
+        m_statusMessage = "モデル読込失敗: " + err;
         return false;
     }
 
     std::string stem = std::filesystem::path(path).stem().string();
     std::string blockId = "model_" + stem;
-    m_registry.Register({ blockId, "Model: " + stem + " (Oriented)", { 230, 210, 140 }, true, path });
+    m_registry.Register({ blockId, "モデル: " + stem + "（向き対応）", { 230, 210, 140 }, true, path });
     const auto& defs = m_registry.GetAll();
     for (size_t i = 0; i < defs.size(); ++i) {
         if (defs[i].id == blockId) {
@@ -203,7 +203,7 @@ bool VoxelEditor3D::RegisterModelBlock(const std::string& path) {
             break;
         }
     }
-    m_statusMessage = "Registered model (" + std::to_string(loaded->totalTriangles) + " tris): " + stem;
+    m_statusMessage = "モデル登録完了 (" + std::to_string(loaded->totalTriangles) + " 三角形): " + stem;
     return true;
 }
 

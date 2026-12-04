@@ -118,6 +118,18 @@ inline const char* FacingToString(BlockFacing facing) {
     return "north";
 }
 
+inline const char* FacingToDisplayName(BlockFacing facing) {
+    switch (facing) {
+        case BlockFacing::North: return "北 (+Z)";
+        case BlockFacing::East:  return "東 (+X)";
+        case BlockFacing::South: return "南 (-Z)";
+        case BlockFacing::West:  return "西 (-X)";
+        case BlockFacing::Up:    return "上 (+Y)";
+        case BlockFacing::Down:  return "下 (-Y)";
+    }
+    return "北 (+Z)";
+}
+
 inline BlockFacing StringToFacing(const std::string& str) {
     if (str == "east")  return BlockFacing::East;
     if (str == "south") return BlockFacing::South;
@@ -171,10 +183,10 @@ inline bool IsHorizontalFacing(BlockFacing facing) {
 
 inline const char* OrientStepToString(BlockOrientStep step) {
     switch (step) {
-        case BlockOrientStep::Left:  return "-90";
-        case BlockOrientStep::Right: return "+90";
-        case BlockOrientStep::Up:    return "Up";
-        case BlockOrientStep::Down:  return "Down";
+        case BlockOrientStep::Left:  return "-90°";
+        case BlockOrientStep::Right: return "+90°";
+        case BlockOrientStep::Up:    return "上";
+        case BlockOrientStep::Down:  return "下";
     }
     return "";
 }

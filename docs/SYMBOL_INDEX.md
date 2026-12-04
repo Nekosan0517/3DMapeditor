@@ -6,9 +6,9 @@
 
 | Module | Files | Total Lines |
 |--------|------:|------------:|
-| `src/app/` | 4 | 148 |
-| `src/core3d/` | 35 | 5270 |
-| **Total** | **39** | **5418** |
+| `src/app/` | 4 | 200 |
+| `src/core3d/` | 35 | 5307 |
+| **Total** | **39** | **5507** |
 
 ## Split Indexes
 
@@ -23,14 +23,14 @@
 | File | Lines | Index |
 |------|------:|-------|
 | `src/app/Config.h` | 25 | [`index/rendering_app.md`](index/rendering_app.md) |
-| `src/app/FileDialog.cpp` | 43 | [`index/rendering_app.md`](index/rendering_app.md) |
+| `src/app/FileDialog.cpp` | 93 | [`index/rendering_app.md`](index/rendering_app.md) |
 | `src/app/FileDialog.h` | 16 | [`index/rendering_app.md`](index/rendering_app.md) |
-| `src/app/Win.cpp` | 64 | [`index/rendering_app.md`](index/rendering_app.md) |
+| `src/app/Win.cpp` | 66 | [`index/rendering_app.md`](index/rendering_app.md) |
 | `src/core3d/BlockRegistry.cpp` | 42 | [`index/voxel_core.md`](index/voxel_core.md) |
 | `src/core3d/BlockRegistry.h` | 42 | [`index/voxel_core.md`](index/voxel_core.md) |
 | `src/core3d/Camera3D.cpp` | 321 | [`index/rendering_app.md`](index/rendering_app.md) |
 | `src/core3d/Camera3D.h` | 79 | [`index/rendering_app.md`](index/rendering_app.md) |
-| `src/core3d/ImGuiManager.cpp` | 171 | [`index/editor.md`](index/editor.md) |
+| `src/core3d/ImGuiManager.cpp` | 196 | [`index/editor.md`](index/editor.md) |
 | `src/core3d/ImGuiManager.h` | 28 | [`index/editor.md`](index/editor.md) |
 | `src/core3d/MapJsonSerializer.cpp` | 153 | [`index/voxel_core.md`](index/voxel_core.md) |
 | `src/core3d/MapJsonSerializer.h` | 32 | [`index/voxel_core.md`](index/voxel_core.md) |
@@ -60,5 +60,5 @@
 | `src/core3d/VoxelRenderer3D.h` | 70 | [`index/rendering_app.md`](index/rendering_app.md) |
 | `src/core3d/VoxelSelection.cpp` | 238 | [`index/voxel_core.md`](index/voxel_core.md) |
 | `src/core3d/VoxelSelection.h` | 100 | [`index/voxel_core.md`](index/voxel_core.md) |
-| `src/core3d/VoxelTypes.h` | 293 | [`index/voxel_core.md`](index/voxel_core.md) |
+| `src/core3d/VoxelTypes.h` | 305 | [`index/voxel_core.md`](index/voxel_core.md) |
 

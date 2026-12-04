@@ -10,23 +10,23 @@ namespace Core3D {
 
 const char* ToolModeToDisplayName(VoxelToolMode mode) {
     switch (mode) {
-        case VoxelToolMode::Place:  return "Place";
-        case VoxelToolMode::Select: return "Select";
-        case VoxelToolMode::Fill:   return "Fill (3D Box/Plane)";
-        case VoxelToolMode::Move:   return "Move";
-        case VoxelToolMode::Paste:  return "Paste";
+        case VoxelToolMode::Place:  return "配置";
+        case VoxelToolMode::Select: return "選択";
+        case VoxelToolMode::Fill:   return "一括配置";
+        case VoxelToolMode::Move:   return "移動";
+        case VoxelToolMode::Paste:  return "貼付";
     }
-    return "Place";
+    return "配置";
 }
 
 const char* FillStepToDisplayName(FillSelectionStep step) {
     switch (step) {
-        case FillSelectionStep::Idle:          return "1/3: Pick Origin";
-        case FillSelectionStep::SelectPlaneXZ: return "2/3: Pick Plane XZ";
-        case FillSelectionStep::SelectHeightY: return "3/3: Pick Height Y";
-        case FillSelectionStep::Ready:         return "Ready (Enter to Apply)";
+        case FillSelectionStep::Idle:          return "1/3: 起点をクリック";
+        case FillSelectionStep::SelectPlaneXZ: return "2/3: XZ範囲をクリック";
+        case FillSelectionStep::SelectHeightY: return "3/3: 高さYをクリック";
+        case FillSelectionStep::Ready:         return "準備完了 (Enterで実行)";
     }
-    return "1/3: Pick Origin";
+    return "1/3: 起点をクリック";
 }
 
 VoxelEditor3D::VoxelEditor3D() {
@@ -319,12 +319,12 @@ void VoxelEditor3D::CancelTransientToolStates() {
 void VoxelEditor3D::ResetCameraAndSelection() {
     ClearSelection(true);
     m_camera.Reset();
-    m_statusMessage = "Camera & selection reset";
+    m_statusMessage = "視点と選択をリセットしました";
 }
 
 void VoxelEditor3D::SetToolMode(VoxelToolMode mode) {
     if (mode == VoxelToolMode::Paste && m_clipboard.IsEmpty()) {
-        m_statusMessage = "Clipboard is empty (copy blocks first with Ctrl+C)";
+        m_statusMessage = "クリップボードが空です (先に Ctrl+C でコピー)";
         return;
     }
     CancelTransientToolStates();
@@ -341,10 +341,10 @@ void VoxelEditor3D::SetToolMode(VoxelToolMode mode) {
     }
     m_toolMode = mode;
     if (mode == VoxelToolMode::Move && !m_selection.HasSelectedBlocks()) {
-        m_statusMessage = "Tool: Move (select blocks first with Select or Ctrl+Click)";
+        m_statusMessage = "ツール: 移動 (先に選択ツールか Ctrl+クリックで選択)";
     }
     else {
-        m_statusMessage = std::string("Tool: ") + ToolModeToDisplayName(mode);
+        m_statusMessage = std::string("ツール: ") + ToolModeToDisplayName(mode);
     }
 }
 

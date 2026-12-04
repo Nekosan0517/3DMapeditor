@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <cmath>
 #include <d3d11.h>
+#include <filesystem>
 #include <imgui.h>
 #include <imgui_impl_dx11.h>
 #include <imgui_impl_win32.h>
@@ -65,6 +66,29 @@ LRESULT CALLBACK DxLibImGuiWndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lP
     SetUseHookWinProcReturnValue(FALSE);
     return 0;
 }
+void LoadJapaneseUiFont() {
+    ImGuiIO& io = ImGui::GetIO();
+    constexpr const char* kFontCandidates[] = {
+        "C:\\Windows\\Fonts\\YuGothM.ttc",
+        "C:\\Windows\\Fonts\\meiryo.ttc",
+        "C:\\Windows\\Fonts\\msgothic.ttc",
+    };
+
+    for (const char* fontPath : kFontCandidates) {
+        std::error_code ec;
+        if (!std::filesystem::exists(fontPath, ec) || ec) {
+            continue;
+        }
+        if (io.Fonts->AddFontFromFileTTF(
+                fontPath,
+                16.0f,
+                nullptr,
+                io.Fonts->GetGlyphRangesJapanese()) != nullptr) {
+            return;
+        }
+    }
+}
+
 } // namespace
 
 bool ImGuiManager::Init() {
@@ -84,6 +108,7 @@ bool ImGuiManager::Init() {
     ImGui::CreateContext();
 
     ImGui::StyleColorsDark();
+    LoadJapaneseUiFont();
 
     if (!ImGui_ImplWin32_Init(hwnd)) {
         ImGui::DestroyContext();

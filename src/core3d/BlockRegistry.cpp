@@ -11,14 +11,14 @@ void BlockRegistry::RegisterDefaults() {
     m_indexById.clear();
 
     // Standard structural blocks
-    Register({ "stone",   "Stone",   { 130, 135, 145 }, false, "" });
-    Register({ "grass",   "Grass",   {  95, 165,  85 }, false, "" });
-    Register({ "wood",    "Wood",    { 165, 120,  75 }, false, "" });
+    Register({ "stone",   "石",   { 130, 135, 145 }, false, "" });
+    Register({ "grass",   "草",   {  95, 165,  85 }, false, "" });
+    Register({ "wood",    "木材", { 165, 120,  75 }, false, "" });
 
     // Functional blocks supporting facing & 90-degree rotation
-    Register({ "stairs",  "Stairs (Oriented)",  { 195, 160,  95 }, true, "" });
-    Register({ "switch",  "Switch (Oriented)",  { 220,  95,  85 }, true, "" });
-    Register({ "spawner", "Spawner (Oriented)", { 155,  95, 210 }, true, "" });
+    Register({ "stairs",  "階段（向き対応）",     { 195, 160,  95 }, true, "" });
+    Register({ "switch",  "スイッチ（向き対応）", { 220,  95,  85 }, true, "" });
+    Register({ "spawner", "スポナー（向き対応）", { 155,  95, 210 }, true, "" });
 }
 
 void BlockRegistry::Register(const BlockDefinition& def) {

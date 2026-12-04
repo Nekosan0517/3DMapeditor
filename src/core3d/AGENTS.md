@@ -1,7 +1,7 @@
 # `src/core3d/` 編集規約
 
 - **Undo/Redo 一貫性**: `VoxelMap` を変更する編集操作は必ず `VoxelBatchCommand` 経由で `VoxelHistory::Execute()` を通す（直接変更禁止）
-- **画面表示文字列**: DxLib が `_MBCS` 動作のためリテラルは ASCII のみ（日本語表示は `SetUseCharCodeFormat(DX_CHARCODEFORMAT_UTF8)` 導入後）
+- **画面表示文字列**: `Win.cpp` で `SetUseCharCodeFormat(DX_CHARCODEFORMAT_UTF8)`・`ImGuiManager` で日本語フォント導入済み。UI文字列は UTF-8 日本語可
 - **描画責務分離**: パス・マップ・プレビュー描画は `VoxelRenderer3D`、編集グリッド描画は `VoxelGridRenderer`
 - **サイズ原則**: 新規・既存問わず 400行厳守（250行超を目安に責務分離）
 - **`VoxelEditor3D` 実装配置**:

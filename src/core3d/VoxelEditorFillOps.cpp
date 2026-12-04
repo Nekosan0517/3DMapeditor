@@ -31,7 +31,7 @@ std::optional<VoxelBounds> VoxelEditor3D::GetActiveFillBounds() const {
 bool VoxelEditor3D::ApplyFill() {
     auto bounds = GetActiveFillBounds();
     if (!bounds) {
-        m_statusMessage = "Fill failed: pick Origin, Plane XZ, and Height Y first";
+        m_statusMessage = "一括配置失敗: 先に起点・XZ範囲・高さYを指定してください";
         return false;
     }
 
@@ -42,7 +42,7 @@ bool VoxelEditor3D::ApplyFill() {
         return false;
     }
 
-    std::string label = std::string("Fill ") + FillShapeToDisplayName(m_fillShape) +
+    std::string label = std::string("一括配置: ") + FillShapeToDisplayName(m_fillShape) +
         " (" + std::to_string(blocks.size()) + ")";
 
     auto cmd = VoxelBatchCommand::CreateFromMutations(
@@ -51,7 +51,7 @@ bool VoxelEditor3D::ApplyFill() {
         blocks,
         {});
     if (!cmd) {
-        m_statusMessage = "Fill: no blocks changed";
+        m_statusMessage = "一括配置: 変更なし";
         return false;
     }
 
@@ -59,21 +59,21 @@ bool VoxelEditor3D::ApplyFill() {
         state.fill.step = FillSelectionStep::Idle;
     });
     if (committed) {
-        m_statusMessage = "Filled " + std::to_string(blocks.size()) + " block(s) [" +
+        m_statusMessage = std::to_string(blocks.size()) + " 個を一括配置 [" +
             FillShapeToDisplayName(m_fillShape) + "]";
         if (truncated) {
-            m_statusMessage += " (capped at limit)";
+            m_statusMessage += "（上限に達しました）";
         }
         return true;
     }
-    m_statusMessage = "Fill: no blocks changed";
+    m_statusMessage = "一括配置: 変更なし";
     return false;
 }
 
 bool VoxelEditor3D::ClearFillRegion() {
     auto bounds = GetActiveFillBounds();
     if (!bounds) {
-        m_statusMessage = "Clear region failed: pick fill region first";
+        m_statusMessage = "範囲消去失敗: 先に範囲を指定してください";
         return false;
     }
 
@@ -85,11 +85,11 @@ bool VoxelEditor3D::ClearFillRegion() {
     }
 
     if (toRemove.empty()) {
-        m_statusMessage = "Clear region: no blocks in bounds";
+        m_statusMessage = "範囲消去: 範囲内にブロックがありません";
         return false;
     }
 
-    std::string label = "Clear Region (" + std::to_string(toRemove.size()) + ")";
+    std::string label = "範囲消去 (" + std::to_string(toRemove.size()) + ")";
     auto cmd = VoxelBatchCommand::CreateFromMutations(
         label,
         m_voxelMap,
@@ -103,7 +103,7 @@ bool VoxelEditor3D::ClearFillRegion() {
         state.fill.step = FillSelectionStep::Idle;
     });
     if (committed) {
-        m_statusMessage = "Cleared " + std::to_string(toRemove.size()) + " block(s) in fill region";
+        m_statusMessage = "範囲内の " + std::to_string(toRemove.size()) + " 個を消去";
         return true;
     }
     return false;
@@ -111,7 +111,7 @@ bool VoxelEditor3D::ClearFillRegion() {
 
 void VoxelEditor3D::SetFillCorners(const VoxelCoord& cornerA, const VoxelCoord& cornerB, bool recordHistory) {
     if (recordHistory) {
-        const bool committed = CommitStateChange("Fill: Set Region", nullptr, [&](VoxelEditorStateSnapshot& state) {
+        const bool committed = CommitStateChange("一括: 範囲設定", nullptr, [&](VoxelEditorStateSnapshot& state) {
             state.toolMode = VoxelToolMode::Fill;
             if (state.isSelectingBoxSecondCorner) {
                 ModifySelectionSnapshot(state.selection, [](VoxelSelection& sel) {
@@ -124,7 +124,7 @@ void VoxelEditor3D::SetFillCorners(const VoxelCoord& cornerA, const VoxelCoord& 
             state.fill.cornerB = cornerB;
         });
         if (committed) {
-            m_statusMessage = "Fill region updated";
+            m_statusMessage = "一括範囲を更新しました";
             return;
         }
     }
@@ -146,7 +146,7 @@ void VoxelEditor3D::SetFillShape(VoxelFillShape shape) {
         return;
     }
     CommitStateChange(
-        std::string("Fill Shape: ") + FillShapeToDisplayName(shape),
+        std::string("一括形状: ") + FillShapeToDisplayName(shape),
         nullptr,
         [shape](VoxelEditorStateSnapshot& state) {
             state.fill.shape = shape;
@@ -156,20 +156,20 @@ void VoxelEditor3D::SetFillShape(VoxelFillShape shape) {
 void VoxelEditor3D::ResetFillCorners(bool recordHistory) {
     CancelTransientToolStates();
     if (recordHistory) {
-        const bool committed = CommitStateChange("Fill: Reset Region", nullptr, [](VoxelEditorStateSnapshot& state) {
+        const bool committed = CommitStateChange("一括: 範囲リセット", nullptr, [](VoxelEditorStateSnapshot& state) {
             state.fill.step = FillSelectionStep::Idle;
             state.fill.cornerA = { 0, 0, 0 };
             state.fill.cornerB = { 0, 0, 0 };
         });
         if (committed) {
-            m_statusMessage = "Fill corners reset";
+            m_statusMessage = "一括範囲をリセットしました";
             return;
         }
     }
     m_fillStep = FillSelectionStep::Idle;
     m_fillCornerA = { 0, 0, 0 };
     m_fillCornerB = { 0, 0, 0 };
-    m_statusMessage = "Fill corners reset";
+    m_statusMessage = "一括範囲をリセットしました";
 }
 
 } // namespace Core3D

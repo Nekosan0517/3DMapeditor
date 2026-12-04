@@ -33,7 +33,7 @@ flowchart TD
 
 - **ビルド系**: CMake 3.21+ / Ninja / MSVC C++20 (`/utf-8`)。`cmake` / `git` は PATH 未登録のため `.\scripts\verify.ps1` / `.\scripts\git.cmd` 必須
 - **日本語 Windows + Ninja 回避**: `/utf-8` 下での `/showIncludes` 文字化け対策として `CMakeLists.txt` で `CMAKE_CL_SHOWINCLUDES_PREFIX` を補正済み
-- **DxLib / 文字コード**: DxLib は `packages/DxLib.vc.3.2.4.3/build/native`（git 管理外、`.\scripts\restore_dxlib.ps1` で復元）。`_MBCS` 動作のため画面文字列は ASCII 限定
+- **DxLib / 文字コード**: DxLib は `packages/DxLib.vc.3.2.4.3/build/native`（git 管理外、`.\scripts\restore_dxlib.ps1` で復元）。`SetUseCharCodeFormat(DX_CHARCODEFORMAT_UTF8)` + ImGui 日本語フォント読込済み
 - **vcpkg**: `vcpkg.json`（ImGui DX11/Win32, nlohmann/json, Assimp）は `build/vcpkg_installed/` へ自動展開
 - **インクルードパス**: `src/` のみ登録（ファイル名単体 `#include` はビルドエラー）
 - **編集履歴原則**: `VoxelMap` 変更は `VoxelBatchCommand` + `VoxelHistory::Execute()` 経由必須

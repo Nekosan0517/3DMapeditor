@@ -36,7 +36,7 @@ void VoxelEditor3D::PlaceBlockAt(const VoxelCoord& coord) {
     const std::string displayName = def->displayName;
 
     auto cmd = VoxelBatchCommand::CreateFromMutations(
-        "Place " + displayName,
+        "配置: " + displayName,
         m_voxelMap,
         { block },
         {});
@@ -57,7 +57,7 @@ void VoxelEditor3D::PlaceBlockAt(const VoxelCoord& coord) {
         if (m_autoFollowPlacedBlock) {
             FocusCameraOnSelection();
         }
-        m_statusMessage = "Placed " + displayName + " at " + FormatCoord(coord);
+        m_statusMessage = displayName + " を " + FormatCoord(coord) + " に配置";
     }
 }
 
@@ -67,7 +67,7 @@ bool VoxelEditor3D::RemoveBlockAt(const VoxelCoord& coord) {
     }
 
     auto cmd = VoxelBatchCommand::CreateFromMutations(
-        "Delete Block",
+        "ブロック削除",
         m_voxelMap,
         {},
         { coord });
@@ -94,7 +94,7 @@ bool VoxelEditor3D::DeleteSelectedBlocks() {
 
     const auto coords = ExtractCoords(blocks);
     auto cmd = VoxelBatchCommand::CreateFromMutations(
-        "Delete " + std::to_string(coords.size()) + " Block(s)",
+        "削除 (" + std::to_string(coords.size()) + "個)",
         m_voxelMap,
         {},
         coords);
@@ -104,7 +104,7 @@ bool VoxelEditor3D::DeleteSelectedBlocks() {
 
     const std::string label = cmd->GetLabel();
     if (CommitStateChange(label, std::move(cmd), ClearSelectionInSnapshot)) {
-        m_statusMessage = "Deleted " + std::to_string(coords.size()) + " selected block(s)";
+        m_statusMessage = "選択ブロック " + std::to_string(coords.size()) + " 個を削除";
         return true;
     }
     return false;
@@ -126,7 +126,7 @@ bool VoxelEditor3D::RotateBlockAt(const VoxelCoord& coord, BlockOrientStep step)
     rotated.hasOrientation = true;
 
     auto cmd = VoxelBatchCommand::CreateFromMutations(
-        std::string("Rotate Block ") + OrientStepToString(step),
+        std::string("ブロック回転 (") + OrientStepToString(step) + ")",
         m_voxelMap,
         { rotated },
         {});
@@ -155,13 +155,13 @@ bool VoxelEditor3D::RotateSelectedBlocks(BlockOrientStep step) {
     }
 
     auto cmd = VoxelBatchCommand::CreateFromMutations(
-        std::string("Rotate Selected ") + OrientStepToString(step),
+        std::string("選択回転 (") + OrientStepToString(step) + ")",
         m_voxelMap,
         blocks,
         {});
 
     if (m_history.Execute(std::move(cmd), m_voxelMap)) {
-        m_statusMessage = "Rotated " + std::to_string(blocks.size()) + " selected block(s)";
+        m_statusMessage = "選択ブロック " + std::to_string(blocks.size()) + " 個を回転";
         return true;
     }
     return false;
@@ -187,7 +187,7 @@ bool VoxelEditor3D::MoveSelectedBlocks(const VoxelCoord& delta) {
     }
 
     auto cmd = VoxelBatchCommand::CreateFromMutations(
-        "Move " + std::to_string(movedBlocks.size()) + " Block(s)",
+        "移動 (" + std::to_string(movedBlocks.size()) + "個)",
         m_voxelMap,
         movedBlocks,
         oldCoords);
@@ -212,7 +212,7 @@ bool VoxelEditor3D::MoveSelectedBlocks(const VoxelCoord& delta) {
 
     if (committed) {
         FocusCameraOnSelection();
-        m_statusMessage = "Moved " + std::to_string(movedBlocks.size()) + " block(s) by " + FormatCoord(delta);
+        m_statusMessage = std::to_string(movedBlocks.size()) + " 個を " + FormatCoord(delta) + " 移動";
         return true;
     }
     return false;
@@ -229,7 +229,7 @@ void VoxelEditor3D::SelectBlockAt(const VoxelCoord& coord) {
     if (!m_voxelMap.HasBlock(coord)) {
         return;
     }
-    const bool committed = CommitStateChange("Select Block", nullptr, [&](VoxelEditorStateSnapshot& state) {
+    const bool committed = CommitStateChange("ブロック選択", nullptr, [&](VoxelEditorStateSnapshot& state) {
         ModifySelectionSnapshot(state.selection, [&](VoxelSelection& sel) {
             sel.SelectSingle(coord);
         });
@@ -246,7 +246,7 @@ void VoxelEditor3D::ToggleBlockSelectionAt(const VoxelCoord& coord) {
     if (!m_voxelMap.HasBlock(coord)) {
         return;
     }
-    CommitStateChange("Toggle Selection", nullptr, [&](VoxelEditorStateSnapshot& state) {
+    CommitStateChange("選択切替", nullptr, [&](VoxelEditorStateSnapshot& state) {
         ModifySelectionSnapshot(state.selection, [&](VoxelSelection& sel) {
             sel.ClearBox();
             sel.ToggleBlock(coord);
@@ -254,13 +254,13 @@ void VoxelEditor3D::ToggleBlockSelectionAt(const VoxelCoord& coord) {
         state.isSelectingBoxSecondCorner = false;
     });
     FocusCameraOnSelection();
-    m_statusMessage = "Selected blocks: " + std::to_string(m_selection.GetSelectedBlockCount());
+    m_statusMessage = "選択中: " + std::to_string(m_selection.GetSelectedBlockCount()) + " 個";
 }
 
 void VoxelEditor3D::ClearSelection(bool recordHistory) {
     CancelTransientToolStates();
     if (recordHistory) {
-        if (CommitStateChange("Clear Selection", nullptr, ClearSelectionInSnapshot)) {
+        if (CommitStateChange("選択解除", nullptr, ClearSelectionInSnapshot)) {
             return;
         }
     }
@@ -271,7 +271,7 @@ void VoxelEditor3D::ClearSelection(bool recordHistory) {
 bool VoxelEditor3D::ApplyHistoryStep(bool isUndo) {
     const bool canRun = isUndo ? m_history.CanUndo() : m_history.CanRedo();
     if (!canRun) {
-        m_statusMessage = isUndo ? "Nothing to Undo" : "Nothing to Redo";
+        m_statusMessage = isUndo ? "元に戻せる操作がありません" : "やり直せる操作がありません";
         return false;
     }
     const std::string label = isUndo ? m_history.GetUndoLabel() : m_history.GetRedoLabel();
@@ -279,7 +279,7 @@ bool VoxelEditor3D::ApplyHistoryStep(bool isUndo) {
     if (succeeded) {
         CancelTransientToolStates();
         m_selection.PruneMissingBlocks(m_voxelMap);
-        m_statusMessage = std::string(isUndo ? "Undo: " : "Redo: ") + label;
+        m_statusMessage = std::string(isUndo ? "元に戻す: " : "やり直す: ") + label;
         return true;
     }
     return false;
