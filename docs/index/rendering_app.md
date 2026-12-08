@@ -92,8 +92,8 @@ class VoxelGridRenderer:9
 ### `src/core3d/VoxelPreviewRenderer.cpp` (323L) [VoxelRenderer3D::]
 struct BatchFaceSpec:15, GetBatchFaceSpecs(anon):21, FlushDynamicPolygons(anon):33, AppendDynamicFace(anon):51, DrawHoverPreview:90, DrawSelectedHighlight:117, DrawSelectedBlocks:127, DrawBoundsBox:183, DrawGhostBlocks:212, DrawOrientationIndicator:294
 
-### `src/core3d/VoxelRaycast.cpp` (262L) [Core3D::]
-IntersectRayAABB(anon):14, RaycastVoxelMap:70, RaycastEditPlane:186, RaycastHorizontalPlaneAtOrigin:190, ShouldUseXYVerticalPlane:219, RaycastVerticalHeight:227
+### `src/core3d/VoxelRaycast.cpp` (278L) [Core3D::]
+IntersectRayAABB(anon):14, MakeRaycastHit(anon):68, RaycastVoxelMap:82, RaycastEditPlane:202, RaycastHorizontalPlaneAtOrigin:206, ShouldUseXYVerticalPlane:235, RaycastVerticalHeight:243
 
 ### `src/core3d/VoxelRenderer3D.cpp` (150L) [VoxelRenderer3D::]
 EnsureFillLightsInitialized(anon):16, GetWireframeTextureHandle:37, Begin3DPass:71, End3DPass:93, Shutdown:105, DrawVoxelMap:120

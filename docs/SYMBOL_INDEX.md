@@ -7,8 +7,8 @@
 | Module | Files | Total Lines |
 |--------|------:|------------:|
 | `src/app/` | 4 | 200 |
-| `src/core3d/` | 57 | 9378 |
-| **Total** | **61** | **9578** |
+| `src/core3d/` | 57 | 9394 |
+| **Total** | **61** | **9594** |
 
 ## Split Indexes
 
@@ -77,7 +77,7 @@
 | `src/core3d/VoxelOperations.cpp` | 230 | [`index/voxel_core.md`](index/voxel_core.md) |
 | `src/core3d/VoxelOperations.h` | 67 | [`index/voxel_core.md`](index/voxel_core.md) |
 | `src/core3d/VoxelPreviewRenderer.cpp` | 323 | [`index/rendering_app.md`](index/rendering_app.md) |
-| `src/core3d/VoxelRaycast.cpp` | 262 | [`index/rendering_app.md`](index/rendering_app.md) |
+| `src/core3d/VoxelRaycast.cpp` | 278 | [`index/rendering_app.md`](index/rendering_app.md) |
 | `src/core3d/VoxelRenderer3D.cpp` | 150 | [`index/rendering_app.md`](index/rendering_app.md) |
 | `src/core3d/VoxelRenderer3D.h` | 78 | [`index/rendering_app.md`](index/rendering_app.md) |
 | `src/core3d/VoxelSelection.cpp` | 238 | [`index/voxel_core.md`](index/voxel_core.md) |
