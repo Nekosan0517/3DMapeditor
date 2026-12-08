@@ -50,7 +50,7 @@
 |---|---|---|
 | `src/core3d/` | 3D ボクセルエディタ本体・編集規約 (`AGENTS.md`) | 可 |
 | `src/app/` | `WinMain`・定数・Win32 ダイアログ | 可 |
-| `docs/` | 索引・自動生成分割シンボル索引・設計要点 | 可 |
+| `docs/` | 索引・自動生成分割シンボル索引・設計要点・操作マニュアル (`manual.html`, `manual_assets/`) | 可 |
 | `scripts/` | `verify.ps1`, `git.cmd`, `generate_index.ps1`, `restore_dxlib.ps1` | 必要時 |
 | `.agents/` | PreToolUse トークン効率ガードフック (`hooks.json`, `hooks/guard.js`) | 必要時 |
 | `packages/`, `vcpkg_installed/`, `x64/`, `obj/`, `.vs/` | DxLib NuGet・vcpkg・MSBuild 生成物（git 管理外） | 禁止 |

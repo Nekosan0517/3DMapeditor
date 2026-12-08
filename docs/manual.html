@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>3Dマップエディタ 操作マニュアル</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --ink: #1e293b;
+      --muted: #526074;
+      --border: #dce3ec;
+      --accent: #2563eb;
+      --accent-soft: #eff6ff;
+      --accent-dark: #1d4ed8;
+      --badge-green: #15803d;
+      --badge-green-bg: #dcfce7;
+      --shadow: 0 6px 20px rgba(15, 23, 42, 0.06);
+      --radius: 12px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: "Segoe UI", "Yu Gothic UI", "Meiryo", sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.65;
+    }
+
+    header {
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+      color: #ffffff;
+      padding: 36px 20px 28px;
+    }
+
+    .header-inner {
+      max-width: 1080px;
+      margin: 0 auto;
+    }
+
+    .header-inner h1 {
+      margin: 0 0 8px;
+      font-size: 1.9rem;
+      letter-spacing: 0.02em;
+    }
+
+    .header-inner p {
+      margin: 0 0 18px;
+      color: #cbd5e1;
+      font-size: 0.98rem;
+    }
+
+    nav.toc {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    nav.toc a {
+      display: inline-block;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      color: #ffffff;
+      text-decoration: none;
+      font-size: 0.9rem;
+      font-weight: 600;
+      transition: background 0.15s ease;
+    }
+
+    nav.toc a:hover {
+      background: rgba(255, 255, 255, 0.26);
+    }
+
+    main {
+      max-width: 1080px;
+      margin: 28px auto 60px;
+      padding: 0 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+    }
+
+    section.card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 26px 28px;
+    }
+
+    .section-head {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+      border-bottom: 2px solid var(--accent-soft);
+      padding-bottom: 10px;
+    }
+
+    .step-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 1rem;
+      flex-shrink: 0;
+    }
+
+    .section-head h2 {
+      margin: 0;
+      font-size: 1.35rem;
+    }
+
+    .split {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+
+    .figure-box {
+      margin: 0;
+    }
+
+    .figure-box img {
+      width: 100%;
+      height: auto;
+      display: block;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+      cursor: zoom-in;
+      transition: transform 0.15s ease;
+    }
+
+    .figure-box img:hover {
+      transform: translateY(-2px);
+    }
+
+    .figure-box figcaption {
+      margin-top: 8px;
+      font-size: 0.85rem;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    h3 {
+      margin: 0 0 8px;
+      font-size: 1.04rem;
+      color: var(--accent-dark);
+    }
+
+    h3 + ul, h3 + ol {
+      margin-top: 0;
+    }
+
+    .block-gap {
+      margin-top: 16px;
+    }
+
+    ul, ol {
+      padding-left: 20px;
+      margin: 0 0 12px;
+    }
+
+    li {
+      margin-bottom: 6px;
+    }
+
+    kbd {
+      display: inline-block;
+      padding: 1px 6px;
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 0.84em;
+      font-weight: 700;
+      color: #0f172a;
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      border-bottom-width: 2px;
+      border-radius: 5px;
+      vertical-align: baseline;
+    }
+
+    .tip {
+      background: var(--accent-soft);
+      border-left: 4px solid var(--accent);
+      padding: 10px 14px;
+      border-radius: 0 8px 8px 0;
+      font-size: 0.92rem;
+      margin-top: 12px;
+    }
+
+    .tip strong {
+      color: var(--accent-dark);
+    }
+
+    .area-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin: 10px 0 14px;
+    }
+
+    .area-item {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 12px;
+      font-size: 0.9rem;
+    }
+
+    .area-item strong {
+      display: block;
+      color: var(--ink);
+      margin-bottom: 2px;
+    }
+
+    .area-item span {
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+
+    .shortcut-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.92rem;
+    }
+
+    th, td {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+    }
+
+    th {
+      background: #f8fafc;
+      color: var(--muted);
+      font-weight: 700;
+      width: 44%;
+    }
+
+    .pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      background: var(--badge-green-bg);
+      color: var(--badge-green);
+      margin-left: 6px;
+      vertical-align: middle;
+    }
+
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.85rem;
+      padding: 12px 20px 32px;
+    }
+
+    /* 画像拡大モーダル */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.86);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      z-index: 1000;
+      cursor: zoom-out;
+    }
+
+    .lightbox.open {
+      display: flex;
+    }
+
+    .lightbox img {
+      max-width: 96vw;
+      max-height: 92vh;
+      border-radius: 8px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    }
+
+    @media (max-width: 860px) {
+      .split, .shortcut-grid {
+        grid-template-columns: 1fr;
+      }
+      section.card {
+        padding: 20px 18px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <h1>3Dマップエディタ 操作マニュアル</h1>
+      <p>ボクセルベースの3Dマップ作成とオリジナルブロック制作を行うためのクイックガイド（画像はクリックで拡大できます）</p>
+      <nav class="toc">
+        <a href="#basics">1. 画面の見方と基本操作</a>
+        <a href="#tools">2. 一括配置・選択・コピペ</a>
+        <a href="#block-editor">3. 自作ブロック作成</a>
+        <a href="#shortcuts">4. ショートカット早見表</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <!-- セクション1: 画面の見方と基本操作 -->
+    <section id="basics" class="card">
+      <div class="section-head">
+        <span class="step-badge">1</span>
+        <h2>画面の見方と基本操作（マップ編集）</h2>
+      </div>
+
+      <div class="split">
+        <figure class="figure-box">
+          <img src="manual_assets/01_map_editor.png" alt="マップ編集モードのメイン画面" data-zoom>
+          <figcaption>図1: マップ編集モード（起動直後のデモ配置状態）</figcaption>
+        </figure>
+
+        <div>
+          <h3>画面の4つのエリア</h3>
+          <div class="area-grid">
+            <div class="area-item">
+              <strong>上部タブバー</strong>
+              <span>「マップ編集」と「ブロック編集」の切替、自作ブロック再スキャン</span>
+            </div>
+            <div class="area-item">
+              <strong>左上：操作ヘルプ</strong>
+              <span>現在のツール・操作ガイド・レイヤーY・ブロック数を常時表示</span>
+            </div>
+            <div class="area-item">
+              <strong>中央：3Dビュー</strong>
+              <span>グリッド上でブロックを配置・選択・回転するメイン作業領域</span>
+            </div>
+            <div class="area-item">
+              <strong>右：編集ツールパネル</strong>
+              <span>ツール切替・履歴・一括配置・ブロックパレット・JSON保存</span>
+            </div>
+          </div>
+
+          <h3>カメラ（視点）とブロック配置</h3>
+          <ul>
+            <li><strong>視点回転</strong>：マウス右ドラッグ ／ <strong>平行移動</strong>：中ドラッグ ／ <strong>拡大縮小</strong>：ホイール</li>
+            <li><strong>視点リセット</strong>：<kbd>C</kbd> キー（またはパネル上部の「視点リセット」）</li>
+            <li><strong>配置・削除</strong>：左クリックで配置、<kbd>Shift</kbd>+左クリック（または <kbd>Del</kbd> / <kbd>X</kbd>）で削除</li>
+            <li><strong>向きの変更</strong>：<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> で配置向きを90°ずつ回転</li>
+            <li><strong>編集高さ（レイヤーY）</strong>：<kbd>↑</kbd> / <kbd>↓</kbd> でグリッドの高さを上下移動</li>
+          </ul>
+
+          <div class="tip">
+            <strong>保存と読込：</strong>右パネル下部「グリッド・表示・保存」の<strong>JSON保存 / JSON読込</strong>でマップをファイルに保存・復元できます。
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- セクション2: 一括配置・選択・コピペ -->
+    <section id="tools" class="card">
+      <div class="section-head">
+        <span class="step-badge">2</span>
+        <h2>一括配置・範囲選択・移動・コピペ</h2>
+      </div>
+
+      <div class="split">
+        <figure class="figure-box">
+          <img src="manual_assets/02_bulk_fill.png" alt="一括配置ツールで中空ボックスの範囲を指定している画面" data-zoom>
+          <figcaption>図2: 一括配置ツール（4キー）で「中空ボックス」の範囲を指定中</figcaption>
+        </figure>
+
+        <div>
+          <h3>5つのツール切替（数字キー <kbd>1</kbd>〜<kbd>5</kbd>）</h3>
+          <ul>
+            <li><kbd>1</kbd> <strong>配置</strong>：1マスずつ配置（<kbd>Shift</kbd>+クリックで削除）</li>
+            <li><kbd>2</kbd> <strong>選択</strong>：ブロックをクリック選択（<kbd>Shift</kbd> で複数選択、選択中に <kbd>WASD</kbd> で回転）</li>
+            <li><kbd>3</kbd> <strong>範囲選択</strong>：始点と終点の2クリックで立体選択 → 自動で移動ツールへ移行</li>
+            <li><kbd>4</kbd> <strong>一括配置</strong>：床・壁・部屋（中空ボックス）・直方体をまとめて生成</li>
+            <li><kbd>5</kbd> <strong>移動</strong>：選択中のブロックを左ドラッグで移動（ドラッグ中に <kbd>↑</kbd><kbd>↓</kbd> で高さ変更）</li>
+          </ul>
+
+          <h3 class="block-gap">一括配置（Fill）の3ステップ</h3>
+          <ol>
+            <li><kbd>4</kbd> を押し、右パネルで形状（直方体・中空ボックス・壁のみ・平面など）を選択</li>
+            <li>3Dビューで <strong>①起点 → ②XZ平面の広さ → ③高さY</strong> の順に3回クリック</li>
+            <li>水色のプレビュー枠を確認し、<kbd>Enter</kbd>（または「一括配置」ボタン）で実行</li>
+          </ol>
+
+          <div class="tip">
+            <strong>コピー＆貼付：</strong>選択後に <kbd>Ctrl</kbd>+<kbd>C</kbd>（コピー）/ <kbd>Ctrl</kbd>+<kbd>X</kbd>（切取）→ <kbd>Ctrl</kbd>+<kbd>V</kbd> で貼付モードへ。貼付前に <kbd>A</kbd>/<kbd>D</kbd> で±90°回転できます。
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- セクション3: 自作ブロック作成 -->
+    <section id="block-editor" class="card">
+      <div class="section-head">
+        <span class="step-badge">3</span>
+        <h2>オリジナルブロック作成（ブロック編集）</h2>
+      </div>
+
+      <div class="split">
+        <figure class="figure-box">
+          <img src="manual_assets/03_block_editor.png" alt="ブロック編集モードで木のイスを作成している画面" data-zoom>
+          <figcaption>図3: ブロック編集モード（8x8x8解像度で「木のイス」を作成中）</figcaption>
+        </figure>
+
+        <div>
+          <h3>自作ブロックの作り方 <span class="pill">自動パレット反映</span></h3>
+          <ol>
+            <li>上部タブバーの<strong>「ブロック編集」</strong>をクリックしてモード切替</li>
+            <li>右パネルで解像度（<code>8x8x8</code> / <code>16x16x16</code> / <code>32x32x32</code>）を選択</li>
+            <li>「カラー・スポイト」で色を選び、枠内にミニボクセルを配置（マップ編集と同じツール・一括配置・コピペが使えます）</li>
+            <li><strong>ブロック名</strong>と<strong>フォルダ名</strong>（カテゴリ）を入力し、<strong>「1ブロックとして登録・保存」</strong>をクリック</li>
+          </ol>
+
+          <h3 class="block-gap">便利な機能</h3>
+          <ul>
+            <li><strong>スポイト</strong>：既存ボクセルにカーソルを合わせて <kbd>I</kbd> または <kbd>Alt</kbd>+クリックで色を取得</li>
+            <li><strong>向き対応</strong>：底面の黄色矢印側が正面（+Z）。「マップ配置時の向きに対応」をONにするとマップ上で回転可能</li>
+            <li><strong>外部3Dモデル</strong>：上部バー「フォルダを開く」で開く <code>user_blocks/</code> にモデルを置くと自動認識されます</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- セクション4: ショートカット早見表 -->
+    <section id="shortcuts" class="card">
+      <div class="section-head">
+        <span class="step-badge">4</span>
+        <h2>ショートカットキー早見表</h2>
+      </div>
+
+      <div class="shortcut-grid">
+        <table>
+          <thead>
+            <tr><th colspan="2">カメラ・基本編集</th></tr>
+          </thead>
+          <tbody>
+            <tr><th>右ドラッグ / 中ドラッグ</th><td>視点回転 / 平行移動</td></tr>
+            <tr><th>マウスホイール</th><td>拡大・縮小</td></tr>
+            <tr><th><kbd>C</kbd></th><td>視点・選択リセット</td></tr>
+            <tr><th><kbd>↑</kbd> / <kbd>↓</kbd></th><td>編集レイヤー Y の上下移動</td></tr>
+            <tr><th><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></th><td>配置向き回転（選択時は既存回転）</td></tr>
+            <tr><th><kbd>Shift</kbd> + 左クリック / <kbd>Del</kbd> / <kbd>X</kbd></th><td>ブロック削除</td></tr>
+            <tr><th><kbd>Esc</kbd></th><td>操作キャンセル / 選択解除</td></tr>
+          </tbody>
+        </table>
+
+        <table>
+          <thead>
+            <tr><th colspan="2">ツール・履歴・ブロック編集</th></tr>
+          </thead>
+          <tbody>
+            <tr><th><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd> <kbd>5</kbd></th><td>配置 / 選択 / 範囲選択 / 一括配置 / 移動</td></tr>
+            <tr><th><kbd>Enter</kbd></th><td>一括配置を実行</td></tr>
+            <tr><th><kbd>Ctrl</kbd> + <kbd>Z</kbd> / <kbd>Y</kbd></th><td>元に戻す (Undo) / やり直し (Redo)</td></tr>
+            <tr><th><kbd>Ctrl</kbd> + <kbd>C</kbd> / <kbd>X</kbd> / <kbd>V</kbd></th><td>コピー / 切り取り / 貼り付け</td></tr>
+            <tr><th>貼付中に <kbd>A</kbd> / <kbd>D</kbd></th><td>クリップボードを左・右90°回転</td></tr>
+            <tr><th><kbd>I</kbd> / <kbd>Alt</kbd> + 左クリック</th><td>スポイト（ブロック編集モードのみ）</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    3Dマップエディタ 操作マニュアル &mdash; <code>docs/manual.html</code>
+  </footer>
+
+  <div class="lightbox" id="lightbox" aria-hidden="true">
+    <img id="lightbox-img" src="" alt="">
+  </div>
+
+  <script>
+    (function () {
+      const lightbox = document.getElementById("lightbox");
+      const lightboxImg = document.getElementById("lightbox-img");
+      document.querySelectorAll("img[data-zoom]").forEach((img) => {
+        img.addEventListener("click", () => {
+          lightboxImg.src = img.src;
+          lightboxImg.alt = img.alt;
+          lightbox.classList.add("open");
+          lightbox.setAttribute("aria-hidden", "false");
+        });
+      });
+      lightbox.addEventListener("click", () => {
+        lightbox.classList.remove("open");
+        lightbox.setAttribute("aria-hidden", "true");
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && lightbox.classList.contains("open")) {
+          lightbox.classList.remove("open");
+          lightbox.setAttribute("aria-hidden", "true");
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
