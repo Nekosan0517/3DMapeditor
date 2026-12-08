@@ -40,11 +40,16 @@ std::shared_ptr<const ModelData3D> ModelCache::GetOrLoad(const std::string& file
 }
 
 void ModelCache::Invalidate(const std::string& filePath) {
-    m_cache.erase(filePath);
+    if (m_cache.erase(filePath) > 0) {
+        ++m_version;
+    }
 }
 
 void ModelCache::Clear() {
-    m_cache.clear();
+    if (!m_cache.empty()) {
+        m_cache.clear();
+        ++m_version;
+    }
 }
 
 } // namespace Core3D

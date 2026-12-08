@@ -24,6 +24,7 @@ void BlockRegistry::RegisterDefaults() {
 }
 
 void BlockRegistry::Register(const BlockDefinition& def) {
+    ++m_version;
     auto it = m_indexById.find(def.id);
     if (it != m_indexById.end()) {
         m_orderedList[it->second] = def;
@@ -34,6 +35,7 @@ void BlockRegistry::Register(const BlockDefinition& def) {
 }
 
 void BlockRegistry::SyncUserBlocks(const std::vector<BlockDefinition>& userDefs) {
+    ++m_version;
     std::vector<BlockDefinition> preserved;
     preserved.reserve(m_orderedList.size());
     for (const auto& def : m_orderedList) {

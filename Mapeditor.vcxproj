@@ -117,6 +117,8 @@
     <ClCompile Include="src\core3d\UserBlockManager.cpp" />
     <ClCompile Include="src\core3d\VoxelBlockAsset.cpp" />
     <ClCompile Include="src\core3d\VoxelBlockMeshBuilder.cpp" />
+    <ClCompile Include="src\core3d\VoxelChunkMeshBuilder.cpp" />
+    <ClCompile Include="src\core3d\VoxelChunkMeshCache.cpp" />
     <ClCompile Include="src\core3d\VoxelEditor3D.cpp" />
     <ClCompile Include="src\core3d\VoxelEditorActions.cpp" />
     <ClCompile Include="src\core3d\VoxelEditorBulkOps.cpp" />
@@ -150,6 +152,8 @@
     <ClInclude Include="src\core3d\UserBlockManager.h" />
     <ClInclude Include="src\core3d\VoxelBlockAsset.h" />
     <ClInclude Include="src\core3d\VoxelBlockMeshBuilder.h" />
+    <ClInclude Include="src\core3d\VoxelChunkMeshBuilder.h" />
+    <ClInclude Include="src\core3d\VoxelChunkMeshCache.h" />
     <ClInclude Include="src\core3d\VoxelEditor3D.h" />
     <ClInclude Include="src\core3d\VoxelEditorUI.h" />
     <ClInclude Include="src\core3d\VoxelEditorUICommon.h" />

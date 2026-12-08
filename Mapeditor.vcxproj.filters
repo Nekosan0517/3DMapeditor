@@ -57,6 +57,12 @@
     <ClCompile Include="src\core3d\VoxelBlockMeshBuilder.cpp">
       <Filter>src\core3d</Filter>
     </ClCompile>
+    <ClCompile Include="src\core3d\VoxelChunkMeshBuilder.cpp">
+      <Filter>src\core3d</Filter>
+    </ClCompile>
+    <ClCompile Include="src\core3d\VoxelChunkMeshCache.cpp">
+      <Filter>src\core3d</Filter>
+    </ClCompile>
     <ClCompile Include="src\core3d\VoxelEditor3D.cpp">
       <Filter>src\core3d</Filter>
     </ClCompile>
@@ -150,6 +156,12 @@
       <Filter>src\core3d</Filter>
     </ClInclude>
     <ClInclude Include="src\core3d\VoxelBlockMeshBuilder.h">
+      <Filter>src\core3d</Filter>
+    </ClInclude>
+    <ClInclude Include="src\core3d\VoxelChunkMeshBuilder.h">
+      <Filter>src\core3d</Filter>
+    </ClInclude>
+    <ClInclude Include="src\core3d\VoxelChunkMeshCache.h">
       <Filter>src\core3d</Filter>
     </ClInclude>
     <ClInclude Include="src\core3d\VoxelEditor3D.h">

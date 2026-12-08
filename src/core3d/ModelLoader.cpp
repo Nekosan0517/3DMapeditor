@@ -139,18 +139,99 @@ std::optional<ModelData3D> ModelLoader::Load(const std::string& filePath, std::s
     return model;
 }
 
+MeshData3D::~MeshData3D() {
+    ReleaseGpuBuffers();
+}
+
+MeshData3D::MeshData3D(MeshData3D&& other) noexcept
+    : name(std::move(other.name)),
+      vertices(std::move(other.vertices)),
+      indices(std::move(other.indices)),
+      diffuseTexturePath(std::move(other.diffuseTexturePath)),
+      gpuVertexBuf(other.gpuVertexBuf),
+      gpuIndexBuf(other.gpuIndexBuf),
+      gpuUploadAttempted(other.gpuUploadAttempted) {
+    other.gpuVertexBuf = -1;
+    other.gpuIndexBuf = -1;
+    other.gpuUploadAttempted = false;
+}
+
+MeshData3D& MeshData3D::operator=(MeshData3D&& other) noexcept {
+    if (this != &other) {
+        ReleaseGpuBuffers();
+        name = std::move(other.name);
+        vertices = std::move(other.vertices);
+        indices = std::move(other.indices);
+        diffuseTexturePath = std::move(other.diffuseTexturePath);
+        gpuVertexBuf = other.gpuVertexBuf;
+        gpuIndexBuf = other.gpuIndexBuf;
+        gpuUploadAttempted = other.gpuUploadAttempted;
+        other.gpuVertexBuf = -1;
+        other.gpuIndexBuf = -1;
+        other.gpuUploadAttempted = false;
+    }
+    return *this;
+}
+
+void MeshData3D::ReleaseGpuBuffers() const {
+    if (DxLib_IsInit() == TRUE) {
+        if (gpuVertexBuf != -1) {
+            DeleteVertexBuffer(gpuVertexBuf);
+        }
+        if (gpuIndexBuf != -1) {
+            DeleteIndexBuffer(gpuIndexBuf);
+        }
+    }
+    gpuVertexBuf = -1;
+    gpuIndexBuf = -1;
+    gpuUploadAttempted = false;
+}
+
+bool MeshData3D::EnsureGpuBuffers() const {
+    if (gpuVertexBuf != -1 && gpuIndexBuf != -1) {
+        return true;
+    }
+    if (gpuUploadAttempted || vertices.empty() || indices.size() < 3) {
+        return false;
+    }
+    gpuUploadAttempted = true;
+
+    const int vNum = static_cast<int>(vertices.size());
+    const int iNum = static_cast<int>(indices.size());
+    gpuVertexBuf = CreateVertexBuffer(vNum, DX_VERTEX_TYPE_NORMAL_3D);
+    gpuIndexBuf = CreateIndexBuffer(iNum, DX_INDEX_TYPE_16BIT);
+    if (gpuVertexBuf == -1 || gpuIndexBuf == -1) {
+        ReleaseGpuBuffers();
+        gpuUploadAttempted = true;
+        return false;
+    }
+
+    SetVertexBufferData(0, vertices.data(), vNum, gpuVertexBuf);
+    SetIndexBufferData(0, indices.data(), iNum, gpuIndexBuf);
+    return true;
+}
+
 void ModelLoader::Draw(const ModelData3D& model, int graphHandle) {
     for (const auto& mesh : model.meshes) {
         if (mesh.vertices.empty() || mesh.indices.size() < 3) {
             continue;
         }
-        DrawPolygonIndexed3D(
-            mesh.vertices.data(),
-            static_cast<int>(mesh.vertices.size()),
-            mesh.indices.data(),
-            static_cast<int>(mesh.indices.size() / 3),
-            graphHandle,
-            TRUE);
+        if (mesh.EnsureGpuBuffers()) {
+            DrawPolygonIndexed3D_UseVertexBuffer(
+                mesh.gpuVertexBuf,
+                mesh.gpuIndexBuf,
+                graphHandle,
+                TRUE);
+        }
+        else {
+            DrawPolygonIndexed3D(
+                mesh.vertices.data(),
+                static_cast<int>(mesh.vertices.size()),
+                mesh.indices.data(),
+                static_cast<int>(mesh.indices.size() / 3),
+                graphHandle,
+                TRUE);
+        }
     }
 }
 

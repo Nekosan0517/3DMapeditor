@@ -11,6 +11,41 @@ namespace {
 
 int g_fillLightHandle1 = -1;
 int g_fillLightHandle2 = -1;
+int g_wireframeTexHandle = -1;
+
+int EnsureWireframeTextureInitialized() {
+    if (g_wireframeTexHandle != -1) {
+        return g_wireframeTexHandle;
+    }
+
+    constexpr int kTexSize = 128;
+    constexpr int kBorderPx = 3;
+    const int softImg = MakeARGB8ColorSoftImage(kTexSize, kTexSize);
+    if (softImg == -1) {
+        return DX_NONE_GRAPH;
+    }
+
+    for (int y = 0; y < kTexSize; ++y) {
+        const int dy = (y < kTexSize - 1 - y) ? y : (kTexSize - 1 - y);
+        for (int x = 0; x < kTexSize; ++x) {
+            const int dx = (x < kTexSize - 1 - x) ? x : (kTexSize - 1 - x);
+            const int edgeDist = (dx < dy) ? dx : dy;
+            if (edgeDist < kBorderPx) {
+                DrawPixelSoftImage(softImg, x, y, 42, 42, 48, 255);
+            }
+            else if (edgeDist == kBorderPx) {
+                DrawPixelSoftImage(softImg, x, y, 145, 145, 152, 255);
+            }
+            else {
+                DrawPixelSoftImage(softImg, x, y, 255, 255, 255, 255);
+            }
+        }
+    }
+
+    g_wireframeTexHandle = CreateGraphFromSoftImage(softImg);
+    DeleteSoftImage(softImg);
+    return (g_wireframeTexHandle != -1) ? g_wireframeTexHandle : DX_NONE_GRAPH;
+}
 
 void EnsureFillLightsInitialized() {
     if (g_fillLightHandle1 == -1) {
@@ -68,6 +103,10 @@ void VoxelRenderer3D::End3DPass() {
 }
 
 void VoxelRenderer3D::Shutdown() {
+    if (g_wireframeTexHandle != -1) {
+        DeleteGraph(g_wireframeTexHandle);
+        g_wireframeTexHandle = -1;
+    }
     if (g_fillLightHandle1 != -1) {
         DeleteLightHandle(g_fillLightHandle1);
         g_fillLightHandle1 = -1;
@@ -78,66 +117,35 @@ void VoxelRenderer3D::Shutdown() {
     }
 }
 
-void VoxelRenderer3D::DrawVoxelMap(
-    const VoxelMap& map,
+VoxelRenderStats VoxelRenderer3D::DrawVoxelMap(
+    VoxelMap& map,
     const BlockRegistry& registry,
     ModelCache& modelCache,
+    VoxelChunkRenderCache& chunkCache,
     const VoxelRenderOptions& options) {
 
-    const float s = map.GetVoxelSize();
-    const float half = s * 0.5f;
-    const unsigned int wireColor = GetColor(25, 25, 30);
-    const unsigned int specColor = GetColor(40, 40, 40);
+    VoxelRenderStats stats{};
+    stats.rebuiltChunksThisFrame = chunkCache.Sync(map, registry, modelCache);
 
-    for (const auto& [coord, block] : map.GetBlockMap()) {
-        if (block.useCustomColor) {
-            const ColorRGB& rgb = block.customColor;
-            VECTOR pos1{}, pos2{};
-            MakeVoxelWorldAABB(block.coord, s, half, pos1, pos2);
-            DrawCube3D(pos1, pos2, GetColor(rgb.r, rgb.g, rgb.b), specColor, TRUE);
-            if (options.showWireframe) {
-                DrawCube3D(pos1, pos2, wireColor, wireColor, FALSE);
-            }
-            continue;
-        }
+    const int solidGraph = options.showWireframe
+        ? EnsureWireframeTextureInitialized()
+        : DX_NONE_GRAPH;
 
-        const BlockDefinition* def = registry.Find(block.blockId);
-
-        std::string modelPath = !block.modelPath.empty()
-            ? block.modelPath
-            : (def ? def->defaultModelPath : std::string{});
-
-        std::shared_ptr<const ModelData3D> model = modelPath.empty()
-            ? nullptr
-            : modelCache.GetOrLoad(modelPath);
-
-        if (model) {
-            MATRIX world = GetVoxelWorldMatrix(block.coord, s, block.facing, block.quarterTurn);
-            if (def && def->sourceKind == BlockSourceKind::UserVoxel && s != 1.0f) {
-                world = MMult(MGetScale(VGet(s, s, s)), world);
-            }
-            ModelLoader::DrawTransformed(*model, world);
-        }
-        else {
-            ColorRGB rgb = def ? def->color : ColorRGB{ 180, 180, 180 };
-            VECTOR pos1{}, pos2{};
-            MakeVoxelWorldAABB(block.coord, s, half, pos1, pos2);
-
-            DrawCube3D(pos1, pos2, GetColor(rgb.r, rgb.g, rgb.b), specColor, TRUE);
-            if (options.showWireframe) {
-                DrawCube3D(pos1, pos2, wireColor, wireColor, FALSE);
-            }
-        }
-
-        if (options.showOrientationIndicators && block.hasOrientation) {
-            DrawOrientationIndicator(
-                block.coord,
-                block.facing,
-                block.quarterTurn,
-                s,
-                GetColor(255, 230, 80));
-        }
+    const int prevDrawMode = GetDrawMode();
+    if (solidGraph != DX_NONE_GRAPH) {
+        SetDrawMode(DX_DRAWMODE_BILINEAR);
     }
+
+    chunkCache.Draw(
+        solidGraph,
+        map.GetVoxelSize(),
+        options.showOrientationIndicators,
+        stats);
+
+    if (solidGraph != DX_NONE_GRAPH) {
+        SetDrawMode(prevDrawMode);
+    }
+    return stats;
 }
 
 void VoxelRenderer3D::DrawHoverPreview(

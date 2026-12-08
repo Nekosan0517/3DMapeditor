@@ -12,6 +12,21 @@ struct MeshData3D {
     std::vector<VERTEX3D> vertices;
     std::vector<unsigned short> indices;
     std::string diffuseTexturePath;
+
+    // Lazily uploaded GPU buffers for external model rendering (freed automatically before DxLib_End).
+    mutable int gpuVertexBuf = -1;
+    mutable int gpuIndexBuf = -1;
+    mutable bool gpuUploadAttempted = false;
+
+    MeshData3D() = default;
+    ~MeshData3D();
+    MeshData3D(const MeshData3D&) = delete;
+    MeshData3D& operator=(const MeshData3D&) = delete;
+    MeshData3D(MeshData3D&& other) noexcept;
+    MeshData3D& operator=(MeshData3D&& other) noexcept;
+
+    void ReleaseGpuBuffers() const;
+    bool EnsureGpuBuffers() const;
 };
 
 struct ModelData3D {

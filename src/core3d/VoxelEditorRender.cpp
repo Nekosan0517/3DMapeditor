@@ -30,7 +30,12 @@ void VoxelEditor3D::RenderScene(int /*screenWidth*/, int /*screenHeight*/) {
     VoxelRenderer3D::Begin3DPass();
 
     const float voxelSize = m_voxelMap.GetVoxelSize();
-    VoxelRenderer3D::DrawVoxelMap(m_voxelMap, m_registry, m_modelCache, m_renderOptions);
+    m_lastRenderStats = VoxelRenderer3D::DrawVoxelMap(
+        m_voxelMap,
+        m_registry,
+        m_modelCache,
+        m_chunkCache,
+        m_renderOptions);
 
     const bool drawFillPlaneGrid =
         m_renderOptions.showGrid &&

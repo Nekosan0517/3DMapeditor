@@ -2,6 +2,7 @@
 
 #include "core3d/BlockRegistry.h"
 #include "core3d/ModelCache.h"
+#include "core3d/VoxelChunkMeshCache.h"
 #include "core3d/VoxelMap.h"
 #include "core3d/VoxelSelection.h"
 #include <vector>
@@ -28,10 +29,11 @@ public:
     static void End3DPass();
     static void Shutdown();
 
-    static void DrawVoxelMap(
-        const VoxelMap& map,
+    static VoxelRenderStats DrawVoxelMap(
+        VoxelMap& map,
         const BlockRegistry& registry,
         ModelCache& modelCache,
+        VoxelChunkRenderCache& chunkCache,
         const VoxelRenderOptions& options);
 
     static void DrawHoverPreview(
@@ -58,7 +60,6 @@ public:
         float voxelSize,
         bool isPastePreview);
 
-private:
     static void DrawOrientationIndicator(
         const VoxelCoord& coord,
         BlockFacing facing,

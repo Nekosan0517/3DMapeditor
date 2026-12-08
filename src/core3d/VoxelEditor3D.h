@@ -170,6 +170,7 @@ public:
     const VoxelClipboard& GetClipboard() const { return m_clipboard; }
     VoxelRenderOptions& GetRenderOptions() { return m_renderOptions; }
     const VoxelRenderOptions& GetRenderOptions() const { return m_renderOptions; }
+    const VoxelRenderStats& GetLastRenderStats() const { return m_lastRenderStats; }
 
     size_t GetSelectedBlockIndex() const { return m_selectedBlockIndex; }
     void SetSelectedBlockIndex(size_t idx);
@@ -241,6 +242,8 @@ private:
     ModelCache& m_modelCache;
     Camera3D m_camera;
     VoxelRenderOptions m_renderOptions;
+    VoxelChunkRenderCache m_chunkCache;
+    VoxelRenderStats m_lastRenderStats;
 
     bool m_colorPaintMode = false;
     ColorRGB m_paintColor{ 180, 130, 85 };

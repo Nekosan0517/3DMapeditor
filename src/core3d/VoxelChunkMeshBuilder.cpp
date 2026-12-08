@@ -1,0 +1,274 @@
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include "core3d/VoxelChunkMeshBuilder.h"
+
+#include <array>
+#include <bit>
+
+namespace Core3D {
+
+namespace {
+
+constexpr size_t kMaxVerticesPerBatch = 60000;
+
+struct CubeFaceSpec {
+    int dx, dy, dz;
+    VECTOR normal;
+    std::array<std::array<int, 3>, 4> corners;
+};
+
+const std::array<CubeFaceSpec, 6>& GetCubeFaceSpecs() {
+    static const std::array<CubeFaceSpec, 6> kFaces = {{
+        { 0, 0, -1, VGet(0.0f, 0.0f, -1.0f), {{ {0,0,0}, {0,1,0}, {1,1,0}, {1,0,0} }} },
+        { 0, 0,  1, VGet(0.0f, 0.0f,  1.0f), {{ {1,0,1}, {1,1,1}, {0,1,1}, {0,0,1} }} },
+        { -1, 0, 0, VGet(-1.0f, 0.0f, 0.0f), {{ {0,0,1}, {0,1,1}, {0,1,0}, {0,0,0} }} },
+        {  1, 0, 0, VGet( 1.0f, 0.0f, 0.0f), {{ {1,0,0}, {1,1,0}, {1,1,1}, {1,0,1} }} },
+        { 0,  1, 0, VGet(0.0f,  1.0f, 0.0f), {{ {0,1,0}, {0,1,1}, {1,1,1}, {1,1,0} }} },
+        { 0, -1, 0, VGet(0.0f, -1.0f, 0.0f), {{ {0,0,1}, {0,0,0}, {1,0,0}, {1,0,1} }} },
+    }};
+    return kFaces;
+}
+
+struct CpuMeshAccumulator {
+    std::vector<VERTEX3D> vertices;
+    std::vector<unsigned short> indices;
+
+    void FlushTo(std::vector<GpuSubMesh>& dst) {
+        if (vertices.empty() || indices.size() < 3) {
+            vertices.clear();
+            indices.clear();
+            return;
+        }
+        GpuSubMesh sub;
+        if (sub.Upload(vertices, indices)) {
+            dst.push_back(std::move(sub));
+        }
+        vertices.clear();
+        indices.clear();
+    }
+
+    void EnsureCapacity(size_t addVertices, std::vector<GpuSubMesh>& dst) {
+        if (vertices.size() + addVertices > kMaxVerticesPerBatch && !vertices.empty()) {
+            FlushTo(dst);
+        }
+    }
+};
+
+struct ResolvedBlockVisual {
+    bool isOpaqueSolidCube = true;
+    ColorRGB solidColor{ 180, 180, 180 };
+    std::shared_ptr<const ModelData3D> model;
+    bool isUserVoxel = false;
+};
+
+ResolvedBlockVisual ResolveBlockVisual(
+    const VoxelBlock& block,
+    const BlockRegistry& registry,
+    ModelCache& modelCache) {
+
+    ResolvedBlockVisual vis;
+    if (block.useCustomColor) {
+        vis.solidColor = block.customColor;
+        return vis;
+    }
+
+    const BlockDefinition* def = registry.Find(block.blockId);
+    const std::string& modelPath = !block.modelPath.empty()
+        ? block.modelPath
+        : (def ? def->defaultModelPath : std::string{});
+
+    if (!modelPath.empty()) {
+        vis.model = modelCache.GetOrLoad(modelPath);
+    }
+
+    if (vis.model) {
+        vis.isOpaqueSolidCube = false;
+        vis.isUserVoxel = (def && def->sourceKind == BlockSourceKind::UserVoxel);
+        return vis;
+    }
+
+    vis.solidColor = def ? def->color : ColorRGB{ 180, 180, 180 };
+    return vis;
+}
+
+bool IsNeighborOpaqueSolid(
+    const VoxelCoord& coord,
+    const VoxelMap& map,
+    const BlockRegistry& registry,
+    ModelCache& modelCache) {
+
+    const VoxelBlock* neighbor = map.FindBlock(coord);
+    if (!neighbor) {
+        return false;
+    }
+    if (neighbor->useCustomColor) {
+        return true;
+    }
+    const BlockDefinition* def = registry.Find(neighbor->blockId);
+    const std::string& modelPath = !neighbor->modelPath.empty()
+        ? neighbor->modelPath
+        : (def ? def->defaultModelPath : std::string{});
+    return modelPath.empty() || modelCache.GetOrLoad(modelPath) == nullptr;
+}
+
+void AppendSolidCubeFace(
+    CpuMeshAccumulator& acc,
+    std::vector<GpuSubMesh>& dstMeshes,
+    const float xs[2],
+    const float ys[2],
+    const float zs[2],
+    const CubeFaceSpec& face,
+    const ColorRGB& color) {
+
+    static constexpr float kCornerU[4] = { 0.0f, 0.0f, 1.0f, 1.0f };
+    static constexpr float kCornerV[4] = { 1.0f, 0.0f, 0.0f, 1.0f };
+
+    acc.EnsureCapacity(4, dstMeshes);
+    const unsigned short base = static_cast<unsigned short>(acc.vertices.size());
+    const COLOR_U8 dif = GetColorU8(color.r, color.g, color.b, 255);
+    const COLOR_U8 spc = GetColorU8(40, 40, 40, 255);
+
+    for (size_t c = 0; c < 4; ++c) {
+        VERTEX3D v{};
+        v.pos = VGet(xs[face.corners[c][0]], ys[face.corners[c][1]], zs[face.corners[c][2]]);
+        v.norm = face.normal;
+        v.dif = dif;
+        v.spc = spc;
+        v.u = kCornerU[c];
+        v.v = kCornerV[c];
+        acc.vertices.push_back(v);
+    }
+
+    acc.indices.push_back(base + 0);
+    acc.indices.push_back(base + 1);
+    acc.indices.push_back(base + 2);
+    acc.indices.push_back(base + 0);
+    acc.indices.push_back(base + 2);
+    acc.indices.push_back(base + 3);
+}
+
+void AppendTransformedModel(
+    CpuMeshAccumulator& acc,
+    std::vector<GpuSubMesh>& dstMeshes,
+    const ModelData3D& model,
+    const MATRIX& world) {
+
+    for (const auto& mesh : model.meshes) {
+        if (mesh.vertices.empty() || mesh.indices.size() < 3 || mesh.vertices.size() > kMaxVerticesPerBatch) {
+            continue;
+        }
+        acc.EnsureCapacity(mesh.vertices.size(), dstMeshes);
+        const unsigned short base = static_cast<unsigned short>(acc.vertices.size());
+
+        for (const auto& src : mesh.vertices) {
+            VERTEX3D v = src;
+            v.pos = VTransform(src.pos, world);
+            VECTOR n = VTransformSR(src.norm, world);
+            const float nLen = VSize(n);
+            v.norm = (nLen > 1e-6f) ? VScale(n, 1.0f / nLen) : VGet(0.0f, 1.0f, 0.0f);
+            acc.vertices.push_back(v);
+        }
+        for (unsigned short idx : mesh.indices) {
+            acc.indices.push_back(static_cast<unsigned short>(base + idx));
+        }
+    }
+}
+
+} // namespace
+
+namespace VoxelChunkMeshBuilder {
+
+bool BuildChunk(
+    const VoxelChunkCoord& chunkCoord,
+    const VoxelMap& map,
+    const BlockRegistry& registry,
+    ModelCache& modelCache,
+    ChunkRenderData& outData) {
+
+    const VoxelChunkOccupancy* occ = map.FindChunkOccupancy(chunkCoord);
+    if (!occ || occ->count == 0) {
+        return false;
+    }
+
+    const float s = map.GetVoxelSize();
+    const float half = s * 0.5f;
+    const int baseX = chunkCoord.cx * VoxelMap::CHUNK_SIZE;
+    const int baseY = chunkCoord.cy * VoxelMap::CHUNK_SIZE;
+    const int baseZ = chunkCoord.cz * VoxelMap::CHUNK_SIZE;
+
+    outData = ChunkRenderData{};
+    // Slight padding keeps external/rotated meshes safely inside the frustum test box.
+    outData.worldMin = VGet(
+        (static_cast<float>(baseX) - 0.75f) * s,
+        (static_cast<float>(baseY) - 0.75f) * s,
+        (static_cast<float>(baseZ) - 0.75f) * s);
+    outData.worldMax = VGet(
+        (static_cast<float>(baseX + VoxelMap::CHUNK_SIZE) + 0.25f) * s,
+        (static_cast<float>(baseY + VoxelMap::CHUNK_SIZE) + 0.25f) * s,
+        (static_cast<float>(baseZ + VoxelMap::CHUNK_SIZE) + 0.25f) * s);
+
+    CpuMeshAccumulator solidAcc;
+    CpuMeshAccumulator userVoxelAcc;
+    const auto& faces = GetCubeFaceSpecs();
+
+    for (size_t w = 0; w < VoxelChunkOccupancy::WORD_COUNT; ++w) {
+        uint64_t bits = occ->bits[w];
+        while (bits != 0) {
+            const int bit = std::countr_zero(bits);
+            bits &= (bits - 1);
+            const int idx = static_cast<int>(w * 64) + bit;
+            const VoxelCoord coord{
+                baseX + (idx & 15),
+                baseY + ((idx >> 8) & 15),
+                baseZ + ((idx >> 4) & 15)
+            };
+
+            const VoxelBlock* block = map.FindBlock(coord);
+            if (!block) {
+                continue;
+            }
+
+            if (block->hasOrientation) {
+                outData.orientedMarkers.push_back({ coord, block->facing, block->quarterTurn });
+            }
+
+            const ResolvedBlockVisual vis = ResolveBlockVisual(*block, registry, modelCache);
+            if (vis.isOpaqueSolidCube) {
+                const float cx = static_cast<float>(coord.x) * s;
+                const float cy = static_cast<float>(coord.y) * s;
+                const float cz = static_cast<float>(coord.z) * s;
+                const float xs[2] = { cx - half, cx + half };
+                const float ys[2] = { cy - half, cy + half };
+                const float zs[2] = { cz - half, cz + half };
+
+                for (const auto& face : faces) {
+                    const VoxelCoord nb{ coord.x + face.dx, coord.y + face.dy, coord.z + face.dz };
+                    if (IsNeighborOpaqueSolid(nb, map, registry, modelCache)) {
+                        continue;
+                    }
+                    AppendSolidCubeFace(solidAcc, outData.solidMeshes, xs, ys, zs, face, vis.solidColor);
+                }
+            }
+            else if (vis.model) {
+                MATRIX world = GetVoxelWorldMatrix(coord, s, block->facing, block->quarterTurn);
+                if (vis.isUserVoxel) {
+                    if (s != 1.0f) {
+                        world = MMult(MGetScale(VGet(s, s, s)), world);
+                    }
+                    AppendTransformedModel(userVoxelAcc, outData.userVoxelMeshes, *vis.model, world);
+                }
+                else {
+                    outData.externalModels.push_back({ vis.model, world });
+                }
+            }
+        }
+    }
+
+    solidAcc.FlushTo(outData.solidMeshes);
+    userVoxelAcc.FlushTo(outData.userVoxelMeshes);
+    return true;
+}
+
+} // namespace VoxelChunkMeshBuilder
+} // namespace Core3D

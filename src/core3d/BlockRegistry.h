@@ -41,12 +41,14 @@ public:
     const BlockDefinition* Find(const std::string& id) const;
     int FindIndex(const std::string& id) const;
     const std::vector<BlockDefinition>& GetAll() const { return m_orderedList; }
+    uint64_t GetVersion() const { return m_version; }
 
 private:
     void RebuildIndex();
 
     std::vector<BlockDefinition> m_orderedList;
     std::unordered_map<std::string, size_t> m_indexById;
+    uint64_t m_version = 0;
 };
 
 } // namespace Core3D
