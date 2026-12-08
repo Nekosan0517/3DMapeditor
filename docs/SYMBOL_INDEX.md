@@ -7,8 +7,8 @@
 | Module | Files | Total Lines |
 |--------|------:|------------:|
 | `src/app/` | 4 | 200 |
-| `src/core3d/` | 57 | 9368 |
-| **Total** | **61** | **9568** |
+| `src/core3d/` | 57 | 9378 |
+| **Total** | **61** | **9578** |
 
 ## Split Indexes
 
@@ -66,7 +66,7 @@
 | `src/core3d/VoxelEditorShortcuts.cpp` | 202 | [`index/editor.md`](index/editor.md) |
 | `src/core3d/VoxelEditorUI.cpp` | 228 | [`index/editor.md`](index/editor.md) |
 | `src/core3d/VoxelEditorUI.h` | 33 | [`index/editor.md`](index/editor.md) |
-| `src/core3d/VoxelEditorUICommon.cpp` | 322 | [`index/editor.md`](index/editor.md) |
+| `src/core3d/VoxelEditorUICommon.cpp` | 332 | [`index/editor.md`](index/editor.md) |
 | `src/core3d/VoxelEditorUICommon.h` | 47 | [`index/editor.md`](index/editor.md) |
 | `src/core3d/VoxelGridRenderer.cpp` | 245 | [`index/rendering_app.md`](index/rendering_app.md) |
 | `src/core3d/VoxelGridRenderer.h` | 23 | [`index/rendering_app.md`](index/rendering_app.md) |

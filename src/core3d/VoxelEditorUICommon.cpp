@@ -315,6 +315,16 @@ void RenderHudOverlay(const VoxelEditor3D& editor, float topOffsetY, bool isBloc
                 editor.GetMap().GetBlockCount(),
                 editor.GetSelection().GetSelectedBlockCount(),
                 editor.GetClipboard().GetBlockCount());
+            const float fps = ImGui::GetIO().Framerate;
+            const float frameMs = (fps > 0.001f) ? (1000.0f / fps) : 0.0f;
+            const VoxelRenderStats& stats = editor.GetLastRenderStats();
+            ImGui::TextDisabled("FPS: %.1f (%.1f ms) | チャンク: %zu/%zu | 三角形: %zu | DrawCall: %zu",
+                fps,
+                frameMs,
+                stats.visibleChunks,
+                stats.totalChunks,
+                stats.drawnTriangles,
+                stats.drawCalls);
         });
 }
 

@@ -41,7 +41,7 @@ DrawPaletteRow(anon):16, DrawPaletteSection(anon):36, DrawGridAndIoSection(anon)
 ### `src/core3d/VoxelEditorUI.h` (33L)
 struct MapEditorUICallbacks:9, ns VoxelEditorUI:19, RenderHudOverlay:21, RenderToolsWindow:23
 
-### `src/core3d/VoxelEditorUICommon.cpp` (322L) [Core3D::VoxelEditorUICommon::]
+### `src/core3d/VoxelEditorUICommon.cpp` (332L) [Core3D::VoxelEditorUICommon::]
 DrawEditorPanel:14, InputUtf8String:38, DrawBlockDefinitionRow:53, DrawCategorizedBlockGroups:88, DrawCameraAndStatusHeader:118, DrawToolAndHistorySection:127, DrawSelectionAndClipboardSection:173, DrawBulkFillSection:236, RenderHudOverlay:287
 
 ### `src/core3d/VoxelEditorUICommon.h` (47L)

@@ -10,7 +10,7 @@ flowchart TD
     ctrl["src/core3d/ Workspace & UI (EditorWorkspace 2-TU, VoxelEditor3D 8-TU, UI 3-module)"]
     edit["src/core3d/ Edit (VoxelSelection, VoxelHistory, VoxelOperations)"]
     data["src/core3d/ Data & UserBlocks (VoxelMap, VoxelTypes, BlockRegistry, VoxelBlockAsset, VoxelBlockMeshBuilder, UserBlockManager, PathUtils, MapJsonSerializer)"]
-    gfx["src/core3d/ Rendering (VoxelRenderer3D, VoxelGridRenderer, Camera3D, ModelLoader, ModelCache, ImGuiManager)"]
+    gfx["src/core3d/ Rendering (VoxelRenderer3D 2-TU, VoxelChunkMeshBuilder/Cache, VoxelGridRenderer, Camera3D, VoxelRaycast, ModelLoader, ModelCache, ImGuiManager)"]
 
     app --> ctrl
     app --> gfx
@@ -40,8 +40,10 @@ flowchart TD
 - **インクルードパス**: `src/` のみ登録（ファイル名単体 `#include` はビルドエラー）
 - **編集履歴原則**: `VoxelMap` 変更は `VoxelBatchCommand` + `VoxelHistory::Execute()` 経由必須
 
+- **大量ブロック描画・レイキャスト最適化**: `VoxelMap` の 16×16×16 ビットセット空間索引と `ConsumeDirtyChunks()` を用い、`VoxelChunkMeshBuilder` / `VoxelChunkRenderCache` で面カリング＋`UserVoxel` 統合＋向き矢印統合済みの GPU 常駐頂点/インデックスバッファを構築（枠線テクスチャで追加ドローコール 0、チャンク単位フラスタムカリング、外部モデルも GPU バッファ遅延常駐、`VoxelRaycast.cpp` で 3D DDA 化）
+
 ## 拡張ポイント
 
 - `IVoxelCommand` 派生による専用コマンド追加（選択移動・スポイト・置換）
 - `VoxelOperations` への新 `VoxelFillShape` 追加（斜面・階段・円柱・球体）
-- `VoxelMap::ConsumeDirtyChunks()` 利用のチャンク単位メッシュ結合描画最適化
+- `VoxelChunkMeshBuilder` 内の同色平面 Greedy Meshing 化・大規模編集時のチャンク再構築タイムスライス化
