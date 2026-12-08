@@ -71,17 +71,17 @@ struct FaceQuadSpec:16, GetFaceSpecs(anon):22, GridIndex(anon):40, AppendQuad(an
 ### `src/core3d/VoxelBlockMeshBuilder.h` (16L)
 ns VoxelBlockMeshBuilder:10, Build:12
 
-### `src/core3d/VoxelChunkMeshBuilder.cpp` (274L)
-struct CubeFaceSpec:15, GetCubeFaceSpecs(anon):21, struct CpuMeshAccumulator:33, struct ResolvedBlockVisual:58, ResolveBlockVisual(anon):65, IsNeighborOpaqueSolid(anon):95, AppendSolidCubeFace(anon):115, AppendTransformedModel(anon):151, Core3D::VoxelChunkMeshBuilder::BuildChunk:182
+### `src/core3d/VoxelChunkMeshBuilder.cpp` (365L)
+struct CubeFaceSpec:15, GetCubeFaceSpecs(anon):21, struct CpuMeshAccumulator:33, struct ResolvedBlockVisual:58, ResolveBlockVisual(anon):65, IsNeighborOpaqueSolid(anon):95, AppendSolidCubeFace(anon):115, AppendTransformedModel(anon):151, AppendArrowPrism(anon):178, AppendOrientationArrow(anon):212, Core3D::VoxelChunkMeshBuilder::BuildChunk:265
 
 ### `src/core3d/VoxelChunkMeshBuilder.h` (22L)
 ns VoxelChunkMeshBuilder:10, BuildChunk:13
 
-### `src/core3d/VoxelChunkMeshCache.cpp` (205L) [VoxelChunkRenderCache::]
-GpuSubMesh::~GpuSubMesh:11, GpuSubMesh::GpuSubMesh:15, GpuSubMesh::Release:41, GpuSubMesh::Upload:56, ~VoxelChunkRenderCache:78, Release:82, Sync:87, RebuildChunk:123, Draw:137
+### `src/core3d/VoxelChunkMeshCache.cpp` (226L) [VoxelChunkRenderCache::]
+GpuSubMesh::~GpuSubMesh:10, GpuSubMesh::GpuSubMesh:14, GpuSubMesh::Release:40, GpuSubMesh::Upload:55, ~VoxelChunkRenderCache:77, Release:81, Sync:86, RebuildChunk:122, Draw:136
 
-### `src/core3d/VoxelChunkMeshCache.h` (94L)
-struct VoxelRenderStats:14, struct GpuSubMesh:22, struct ChunkModelInstance:40, struct ChunkOrientedMarker:45, struct ChunkRenderData:51, class VoxelChunkRenderCache:61 (pub:62, priv:80)
+### `src/core3d/VoxelChunkMeshCache.h` (87L)
+struct VoxelRenderStats:14, struct GpuSubMesh:22, struct ChunkModelInstance:40, struct ChunkRenderData:45, class VoxelChunkRenderCache:55 (pub:56, priv:73)
 
 ### `src/core3d/VoxelGridRenderer.cpp` (245L) [VoxelGridRenderer::]
 DrawGridPlaneQuad(anon):12, DrawOriginAxes(anon):51, DrawHorizontalGrid(anon):62, DrawGrid:109, DrawBoundedGrid:117, DrawFillOriginGrid:177, DrawFillVerticalGrid:185
@@ -89,12 +89,15 @@ DrawGridPlaneQuad(anon):12, DrawOriginAxes(anon):51, DrawHorizontalGrid(anon):62
 ### `src/core3d/VoxelGridRenderer.h` (23L)
 class VoxelGridRenderer:9
 
+### `src/core3d/VoxelPreviewRenderer.cpp` (323L) [VoxelRenderer3D::]
+struct BatchFaceSpec:15, GetBatchFaceSpecs(anon):21, FlushDynamicPolygons(anon):33, AppendDynamicFace(anon):51, DrawHoverPreview:90, DrawSelectedHighlight:117, DrawSelectedBlocks:127, DrawBoundsBox:183, DrawGhostBlocks:212, DrawOrientationIndicator:294
+
 ### `src/core3d/VoxelRaycast.cpp` (262L) [Core3D::]
 IntersectRayAABB(anon):14, RaycastVoxelMap:70, RaycastEditPlane:186, RaycastHorizontalPlaneAtOrigin:190, ShouldUseXYVerticalPlane:219, RaycastVerticalHeight:227
 
-### `src/core3d/VoxelRenderer3D.cpp` (310L) [VoxelRenderer3D::]
-EnsureWireframeTextureInitialized(anon):16, EnsureFillLightsInitialized(anon):50, Begin3DPass:71, End3DPass:93, Shutdown:105, DrawVoxelMap:120, DrawHoverPreview:151, DrawSelectedHighlight:178, DrawSelectedBlocks:188, DrawBoundsBox:194, DrawGhostBlocks:223, DrawOrientationIndicator:281
+### `src/core3d/VoxelRenderer3D.cpp` (150L) [VoxelRenderer3D::]
+EnsureFillLightsInitialized(anon):16, GetWireframeTextureHandle:37, Begin3DPass:71, End3DPass:93, Shutdown:105, DrawVoxelMap:120
 
-### `src/core3d/VoxelRenderer3D.h` (71L)
-struct VoxelRenderOptions:12, enum HoverPreviewMode:19, class VoxelRenderer3D:26
+### `src/core3d/VoxelRenderer3D.h` (78L)
+struct VoxelRenderOptions:13, enum HoverPreviewMode:20, class VoxelRenderer3D:27
 

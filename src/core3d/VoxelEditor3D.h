@@ -293,6 +293,24 @@ private:
     // Status message for ImGui feedback
     std::string m_statusMessage = "準備完了";
 
+    // Cached preview geometry to avoid rebuilding massive ghost arrays every frame
+    struct FillPreviewCacheKey {
+        VoxelBounds bounds{};
+        VoxelFillShape shape = VoxelFillShape::SolidBox;
+        std::string blockId;
+        bool useCustomColor = false;
+        ColorRGB customColor{ 200, 200, 200 };
+        std::optional<VoxelBounds> editBounds;
+        bool valid = false;
+
+        bool operator==(const FillPreviewCacheKey& other) const = default;
+    };
+    FillPreviewCacheKey m_fillPreviewCacheKey;
+    std::vector<VoxelBlock> m_cachedFillPreviewBlocks;
+    bool m_movePreviewCacheValid = false;
+    uint64_t m_movePreviewMapVersion = 0;
+    std::vector<VoxelBlock> m_cachedMovePreviewBlocks;
+
     // Edge-detection & UI click-through suppression states
     bool m_prevLeftMouse = false;
     bool m_prevRightMouse = false;

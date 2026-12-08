@@ -4,7 +4,6 @@
 #include "core3d/VoxelChunkMeshCache.h"
 
 #include "core3d/VoxelChunkMeshBuilder.h"
-#include "core3d/VoxelRenderer3D.h"
 
 namespace Core3D {
 
@@ -136,7 +135,6 @@ void VoxelChunkRenderCache::RebuildChunk(
 
 void VoxelChunkRenderCache::Draw(
     int solidGraphHandle,
-    float voxelSize,
     bool showOrientationIndicators,
     VoxelRenderStats& outStats) const {
 
@@ -145,15 +143,20 @@ void VoxelChunkRenderCache::Draw(
     outStats.drawnTriangles = 0;
     outStats.drawCalls = 0;
 
-    const unsigned int arrowColor = GetColor(255, 230, 80);
+    std::vector<const ChunkRenderData*> visible;
+    visible.reserve(m_chunks.size());
 
     for (const auto& [cc, chunk] : m_chunks) {
         if (CheckCameraViewClip_Box(chunk.worldMin, chunk.worldMax) == TRUE) {
             continue;
         }
-        ++outStats.visibleChunks;
+        visible.push_back(&chunk);
+    }
 
-        for (const auto& sub : chunk.solidMeshes) {
+    outStats.visibleChunks = visible.size();
+
+    for (const ChunkRenderData* chunk : visible) {
+        for (const auto& sub : chunk->solidMeshes) {
             if (!sub.IsValid()) {
                 continue;
             }
@@ -166,7 +169,7 @@ void VoxelChunkRenderCache::Draw(
             ++outStats.drawCalls;
         }
 
-        for (const auto& sub : chunk.userVoxelMeshes) {
+        for (const auto& sub : chunk->userVoxelMeshes) {
             if (!sub.IsValid()) {
                 continue;
             }
@@ -179,7 +182,7 @@ void VoxelChunkRenderCache::Draw(
             ++outStats.drawCalls;
         }
 
-        for (const auto& inst : chunk.externalModels) {
+        for (const auto& inst : chunk->externalModels) {
             if (!inst.model) {
                 continue;
             }
@@ -187,17 +190,35 @@ void VoxelChunkRenderCache::Draw(
             outStats.drawnTriangles += inst.model->totalTriangles;
             outStats.drawCalls += inst.model->meshes.size();
         }
+    }
 
-        if (showOrientationIndicators) {
-            for (const auto& marker : chunk.orientedMarkers) {
-                VoxelRenderer3D::DrawOrientationIndicator(
-                    marker.coord,
-                    marker.facing,
-                    marker.quarterTurn,
-                    voxelSize,
-                    arrowColor);
-                outStats.drawCalls += 4;
+    if (showOrientationIndicators) {
+        bool toggledState = false;
+        for (const ChunkRenderData* chunk : visible) {
+            if (chunk->orientationMeshes.empty()) {
+                continue;
             }
+            if (!toggledState) {
+                SetUseLighting(FALSE);
+                SetUseBackCulling(FALSE);
+                toggledState = true;
+            }
+            for (const auto& sub : chunk->orientationMeshes) {
+                if (!sub.IsValid()) {
+                    continue;
+                }
+                DrawPolygonIndexed3D_UseVertexBuffer(
+                    sub.vertexBufHandle,
+                    sub.indexBufHandle,
+                    DX_NONE_GRAPH,
+                    FALSE);
+                outStats.drawnTriangles += static_cast<size_t>(sub.triangleCount);
+                ++outStats.drawCalls;
+            }
+        }
+        if (toggledState) {
+            SetUseBackCulling(TRUE);
+            SetUseLighting(TRUE);
         }
     }
 }

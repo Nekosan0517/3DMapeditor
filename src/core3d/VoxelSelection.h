@@ -13,6 +13,7 @@ struct VoxelBounds {
     VoxelCoord min{};
     VoxelCoord max{};
 
+    bool operator==(const VoxelBounds& other) const = default;
     static VoxelBounds FromCorners(const VoxelCoord& a, const VoxelCoord& b);
 
     bool Contains(const VoxelCoord& c) const;
@@ -83,6 +84,7 @@ public:
 
     // Sorted list of individually selected coordinates.
     std::vector<VoxelCoord> GetSelectedCoords() const;
+    const std::unordered_set<VoxelCoord, VoxelCoordHash>& GetSelectedCoordSet() const { return m_selectedCoords; }
 
     // Collects all existing blocks covered by the selection (individual set, or box if set is empty).
     std::vector<VoxelBlock> CollectSelectedBlocks(const VoxelMap& map) const;

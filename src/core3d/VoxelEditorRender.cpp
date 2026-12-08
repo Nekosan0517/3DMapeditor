@@ -70,7 +70,7 @@ void VoxelEditor3D::RenderScene(int /*screenWidth*/, int /*screenHeight*/) {
 
     // 1. Selected blocks highlight
     if (m_selection.HasSelectedBlocks()) {
-        VoxelRenderer3D::DrawSelectedBlocks(m_selection.GetSelectedCoords(), voxelSize);
+        VoxelRenderer3D::DrawSelectedBlocks(m_selection.GetSelectedCoordSet(), voxelSize);
     }
 
     // 2. Tool-specific 3D previews
@@ -90,6 +90,11 @@ void VoxelEditor3D::RenderScene(int /*screenWidth*/, int /*screenHeight*/) {
         }
     }
 
+    if (!(m_toolMode == VoxelToolMode::Move && m_isDraggingMove)) {
+        m_movePreviewCacheValid = false;
+        m_cachedMovePreviewBlocks.clear();
+    }
+
     if (m_toolMode == VoxelToolMode::Paste && !m_clipboard.IsEmpty()) {
         if (auto cursor = GetCurrentGridCursorCoord(false)) {
             auto ghostBlocks = m_clipboard.InstantiateAt(*cursor);
@@ -101,9 +106,27 @@ void VoxelEditor3D::RenderScene(int /*screenWidth*/, int /*screenHeight*/) {
         if (auto fillBounds = GetActiveFillBounds()) {
             VoxelRenderer3D::DrawBoundsBox(*fillBounds, voxelSize, GetColor(75, 215, 255), false);
             VoxelBlock tmpl = MakePlacementTemplateBlock({});
-            auto previewBlocks = BuildFillBlocks(*fillBounds, m_fillShape, tmpl);
-            FilterBlocksToEditBounds(previewBlocks);
-            VoxelRenderer3D::DrawGhostBlocks(previewBlocks, m_registry, voxelSize, false);
+
+            FillPreviewCacheKey key;
+            key.bounds = *fillBounds;
+            key.shape = m_fillShape;
+            key.blockId = tmpl.blockId;
+            key.useCustomColor = tmpl.useCustomColor;
+            key.customColor = tmpl.customColor;
+            key.editBounds = m_editBounds;
+            key.valid = true;
+
+            if (!(m_fillPreviewCacheKey == key)) {
+                m_fillPreviewCacheKey = key;
+                // For large solid boxes, preview only the hollow shell to keep generation and rendering instant.
+                const VoxelFillShape previewShape =
+                    (m_fillShape == VoxelFillShape::SolidBox && fillBounds->GetVolume() > 2048)
+                        ? VoxelFillShape::HollowBox
+                        : m_fillShape;
+                m_cachedFillPreviewBlocks = BuildFillBlocks(*fillBounds, previewShape, tmpl);
+                FilterBlocksToEditBounds(m_cachedFillPreviewBlocks);
+            }
+            VoxelRenderer3D::DrawGhostBlocks(m_cachedFillPreviewBlocks, m_registry, voxelSize, false);
         }
         else if (m_hoverPlaceCoord) {
             VoxelRenderer3D::DrawHoverPreview(
@@ -117,11 +140,18 @@ void VoxelEditor3D::RenderScene(int /*screenWidth*/, int /*screenHeight*/) {
     }
     else if (m_toolMode == VoxelToolMode::Move) {
         if (m_isDraggingMove) {
-            auto blocks = m_selection.CollectSelectedBlocks(m_voxelMap);
-            for (auto& b : blocks) {
-                b.coord += m_moveDelta;
+            const uint64_t mapVer = m_voxelMap.GetMutationVersion();
+            if (!m_movePreviewCacheValid || m_movePreviewMapVersion != mapVer) {
+                m_cachedMovePreviewBlocks = m_selection.CollectSelectedBlocks(m_voxelMap);
+                m_movePreviewMapVersion = mapVer;
+                m_movePreviewCacheValid = true;
             }
-            VoxelRenderer3D::DrawGhostBlocks(blocks, m_registry, voxelSize, true);
+            VoxelRenderer3D::DrawGhostBlocks(
+                m_cachedMovePreviewBlocks,
+                m_registry,
+                voxelSize,
+                true,
+                m_moveDelta);
         }
         else if (auto cursor = GetCurrentGridCursorCoord(true)) {
             DrawSimpleHoverPreview(*cursor, voxelSize, HoverPreviewMode::Normal);

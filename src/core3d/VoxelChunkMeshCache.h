@@ -42,19 +42,13 @@ struct ChunkModelInstance {
     MATRIX world{};
 };
 
-struct ChunkOrientedMarker {
-    VoxelCoord coord{};
-    BlockFacing facing = BlockFacing::North;
-    BlockQuarterTurn quarterTurn = BlockQuarterTurn::Deg0;
-};
-
 struct ChunkRenderData {
     VECTOR worldMin{};
     VECTOR worldMax{};
     std::vector<GpuSubMesh> solidMeshes;
     std::vector<GpuSubMesh> userVoxelMeshes;
+    std::vector<GpuSubMesh> orientationMeshes;
     std::vector<ChunkModelInstance> externalModels;
-    std::vector<ChunkOrientedMarker> orientedMarkers;
 };
 
 // Caches face-culled, GPU-resident chunk meshes and frustum-culls per 16x16x16 chunk.
@@ -71,7 +65,6 @@ public:
     // Draws all frustum-visible chunks and collects per-frame render statistics.
     void Draw(
         int solidGraphHandle,
-        float voxelSize,
         bool showOrientationIndicators,
         VoxelRenderStats& outStats) const;
 

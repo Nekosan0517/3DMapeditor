@@ -35,8 +35,8 @@ enum VoxelFillShape:11, FillShapeToDisplayName:23, GenerateFillCoords:30, BuildF
 ### `src/core3d/VoxelSelection.cpp` (238L) [VoxelSelection::]
 VoxelBounds::FromCorners:7, VoxelBounds::Contains:22, VoxelBounds::GetSize:28, VoxelBounds::GetVolume:36, VoxelBounds::Translated:44, VoxelBounds::GetWorldCenter:48, RefreshPrimaryCoord:55, Clear:61, SelectSingle:68, ToggleBlock:76, AddBlock:90, RemoveBlock:95, BeginBox:102, UpdateBox:107, SetBox:114, ClearBox:119, CaptureBlocksInBox:124, PruneMissingBlocks:142, GetBoxBounds:156, GetSelectedBounds:164, IsSelected:182, GetSelectedCoords:186, CollectSelectedBlocks:192, CaptureSnapshot:219, RestoreSnapshot:228
 
-### `src/core3d/VoxelSelection.h` (100L)
-struct VoxelBounds:12, struct VoxelSelectionSnapshot:26, class VoxelSelection:44 (pub:45, priv:90)
+### `src/core3d/VoxelSelection.h` (102L)
+struct VoxelBounds:12, struct VoxelSelectionSnapshot:27, class VoxelSelection:45 (pub:46, priv:92)
 
 ### `src/core3d/VoxelTypes.h` (331L)
 struct VoxelCoord:14, struct VoxelCoordHash:49, struct VoxelChunkCoord:60, struct VoxelChunkCoordHash:73, enum BlockFacing:84, enum BlockOrientStep:94, enum BlockQuarterTurn:102, struct ColorRGB:109, struct VoxelBlock:122, FacingToString:135, FacingToDisplayName:147, StringToFacing:159, QuarterTurnToDegrees:168, DegreesToQuarterTurn:172, RotateBlockClockwise:179, RotateBlockCounterClockwise:193, IsHorizontalFacing:206, OrientStepToString:210, StepBlockOrientation:221, FormatCoord:260, FormatDimensions:266, ExtractCoords:272, VoxelToWorldCenter:281, MakeVoxelWorldAABB:289, GetVoxelWorldMatrix:301

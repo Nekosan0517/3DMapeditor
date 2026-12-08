@@ -31,7 +31,7 @@
 | 座標・色・向き (`BlockFacing`)・90度回転・ワールド行列 | `VoxelTypes.h` | `VoxelMap.h` | [`voxel_core`](index/voxel_core.md) |
 | マップデータ・チャンク dirty 管理 | `VoxelMap.h` / `.cpp` | `VoxelTypes.h` | [`voxel_core`](index/voxel_core.md) |
 | マップ JSON 入出力 | `MapJsonSerializer.h` / `.cpp` | `VoxelMap.h`, `PathUtils.h` | [`voxel_core`](index/voxel_core.md) |
-| 3D描画（パス・ライト・枠線テクスチャ・向き矢印・ゴースト） | `VoxelRenderer3D.h` / `.cpp` | `VoxelChunkMeshCache.h`, `VoxelSelection.h`, `BlockRegistry.h` | [`rendering_app`](index/rendering_app.md) |
+| 3D描画（パス・ライト・枠線テクスチャ・プレビュー／ゴーストバッチ） | `VoxelRenderer3D.h` / `.cpp`, `VoxelPreviewRenderer.cpp` | `VoxelChunkMeshCache.h`, `VoxelSelection.h`, `BlockRegistry.h` | [`rendering_app`](index/rendering_app.md) |
 | チャンク単位メッシュ構築・面カリング・GPU常駐キャッシュ | `VoxelChunkMeshBuilder.h` / `.cpp`, `VoxelChunkMeshCache.h` / `.cpp` | `VoxelMap.h`, `ModelCache.h`, `VoxelRenderer3D.h` | [`rendering_app`](index/rendering_app.md) |
 | 編集グリッド描画（通常XZ・ブロック編集枠＋正面矢印・Fillグリッド） | `VoxelGridRenderer.h` / `.cpp` | `VoxelTypes.h`, `VoxelSelection.h` | [`rendering_app`](index/rendering_app.md) |
 | オービットカメラ・レイ変換・3D DDA レイキャスト | `Camera3D.h` / `.cpp`, `VoxelRaycast.cpp` | `VoxelMap.h` | [`rendering_app`](index/rendering_app.md) |

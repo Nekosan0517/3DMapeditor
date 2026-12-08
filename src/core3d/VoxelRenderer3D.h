@@ -5,6 +5,7 @@
 #include "core3d/VoxelChunkMeshCache.h"
 #include "core3d/VoxelMap.h"
 #include "core3d/VoxelSelection.h"
+#include <unordered_set>
 #include <vector>
 
 namespace Core3D {
@@ -46,7 +47,9 @@ public:
 
     static void DrawSelectedHighlight(const VoxelCoord& coord, float voxelSize);
 
-    static void DrawSelectedBlocks(const std::vector<VoxelCoord>& coords, float voxelSize);
+    static void DrawSelectedBlocks(
+        const std::unordered_set<VoxelCoord, VoxelCoordHash>& coords,
+        float voxelSize);
 
     static void DrawBoundsBox(
         const VoxelBounds& bounds,
@@ -58,7 +61,8 @@ public:
         const std::vector<VoxelBlock>& blocks,
         const BlockRegistry& registry,
         float voxelSize,
-        bool isPastePreview);
+        bool isPastePreview,
+        const VoxelCoord& coordOffset = {});
 
     static void DrawOrientationIndicator(
         const VoxelCoord& coord,
@@ -66,6 +70,9 @@ public:
         BlockQuarterTurn quarterTurn,
         float voxelSize,
         unsigned int arrowColor);
+
+private:
+    static int GetWireframeTextureHandle();
 };
 
 } // namespace Core3D

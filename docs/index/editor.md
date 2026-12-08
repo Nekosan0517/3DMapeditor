@@ -11,7 +11,7 @@ class ImGuiManager:6
 ### `src/core3d/VoxelEditor3D.cpp` (395L) [VoxelEditor3D::]
 Core3D::ToolModeToDisplayName:12, Core3D::FillStepToDisplayName:24, VoxelEditor3D:34, Update:39, UpdateKeyStates:133, IsKeyJustPressed:146, IsLeftMouseJustPressed:154, UpdateHoverTarget:161, GetCurrentGridCursorCoord:230, CaptureEditorStateSnapshot:243, RestoreEditorStateSnapshot:256, ExecuteWithStateHistory:277, GetSelectedBlockDefinition:300, CommitStateChange:309, ModifySelectionSnapshot:322, ClearSelectionInSnapshot:334, ResetEditorSessionState:339, CancelTransientToolStates:346, ResetCameraAndSelection:356, SetToolMode:362, SetSelectedBlockIndex:388
 
-### `src/core3d/VoxelEditor3D.h` (305L)
+### `src/core3d/VoxelEditor3D.h` (323L)
 enum VoxelToolMode:27, ToolModeToDisplayName:36, enum FillSelectionStep:38, FillStepToDisplayName:45, struct VoxelFillStateSnapshot:47, struct VoxelEditorStateSnapshot:66, class VoxelEditor3D:84 (pub:85, priv:200)
 
 ### `src/core3d/VoxelEditorActions.cpp` (319L) [VoxelEditor3D::]
@@ -29,8 +29,8 @@ HandleMouseActions:11, HandlePlaceToolClick:48, HandleSelectToolClick:61, Handle
 ### `src/core3d/VoxelEditorMode.cpp` (172L) [VoxelEditor3D::]
 ResetCameraToDefault:12, OnActivated:24, GetSelectedBlockId:34, SyncSelectedBlockById:39, SetColorPaintMode:55, PickColorAt:59, PickColorFromHoveredOrSelected:80, SetEditBounds:91, IsCoordEditable:101, ClampCoordToEditBounds:105, ClampLayerY:116, FilterBlocksToEditBounds:123, ClampMoveDeltaToEditBounds:134, TrimBlocksToEditBounds:155
 
-### `src/core3d/VoxelEditorRender.cpp` (209L) [VoxelEditor3D::]
-DrawSimpleHoverPreview(anon):15, RenderScene:27, RenderUI:196
+### `src/core3d/VoxelEditorRender.cpp` (239L) [VoxelEditor3D::]
+DrawSimpleHoverPreview(anon):15, RenderScene:27, RenderUI:226
 
 ### `src/core3d/VoxelEditorShortcuts.cpp` (202L)
 VoxelEditor3D::HandleKeyboardShortcuts:12

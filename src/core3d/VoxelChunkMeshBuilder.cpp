@@ -175,6 +175,89 @@ void AppendTransformedModel(
     }
 }
 
+void AppendArrowPrism(
+    CpuMeshAccumulator& acc,
+    std::vector<GpuSubMesh>& dstMeshes,
+    const VECTOR& p0,
+    const VECTOR& p1,
+    const VECTOR& p2,
+    const VECTOR& p3,
+    const VECTOR& tip,
+    const COLOR_U8& color) {
+
+    acc.EnsureCapacity(5, dstMeshes);
+    const unsigned short base = static_cast<unsigned short>(acc.vertices.size());
+    const VECTOR norm = VGet(0.0f, 1.0f, 0.0f);
+    const COLOR_U8 spc = GetColorU8(0, 0, 0, 255);
+    const VECTOR pts[5] = { p0, p1, p2, p3, tip };
+    for (const VECTOR& pt : pts) {
+        VERTEX3D v{};
+        v.pos = pt;
+        v.norm = norm;
+        v.dif = color;
+        v.spc = spc;
+        acc.vertices.push_back(v);
+    }
+
+    // Four side triangles (double-sided visually robust pyramid) + base quad
+    const unsigned short tris[18] = {
+        0, 1, 4,  1, 2, 4,  2, 3, 4,  3, 0, 4,
+        0, 3, 2,  0, 2, 1
+    };
+    for (unsigned short t : tris) {
+        acc.indices.push_back(static_cast<unsigned short>(base + t));
+    }
+}
+
+void AppendOrientationArrow(
+    CpuMeshAccumulator& acc,
+    std::vector<GpuSubMesh>& dstMeshes,
+    const VoxelCoord& coord,
+    BlockFacing facing,
+    BlockQuarterTurn quarterTurn,
+    float voxelSize) {
+
+    const MATRIX world = GetVoxelWorldMatrix(coord, voxelSize, facing, quarterTurn);
+    const float stemLen = voxelSize * 0.72f;
+    const float headBase = voxelSize * 0.48f;
+    const float shaftHalf = voxelSize * 0.045f;
+    const float headHalf = voxelSize * 0.13f;
+    const float upLen = voxelSize * 0.34f;
+
+    const COLOR_U8 yellow = GetColorU8(255, 230, 80, 255);
+    const COLOR_U8 magenta = GetColorU8(255, 140, 255, 255);
+
+    // Forward arrow pyramid (+Z)
+    AppendArrowPrism(
+        acc, dstMeshes,
+        VTransform(VGet(-headHalf, -shaftHalf, headBase), world),
+        VTransform(VGet(-headHalf,  shaftHalf, headBase), world),
+        VTransform(VGet( headHalf,  shaftHalf, headBase), world),
+        VTransform(VGet( headHalf, -shaftHalf, headBase), world),
+        VTransform(VGet(0.0f, 0.0f, stemLen), world),
+        yellow);
+
+    // Shaft pyramid from center to head
+    AppendArrowPrism(
+        acc, dstMeshes,
+        VTransform(VGet(-shaftHalf, -shaftHalf, 0.0f), world),
+        VTransform(VGet(-shaftHalf,  shaftHalf, 0.0f), world),
+        VTransform(VGet( shaftHalf,  shaftHalf, 0.0f), world),
+        VTransform(VGet( shaftHalf, -shaftHalf, 0.0f), world),
+        VTransform(VGet(0.0f, 0.0f, stemLen), world),
+        yellow);
+
+    // Local-up marker pyramid (+Y)
+    AppendArrowPrism(
+        acc, dstMeshes,
+        VTransform(VGet(-shaftHalf, 0.0f, headBase * 0.5f - shaftHalf), world),
+        VTransform(VGet(-shaftHalf, 0.0f, headBase * 0.5f + shaftHalf), world),
+        VTransform(VGet( shaftHalf, 0.0f, headBase * 0.5f + shaftHalf), world),
+        VTransform(VGet( shaftHalf, 0.0f, headBase * 0.5f - shaftHalf), world),
+        VTransform(VGet(0.0f, upLen, headBase * 0.5f), world),
+        magenta);
+}
+
 } // namespace
 
 namespace VoxelChunkMeshBuilder {
@@ -210,6 +293,7 @@ bool BuildChunk(
 
     CpuMeshAccumulator solidAcc;
     CpuMeshAccumulator userVoxelAcc;
+    CpuMeshAccumulator orientationAcc;
     const auto& faces = GetCubeFaceSpecs();
 
     for (size_t w = 0; w < VoxelChunkOccupancy::WORD_COUNT; ++w) {
@@ -230,7 +314,13 @@ bool BuildChunk(
             }
 
             if (block->hasOrientation) {
-                outData.orientedMarkers.push_back({ coord, block->facing, block->quarterTurn });
+                AppendOrientationArrow(
+                    orientationAcc,
+                    outData.orientationMeshes,
+                    coord,
+                    block->facing,
+                    block->quarterTurn,
+                    s);
             }
 
             const ResolvedBlockVisual vis = ResolveBlockVisual(*block, registry, modelCache);
@@ -267,6 +357,7 @@ bool BuildChunk(
 
     solidAcc.FlushTo(outData.solidMeshes);
     userVoxelAcc.FlushTo(outData.userVoxelMeshes);
+    orientationAcc.FlushTo(outData.orientationMeshes);
     return true;
 }
 
