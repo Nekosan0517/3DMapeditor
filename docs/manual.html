@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>3Dマップエディタ 操作マニュアル</title>
+  <title>3Dマップエディタ 操作マニュアル (Ver. 1.1)</title>
   <style>
     :root {
       --bg: #f4f6f9;
@@ -43,10 +43,37 @@
       margin: 0 auto;
     }
 
+    .header-title-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 8px;
+    }
+
     .header-inner h1 {
-      margin: 0 0 8px;
+      margin: 0;
       font-size: 1.9rem;
       letter-spacing: 0.02em;
+    }
+
+    .version-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 11px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.22);
+      border: 1px solid rgba(125, 211, 252, 0.55);
+      color: #e0f2fe;
+      font-size: 0.84rem;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+    }
+
+    .version-date {
+      color: #94a3b8;
+      font-size: 0.84rem;
+      font-weight: 600;
     }
 
     .header-inner p {
@@ -268,6 +295,37 @@
       vertical-align: middle;
     }
 
+    .pill-new {
+      background: #dbeafe;
+      color: var(--accent-dark);
+    }
+
+    .axis-tag {
+      display: inline-block;
+      padding: 1px 7px;
+      border-radius: 5px;
+      font-size: 0.84em;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .axis-x { background: #dc2626; }
+    .axis-y { background: #16a34a; }
+    .axis-z { background: #2563eb; }
+
+    .changelog-table th {
+      width: 18%;
+      white-space: nowrap;
+    }
+
+    .changelog-table td.date-col {
+      width: 15%;
+      white-space: nowrap;
+      color: var(--muted);
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 0.88rem;
+    }
+
     footer {
       text-align: center;
       color: var(--muted);
@@ -312,13 +370,19 @@
 <body>
   <header>
     <div class="header-inner">
-      <h1>3Dマップエディタ 操作マニュアル</h1>
+      <div class="header-title-row">
+        <h1>3Dマップエディタ 操作マニュアル</h1>
+        <span class="version-badge">Ver. 1.1（第2版）</span>
+        <span class="version-date">更新日: 2026-12-08</span>
+      </div>
       <p>ボクセルベースの3Dマップ作成とオリジナルブロック制作を行うためのクイックガイド（画像はクリックで拡大できます）</p>
       <nav class="toc">
         <a href="#basics">1. 画面の見方と基本操作</a>
         <a href="#tools">2. 一括配置・選択・コピペ</a>
-        <a href="#block-editor">3. 自作ブロック作成</a>
-        <a href="#shortcuts">4. ショートカット早見表</a>
+        <a href="#rotate-gizmo">3. 3軸90°回転ギズモ</a>
+        <a href="#block-editor">4. 自作ブロック作成</a>
+        <a href="#shortcuts">5. ショートカット早見表</a>
+        <a href="#changelog">6. 改訂履歴</a>
       </nav>
     </div>
   </header>
@@ -334,7 +398,7 @@
       <div class="split">
         <figure class="figure-box">
           <img src="manual_assets/01_map_editor.png" alt="マップ編集モードのメイン画面" data-zoom>
-          <figcaption>図1: マップ編集モード（起動直後のデモ配置状態）</figcaption>
+          <figcaption>図1: マップ編集モード（起動直後のデモ配置状態・HUD描画統計付き）</figcaption>
         </figure>
 
         <div>
@@ -346,15 +410,15 @@
             </div>
             <div class="area-item">
               <strong>左上：操作ヘルプ</strong>
-              <span>現在のツール・操作ガイド・レイヤーY・ブロック数を常時表示</span>
+              <span>現在のツール・操作ガイド・レイヤーY・ブロック数・FPS／描画統計（チャンク・三角形・DrawCall）を常時表示</span>
             </div>
             <div class="area-item">
               <strong>中央：3Dビュー</strong>
-              <span>グリッド上でブロックを配置・選択・回転するメイン作業領域</span>
+              <span>グリッド上でブロックを配置・選択・3軸回転するメイン作業領域</span>
             </div>
             <div class="area-item">
               <strong>右：編集ツールパネル</strong>
-              <span>ツール切替・履歴・一括配置・ブロックパレット・JSON保存</span>
+              <span>ツール切替（1〜6）・履歴・一括配置・ブロックパレット・向き／回転・JSON保存</span>
             </div>
           </div>
 
@@ -362,13 +426,13 @@
           <ul>
             <li><strong>視点回転</strong>：マウス右ドラッグ ／ <strong>平行移動</strong>：中ドラッグ ／ <strong>拡大縮小</strong>：ホイール</li>
             <li><strong>視点リセット</strong>：<kbd>C</kbd> キー（またはパネル上部の「視点リセット」）</li>
-            <li><strong>配置・削除</strong>：左クリックで配置、<kbd>Shift</kbd>+左クリック（または <kbd>Del</kbd> / <kbd>X</kbd>）で削除</li>
-            <li><strong>向きの変更</strong>：<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> で配置向きを90°ずつ回転</li>
+            <li><strong>配置・削除</strong>：左クリックで配置、<kbd>Shift</kbd>+左クリック（または <kbd>Del</kbd> / <kbd>Backspace</kbd> / <kbd>X</kbd>）で削除</li>
+            <li><strong>向きの変更</strong>：<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> で配置向きを90°ずつ回転、または <kbd>R</kbd> で3軸回転ギズモを表示</li>
             <li><strong>編集高さ（レイヤーY）</strong>：<kbd>↑</kbd> / <kbd>↓</kbd> でグリッドの高さを上下移動</li>
           </ul>
 
           <div class="tip">
-            <strong>保存と読込：</strong>右パネル下部「グリッド・表示・保存」の<strong>JSON保存 / JSON読込</strong>でマップをファイルに保存・復元できます。
+            <strong>保存と描画統計：</strong>右パネル下部「グリッド・表示・保存」の<strong>JSON保存 / JSON読込</strong>でマップを保存・復元できます。操作ヘルプ下部の <strong>FPS・チャンク・三角形・DrawCall</strong> で描画負荷を確認でき、チャンク単位の面カリング＋GPUキャッシュにより大量ブロックも軽快に編集できます。
           </div>
         </div>
       </div>
@@ -388,40 +452,81 @@
         </figure>
 
         <div>
-          <h3>5つのツール切替（数字キー <kbd>1</kbd>〜<kbd>5</kbd>）</h3>
+          <h3>6つのツール切替（数字キー <kbd>1</kbd>〜<kbd>6</kbd>）</h3>
           <ul>
-            <li><kbd>1</kbd> <strong>配置</strong>：1マスずつ配置（<kbd>Shift</kbd>+クリックで削除）</li>
+            <li><kbd>1</kbd> <strong>配置</strong>：1マスずつ配置（<kbd>Shift</kbd>+クリックで削除、<kbd>R</kbd> で配置前の3軸向き回転）</li>
             <li><kbd>2</kbd> <strong>選択</strong>：ブロックをクリック選択（<kbd>Shift</kbd> で複数選択、選択中に <kbd>WASD</kbd> で回転）</li>
             <li><kbd>3</kbd> <strong>範囲選択</strong>：始点と終点の2クリックで立体選択 → 自動で移動ツールへ移行</li>
             <li><kbd>4</kbd> <strong>一括配置</strong>：床・壁・部屋（中空ボックス）・直方体をまとめて生成</li>
             <li><kbd>5</kbd> <strong>移動</strong>：選択中のブロックを左ドラッグで移動（ドラッグ中に <kbd>↑</kbd><kbd>↓</kbd> で高さ変更）</li>
+            <li><kbd>6</kbd> <strong>回転</strong>：選択ブロック（単体／複数塊）に3軸90°回転ギズモを表示して直感的に回転（<a href="#rotate-gizmo">次節</a>）</li>
           </ul>
 
           <h3 class="block-gap">一括配置（Fill）の3ステップ</h3>
           <ol>
             <li><kbd>4</kbd> を押し、右パネルで形状（直方体・中空ボックス・壁のみ・平面など）を選択</li>
             <li>3Dビューで <strong>①起点 → ②XZ平面の広さ → ③高さY</strong> の順に3回クリック</li>
-            <li>水色のプレビュー枠を確認し、<kbd>Enter</kbd>（または「一括配置」ボタン）で実行</li>
+            <li>半透明＋水色枠のプレビューを確認し、<kbd>Enter</kbd>（または「一括配置」ボタン）で実行</li>
           </ol>
 
           <div class="tip">
-            <strong>コピー＆貼付：</strong>選択後に <kbd>Ctrl</kbd>+<kbd>C</kbd>（コピー）/ <kbd>Ctrl</kbd>+<kbd>X</kbd>（切取）→ <kbd>Ctrl</kbd>+<kbd>V</kbd> で貼付モードへ。貼付前に <kbd>A</kbd>/<kbd>D</kbd> で±90°回転できます。
+            <strong>コピー＆貼付：</strong>選択後に <kbd>Ctrl</kbd>+<kbd>C</kbd>（コピー）/ <kbd>Ctrl</kbd>+<kbd>X</kbd>（切取）→ <kbd>Ctrl</kbd>+<kbd>V</kbd> で貼付モードへ。貼付前に <kbd>A</kbd>/<kbd>D</kbd> または <kbd>R</kbd>（<kbd>Shift</kbd>+<kbd>R</kbd> で逆回転）で±90°回転できます。
           </div>
         </div>
       </div>
     </section>
 
-    <!-- セクション3: 自作ブロック作成 -->
-    <section id="block-editor" class="card">
+    <!-- セクション3: 3軸90°回転ギズモ・回転ツール -->
+    <section id="rotate-gizmo" class="card">
       <div class="section-head">
         <span class="step-badge">3</span>
+        <h2>3軸90°回転ギズモ・回転ツール <span class="pill pill-new">Ver. 1.1 新機能</span></h2>
+      </div>
+
+      <div class="split">
+        <figure class="figure-box">
+          <img src="manual_assets/04_rotate_gizmo.png" alt="回転ツールで選択ブロックに3軸90度回転ギズモを表示している画面" data-zoom>
+          <figcaption>図3: 回転ツール（6キー）で選択ブロックに赤X・緑Y・青Zの3軸回転ギズモを表示中</figcaption>
+        </figure>
+
+        <div>
+          <h3>ギズモの表示方法（2通り）</h3>
+          <ul>
+            <li><strong>回転ツール（<kbd>6</kbd> キー）</strong>：対象ブロックをクリック選択（<kbd>Shift</kbd>+クリックで複数選択）すると、選択範囲の中心に3軸回転ギズモが表示されます。</li>
+            <li><strong>クイック表示（<kbd>R</kbd> キー / 右パネルボタン）</strong>：
+              <ul>
+                <li><strong>ブロック選択中</strong>：他ツールのまま選択ブロック（単体／複数塊）にギズモを表示</li>
+                <li><strong>配置モード（<kbd>1</kbd>）中</strong>：カーソル位置に配置前プレビュー用ギズモを表示し、配置向きを事前調整</li>
+              </ul>
+            </li>
+            <li>もう一度 <kbd>R</kbd> または <kbd>Esc</kbd> を押すとギズモを閉じます。</li>
+          </ul>
+
+          <h3 class="block-gap">3軸リングのドラッグ操作と確定</h3>
+          <ol>
+            <li><span class="axis-tag axis-x">赤（X軸）</span> / <span class="axis-tag axis-y">緑（Y軸）</span> / <span class="axis-tag axis-z">青（Z軸）</span> のリングを左ドラッグ</li>
+            <li>90°刻みでスナップし、回転角ガイドと半透明プレビューが表示されます</li>
+            <li>左ボタンを離すと回転を確定（<kbd>Ctrl</kbd>+<kbd>Z</kbd> で Undo 対応）。ドラッグ中に <kbd>Esc</kbd> でキャンセル可能</li>
+          </ol>
+
+          <div class="tip">
+            <strong>塊回転＆パネルボタン：</strong>複数ブロック選択時はバウンディングボックス中心を軸に<strong>塊ごと90°回転</strong>（各ブロックの向きも連動）し、ブロック編集モードでもミニボクセル塊の3軸回転に使えます。右パネル「ブロック・向き」の <strong>X +90° / Y +90° / Z +90°</strong> ボタンでも配置向きを直接回転できます。
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- セクション4: 自作ブロック作成 -->
+    <section id="block-editor" class="card">
+      <div class="section-head">
+        <span class="step-badge">4</span>
         <h2>オリジナルブロック作成（ブロック編集）</h2>
       </div>
 
       <div class="split">
         <figure class="figure-box">
           <img src="manual_assets/03_block_editor.png" alt="ブロック編集モードで木のイスを作成している画面" data-zoom>
-          <figcaption>図3: ブロック編集モード（8x8x8解像度で「木のイス」を作成中）</figcaption>
+          <figcaption>図4: ブロック編集モード（8x8x8解像度で「木のイス」を作成中）</figcaption>
         </figure>
 
         <div>
@@ -429,24 +534,25 @@
           <ol>
             <li>上部タブバーの<strong>「ブロック編集」</strong>をクリックしてモード切替</li>
             <li>右パネルで解像度（<code>8x8x8</code> / <code>16x16x16</code> / <code>32x32x32</code>）を選択</li>
-            <li>「カラー・スポイト」で色を選び、枠内にミニボクセルを配置（マップ編集と同じツール・一括配置・コピペが使えます）</li>
+            <li>「カラー・スポイト」で色を選び、枠内にミニボクセルを配置（マップ編集と同じツール・一括配置・3軸回転ギズモ・コピペが使えます）</li>
             <li><strong>ブロック名</strong>と<strong>フォルダ名</strong>（カテゴリ）を入力し、<strong>「1ブロックとして登録・保存」</strong>をクリック</li>
           </ol>
 
           <h3 class="block-gap">便利な機能</h3>
           <ul>
             <li><strong>スポイト</strong>：既存ボクセルにカーソルを合わせて <kbd>I</kbd> または <kbd>Alt</kbd>+クリックで色を取得</li>
-            <li><strong>向き対応</strong>：底面の黄色矢印側が正面（+Z）。「マップ配置時の向きに対応」をONにするとマップ上で回転可能</li>
+            <li><strong>選択塊の3軸回転</strong>：ミニボクセルを選択して <kbd>6</kbd> または <kbd>R</kbd> を押すと、編集枠内でパーツを90°ずつ3軸回転可能</li>
+            <li><strong>向き対応</strong>：底面の黄色矢印側が正面（+Z）。「マップ配置時の向きに対応」をONにするとマップ上で24姿勢の回転に対応</li>
             <li><strong>外部3Dモデル</strong>：上部バー「フォルダを開く」で開く <code>user_blocks/</code> にモデルを置くと自動認識されます</li>
           </ul>
         </div>
       </div>
     </section>
 
-    <!-- セクション4: ショートカット早見表 -->
+    <!-- セクション5: ショートカット早見表 -->
     <section id="shortcuts" class="card">
       <div class="section-head">
-        <span class="step-badge">4</span>
+        <span class="step-badge">5</span>
         <h2>ショートカットキー早見表</h2>
       </div>
 
@@ -459,10 +565,11 @@
             <tr><th>右ドラッグ / 中ドラッグ</th><td>視点回転 / 平行移動</td></tr>
             <tr><th>マウスホイール</th><td>拡大・縮小</td></tr>
             <tr><th><kbd>C</kbd></th><td>視点・選択リセット</td></tr>
-            <tr><th><kbd>↑</kbd> / <kbd>↓</kbd></th><td>編集レイヤー Y の上下移動</td></tr>
-            <tr><th><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></th><td>配置向き回転（選択時は既存回転）</td></tr>
-            <tr><th><kbd>Shift</kbd> + 左クリック / <kbd>Del</kbd> / <kbd>X</kbd></th><td>ブロック削除</td></tr>
-            <tr><th><kbd>Esc</kbd></th><td>操作キャンセル / 選択解除</td></tr>
+            <tr><th><kbd>↑</kbd> / <kbd>↓</kbd></th><td>編集レイヤー Y の上下移動（移動ドラッグ中は高さ変更）</td></tr>
+            <tr><th><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></th><td>配置向き回転（選択モード時は選択ブロック回転）</td></tr>
+            <tr><th><kbd>R</kbd></th><td>3軸回転ギズモ表示・終了（配置前 / 選択塊、貼付中は +90°）</td></tr>
+            <tr><th><kbd>Shift</kbd> + 左クリック / <kbd>Del</kbd> / <kbd>Backspace</kbd> / <kbd>X</kbd></th><td>ブロック削除</td></tr>
+            <tr><th><kbd>Esc</kbd></th><td>回転取消 / ギズモ終了 / 操作キャンセル / 選択解除</td></tr>
           </tbody>
         </table>
 
@@ -471,20 +578,50 @@
             <tr><th colspan="2">ツール・履歴・ブロック編集</th></tr>
           </thead>
           <tbody>
-            <tr><th><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd> <kbd>5</kbd></th><td>配置 / 選択 / 範囲選択 / 一括配置 / 移動</td></tr>
+            <tr><th><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd> <kbd>5</kbd> <kbd>6</kbd></th><td>配置 / 選択 / 範囲選択 / 一括配置 / 移動 / 回転</td></tr>
             <tr><th><kbd>Enter</kbd></th><td>一括配置を実行</td></tr>
-            <tr><th><kbd>Ctrl</kbd> + <kbd>Z</kbd> / <kbd>Y</kbd></th><td>元に戻す (Undo) / やり直し (Redo)</td></tr>
+            <tr><th><kbd>Ctrl</kbd> + <kbd>Z</kbd> / <kbd>Y</kbd>（<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd>）</th><td>元に戻す (Undo) / やり直し (Redo)</td></tr>
             <tr><th><kbd>Ctrl</kbd> + <kbd>C</kbd> / <kbd>X</kbd> / <kbd>V</kbd></th><td>コピー / 切り取り / 貼り付け</td></tr>
-            <tr><th>貼付中に <kbd>A</kbd> / <kbd>D</kbd></th><td>クリップボードを左・右90°回転</td></tr>
+            <tr><th>貼付中に <kbd>A</kbd> / <kbd>D</kbd> / <kbd>R</kbd></th><td>クリップボードを左・右90°回転（<kbd>Shift</kbd>+<kbd>R</kbd> で逆回転）</td></tr>
             <tr><th><kbd>I</kbd> / <kbd>Alt</kbd> + 左クリック</th><td>スポイト（ブロック編集モードのみ）</td></tr>
           </tbody>
         </table>
       </div>
     </section>
+
+    <!-- セクション6: 改訂履歴 -->
+    <section id="changelog" class="card">
+      <div class="section-head">
+        <span class="step-badge">6</span>
+        <h2>改訂履歴</h2>
+      </div>
+
+      <table class="changelog-table">
+        <thead>
+          <tr>
+            <th>版数</th>
+            <th>更新日</th>
+            <th>主な変更内容</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th>Ver. 1.1（第2版）</th>
+            <td class="date-col">2026-12-08</td>
+            <td>回転ツール（<kbd>6</kbd>）および3軸90°回転ギズモ（<kbd>R</kbd>）の操作解説・図版を追加。配置向き <code>X/Y/Z +90°</code> ボタン、操作ヘルプの FPS・チャンク描画統計表示を追記し、全スクリーンショットを最新UIへ更新。</td>
+          </tr>
+          <tr>
+            <th>Ver. 1.0（初版）</th>
+            <td class="date-col">2026-12-08</td>
+            <td>初版公開（マップ編集の基本操作、一括配置・範囲選択・移動・コピペ、ブロック編集、ショートカット早見表）。</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
   </main>
 
   <footer>
-    3Dマップエディタ 操作マニュアル &mdash; <code>docs/manual.html</code>
+    3Dマップエディタ 操作マニュアル Ver. 1.1（第2版） &mdash; <code>docs/manual.html</code>
   </footer>
 
   <div class="lightbox" id="lightbox" aria-hidden="true">

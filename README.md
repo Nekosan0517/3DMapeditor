@@ -4,6 +4,7 @@ DxLib + Dear ImGui + Assimp + nlohmann/json 製 3D ボクセルマップエデ�
 
 - 索引: [`docs/INDEX.md`](docs/INDEX.md)
 - 設計・独自仕様: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
+- 操作マニュアル: [`docs/manual.html`](docs/manual.html)（Ver. 1.1）
 
 ## セットアップ
 
