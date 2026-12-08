@@ -22,7 +22,7 @@ flowchart TD
 ```
 
 - `EditorWorkspace`（2 TU: `EditorWorkspace.cpp` / `EditorWorkspaceBlockOps.cpp`）が共有 `BlockRegistry` / `ModelCache` / `UserBlockManager` と完全分離された 2 つの `VoxelEditor3D`（マップ編集・ブロック編集）を統括
-- `VoxelEditor3D` 実装は 8 TU に分割（`VoxelEditor3D.cpp` / `VoxelEditorMode.cpp` / `VoxelEditorRender.cpp` / `VoxelEditorShortcuts.cpp` / `VoxelEditorInput.cpp` / `VoxelEditorActions.cpp` / `VoxelEditorFillOps.cpp` / `VoxelEditorBulkOps.cpp`）
+- `VoxelEditor3D` 実装は 9 TU に分割（`VoxelEditor3D.cpp` / `VoxelEditorMode.cpp` / `VoxelEditorRender.cpp` / `VoxelEditorShortcuts.cpp` / `VoxelEditorInput.cpp` / `VoxelEditorActions.cpp` / `VoxelEditorRotateOps.cpp` / `VoxelEditorFillOps.cpp` / `VoxelEditorBulkOps.cpp`）
 - UI は共通部品 `VoxelEditorUICommon`、マップ編集 `VoxelEditorUI`、タブバー＋ブロック編集 `BlockEditorUI` に分離
 
 ## メインループ (`src/app/Win.cpp`)

@@ -14,6 +14,7 @@
 | キーボードショートカット（ツール・Ctrl操作・回転・削除・スポイト） | `VoxelEditorShortcuts.cpp` | `VoxelEditor3D.h` | [`editor`](index/editor.md) |
 | マウス操作・ツールクリック・移動ドラッグ・Altスポイト | `VoxelEditorInput.cpp` | `VoxelEditor3D.h` | [`editor`](index/editor.md) |
 | 基本編集（配置・削除・回転・移動・選択・フォーカス・Undo/Redo） | `VoxelEditorActions.cpp` | `VoxelEditor3D.h`, `VoxelHistory.h`, `VoxelSelection.h` | [`editor`](index/editor.md) |
+| 回転モード・3軸90°回転ギズモ操作・塊回転確定 | `VoxelEditorRotateOps.cpp` | `VoxelEditor3D.h`, `VoxelRotateGizmo.h`, `VoxelOrientation.h` | [`editor`](index/editor.md) |
 | Fill 範囲・形状操作（3ステップFill・クリア） | `VoxelEditorFillOps.cpp` | `VoxelEditor3D.h`, `VoxelOperations.h` | [`editor`](index/editor.md) |
 | 一括操作（コピペ・デモ・全消去・JSON・モデル登録） | `VoxelEditorBulkOps.cpp` | `VoxelEditor3D.h`, `VoxelOperations.h`, `MapJsonSerializer.h` | [`editor`](index/editor.md) |
 | 共通 ImGui UI コンポーネント（パネル・ツール・選択・Fill・カテゴリ一覧・HUD） | `VoxelEditorUICommon.h` / `.cpp` | `VoxelEditorUI.cpp`, `BlockEditorUI.cpp` | [`editor`](index/editor.md) |
@@ -29,9 +30,11 @@
 | ユーザーブロックフォルダ管理・再帰自動スキャン (`UserBlockManager`) | `UserBlockManager.h` / `.cpp` | `BlockRegistry.h`, `ModelCache.h`, `VoxelBlockAsset.h` | [`voxel_core`](index/voxel_core.md) |
 | UTF-8 パス変換・実行ディレクトリ取得・名前検証・エクスプローラ起動 | `PathUtils.h` / `.cpp` | `UserBlockManager.cpp`, `ModelLoader.cpp`, `MapJsonSerializer.cpp` | [`voxel_core`](index/voxel_core.md) |
 | 座標・色・向き (`BlockFacing`)・90度回転・ワールド行列 | `VoxelTypes.h` | `VoxelMap.h` | [`voxel_core`](index/voxel_core.md) |
+| 24姿勢直交回転・ワールドXYZ軸90°回転・ピボット塊回転 (`VoxelOrientation`) | `VoxelOrientation.h` / `.cpp` | `VoxelTypes.h`, `VoxelSelection.h` | [`voxel_core`](index/voxel_core.md) |
 | マップデータ・チャンク dirty 管理 | `VoxelMap.h` / `.cpp` | `VoxelTypes.h` | [`voxel_core`](index/voxel_core.md) |
 | マップ JSON 入出力 | `MapJsonSerializer.h` / `.cpp` | `VoxelMap.h`, `PathUtils.h` | [`voxel_core`](index/voxel_core.md) |
 | 3D描画（パス・ライト・枠線テクスチャ・プレビュー／ゴーストバッチ） | `VoxelRenderer3D.h` / `.cpp`, `VoxelPreviewRenderer.cpp` | `VoxelChunkMeshCache.h`, `VoxelSelection.h`, `BlockRegistry.h` | [`rendering_app`](index/rendering_app.md) |
+| 3軸90°回転ギズモ（XYZリング描画・2Dヒット判定・角度スナップ） | `VoxelRotateGizmo.h` / `.cpp` | `Camera3D.h`, `VoxelOrientation.h` | [`rendering_app`](index/rendering_app.md) |
 | チャンク単位メッシュ構築・面カリング・GPU常駐キャッシュ | `VoxelChunkMeshBuilder.h` / `.cpp`, `VoxelChunkMeshCache.h` / `.cpp` | `VoxelMap.h`, `ModelCache.h`, `VoxelRenderer3D.h` | [`rendering_app`](index/rendering_app.md) |
 | 編集グリッド描画（通常XZ・ブロック編集枠＋正面矢印・Fillグリッド） | `VoxelGridRenderer.h` / `.cpp` | `VoxelTypes.h`, `VoxelSelection.h` | [`rendering_app`](index/rendering_app.md) |
 | オービットカメラ・レイ変換・3D DDA レイキャスト | `Camera3D.h` / `.cpp`, `VoxelRaycast.cpp` | `VoxelMap.h` | [`rendering_app`](index/rendering_app.md) |

@@ -126,6 +126,7 @@
     <ClCompile Include="src\core3d\VoxelEditorInput.cpp" />
     <ClCompile Include="src\core3d\VoxelEditorMode.cpp" />
     <ClCompile Include="src\core3d\VoxelEditorRender.cpp" />
+    <ClCompile Include="src\core3d\VoxelEditorRotateOps.cpp" />
     <ClCompile Include="src\core3d\VoxelEditorShortcuts.cpp" />
     <ClCompile Include="src\core3d\VoxelEditorUI.cpp" />
     <ClCompile Include="src\core3d\VoxelEditorUICommon.cpp" />
@@ -133,9 +134,11 @@
     <ClCompile Include="src\core3d\VoxelHistory.cpp" />
     <ClCompile Include="src\core3d\VoxelMap.cpp" />
     <ClCompile Include="src\core3d\VoxelOperations.cpp" />
+    <ClCompile Include="src\core3d\VoxelOrientation.cpp" />
     <ClCompile Include="src\core3d\VoxelPreviewRenderer.cpp" />
     <ClCompile Include="src\core3d\VoxelRaycast.cpp" />
     <ClCompile Include="src\core3d\VoxelRenderer3D.cpp" />
+    <ClCompile Include="src\core3d\VoxelRotateGizmo.cpp" />
     <ClCompile Include="src\core3d\VoxelSelection.cpp" />
   </ItemGroup>
   <ItemGroup>
@@ -162,7 +165,9 @@
     <ClInclude Include="src\core3d\VoxelHistory.h" />
     <ClInclude Include="src\core3d\VoxelMap.h" />
     <ClInclude Include="src\core3d\VoxelOperations.h" />
+    <ClInclude Include="src\core3d\VoxelOrientation.h" />
     <ClInclude Include="src\core3d\VoxelRenderer3D.h" />
+    <ClInclude Include="src\core3d\VoxelRotateGizmo.h" />
     <ClInclude Include="src\core3d\VoxelSelection.h" />
     <ClInclude Include="src\core3d\VoxelTypes.h" />
   </ItemGroup>

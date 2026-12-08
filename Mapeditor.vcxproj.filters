@@ -84,6 +84,9 @@
     <ClCompile Include="src\core3d\VoxelEditorRender.cpp">
       <Filter>src\core3d</Filter>
     </ClCompile>
+    <ClCompile Include="src\core3d\VoxelEditorRotateOps.cpp">
+      <Filter>src\core3d</Filter>
+    </ClCompile>
     <ClCompile Include="src\core3d\VoxelEditorShortcuts.cpp">
       <Filter>src\core3d</Filter>
     </ClCompile>
@@ -105,6 +108,9 @@
     <ClCompile Include="src\core3d\VoxelOperations.cpp">
       <Filter>src\core3d</Filter>
     </ClCompile>
+    <ClCompile Include="src\core3d\VoxelOrientation.cpp">
+      <Filter>src\core3d</Filter>
+    </ClCompile>
     <ClCompile Include="src\core3d\VoxelPreviewRenderer.cpp">
       <Filter>src\core3d</Filter>
     </ClCompile>
@@ -112,6 +118,9 @@
       <Filter>src\core3d</Filter>
     </ClCompile>
     <ClCompile Include="src\core3d\VoxelRenderer3D.cpp">
+      <Filter>src\core3d</Filter>
+    </ClCompile>
+    <ClCompile Include="src\core3d\VoxelRotateGizmo.cpp">
       <Filter>src\core3d</Filter>
     </ClCompile>
     <ClCompile Include="src\core3d\VoxelSelection.cpp">
@@ -188,7 +197,13 @@
     <ClInclude Include="src\core3d\VoxelOperations.h">
       <Filter>src\core3d</Filter>
     </ClInclude>
+    <ClInclude Include="src\core3d\VoxelOrientation.h">
+      <Filter>src\core3d</Filter>
+    </ClInclude>
     <ClInclude Include="src\core3d\VoxelRenderer3D.h">
+      <Filter>src\core3d</Filter>
+    </ClInclude>
+    <ClInclude Include="src\core3d\VoxelRotateGizmo.h">
       <Filter>src\core3d</Filter>
     </ClInclude>
     <ClInclude Include="src\core3d\VoxelSelection.h">

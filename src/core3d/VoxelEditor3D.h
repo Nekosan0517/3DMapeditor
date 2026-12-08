@@ -7,6 +7,7 @@
 #include "core3d/VoxelMap.h"
 #include "core3d/VoxelOperations.h"
 #include "core3d/VoxelRenderer3D.h"
+#include "core3d/VoxelRotateGizmo.h"
 #include "core3d/VoxelSelection.h"
 #include <array>
 #include <cstdint>
@@ -30,7 +31,8 @@ enum class VoxelToolMode : uint8_t {
     RangeSelect = 2,
     Fill = 3,
     Move = 4,
-    Paste = 5
+    Rotate = 5,
+    Paste = 6
 };
 
 const char* ToolModeToDisplayName(VoxelToolMode mode);
@@ -102,7 +104,15 @@ public:
     bool DeleteSelectedBlocks();
     bool RotateBlockAt(const VoxelCoord& coord, BlockOrientStep step);
     bool RotateSelectedBlocks(BlockOrientStep step);
+    bool RotateSelectedBlocksAroundAxis(RotateAxis axis, int quarterSteps);
     bool MoveSelectedBlocks(const VoxelCoord& delta);
+
+    // 3D rotation gizmo controls (R key toggle & Rotate tool)
+    void ToggleRotateGizmo();
+    void CloseRotateGizmo();
+    bool IsRotateGizmoVisible() const;
+    bool IsPlacementRotateGizmoActive() const;
+    bool IsDraggingRotateGizmo() const { return m_rotateGizmo.isDragging; }
 
     // Selection actions
     void SelectBlockAt(const VoxelCoord& coord);
@@ -230,8 +240,14 @@ private:
     void HandleSelectToolClick();
     void HandleRangeSelectToolClick();
     void HandleFillToolClick();
+    void HandleRotateToolClick();
     void HandlePasteToolClick();
     void UpdateMoveToolDrag(bool canUseLeftMouse, bool leftDown);
+
+    bool TryGetRotateGizmoTransform(VoxelCoord& outPivotCoord, VECTOR& outCenter, float& outRadius) const;
+    bool TryHandleRotateGizmoMousePress();
+    void UpdateRotateGizmoHoverAndDrag(bool allowMouseInput, bool canUseLeftMouse, bool leftDown);
+    void RenderRotateGizmoOverlay() const;
 
     void UpdateKeyStates(bool allowKeyboardInput);
     bool IsKeyJustPressed(int keyCode) const;
@@ -272,6 +288,10 @@ private:
     int m_moveDragPlaneY = 0;
     VoxelCoord m_moveStartCoord{ 0, 0, 0 };
     VoxelCoord m_moveDelta{ 0, 0, 0 };
+
+    // 3D rotation gizmo state
+    RotateGizmoState m_rotateGizmo;
+    std::vector<VoxelBlock> m_rotatePreviewBaseBlocks;
 
     // Bulk fill state (3-step: Origin -> Plane XZ -> Height Y -> Ready)
     VoxelFillShape m_fillShape = VoxelFillShape::SolidBox;

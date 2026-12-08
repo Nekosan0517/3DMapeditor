@@ -89,6 +89,12 @@ DrawGridPlaneQuad(anon):12, DrawOriginAxes(anon):51, DrawHorizontalGrid(anon):62
 ### `src/core3d/VoxelGridRenderer.h` (23L)
 class VoxelGridRenderer:9
 
+### `src/core3d/VoxelOrientation.cpp` (154L) [Core3D::]
+FloorDiv2(anon):10, RotateCoordOnce(anon):14, RotateAxisToDisplayName:29, NormalizeQuarterSteps:38, RotateCoordAroundAxis:42, OrientationToBasis:51, BasisToOrientation:84, RotateBlockAroundWorldAxis:102, ComputeSelectionRotationPivot:118, RotateBlocksAroundPivot:126
+
+### `src/core3d/VoxelOrientation.h` (59L)
+enum RotateAxis:11, struct BlockOrientationBasis:17, RotateAxisToDisplayName:26, NormalizeQuarterSteps:29, RotateCoordAroundAxis:32, OrientationToBasis:35, BasisToOrientation:36, RotateBlockAroundWorldAxis:42, ComputeSelectionRotationPivot:49, RotateBlocksAroundPivot:52
+
 ### `src/core3d/VoxelPreviewRenderer.cpp` (323L) [VoxelRenderer3D::]
 struct BatchFaceSpec:15, GetBatchFaceSpecs(anon):21, FlushDynamicPolygons(anon):33, AppendDynamicFace(anon):51, DrawHoverPreview:90, DrawSelectedHighlight:117, DrawSelectedBlocks:127, DrawBoundsBox:183, DrawGhostBlocks:212, DrawOrientationIndicator:294
 
@@ -100,4 +106,10 @@ EnsureFillLightsInitialized(anon):16, GetWireframeTextureHandle:37, Begin3DPass:
 
 ### `src/core3d/VoxelRenderer3D.h` (78L)
 struct VoxelRenderOptions:13, enum HoverPreviewMode:20, class VoxelRenderer3D:27
+
+### `src/core3d/VoxelRotateGizmo.cpp` (350L) [Core3D::VoxelRotateGizmo::]
+WrapAnglePi(anon):22, RingPoint(anon):28, IntersectRayPlaneAngle(anon):32, DistanceSqPointToSegment2D(anon):53, AxisRingColor(anon):71, DrawRingLoop(anon):94, DrawSnapSector(anon):104, GetAxisBasis:151, ComputeRadius:171, HitTest:182, BeginDrag:224, UpdateDrag:268, Draw:296
+
+### `src/core3d/VoxelRotateGizmo.h` (88L)
+struct RotateGizmoState:11, ns VoxelRotateGizmo:49, GetAxisBasis:52, ComputeRadius:55, HitTest:58, BeginDrag:65, UpdateDrag:76, Draw:85
 

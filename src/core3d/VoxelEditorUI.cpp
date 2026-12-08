@@ -126,12 +126,26 @@ void DrawPaletteSection(
         editor.PlacementFacing() = static_cast<BlockFacing>(facingIdx);
     }
     ImGui::Text("回転角: %d°", QuarterTurnToDegrees(editor.PlacementTurn()));
-    if (ImGui::Button("左回転 (-90°)")) {
-        RotateBlockCounterClockwise(editor.PlacementFacing(), editor.PlacementTurn());
+    if (ImGui::Button("X +90°")) {
+        RotateBlockAroundWorldAxis(editor.PlacementFacing(), editor.PlacementTurn(), RotateAxis::X, 1);
     }
     ImGui::SameLine();
-    if (ImGui::Button("右回転 (+90°)")) {
-        RotateBlockClockwise(editor.PlacementFacing(), editor.PlacementTurn());
+    if (ImGui::Button("Y +90°")) {
+        RotateBlockAroundWorldAxis(editor.PlacementFacing(), editor.PlacementTurn(), RotateAxis::Y, 1);
+    }
+    ImGui::SameLine();
+    if (ImGui::Button("Z +90°")) {
+        RotateBlockAroundWorldAxis(editor.PlacementFacing(), editor.PlacementTurn(), RotateAxis::Z, 1);
+    }
+    const bool gizmoOpen = editor.IsRotateGizmoVisible();
+    if (gizmoOpen) {
+        ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.22f, 0.58f, 0.42f, 1.0f));
+    }
+    if (ImGui::Button(gizmoOpen ? "3軸回転ギズモを閉じる (R)" : "3軸回転ギズモを表示 (R)")) {
+        editor.ToggleRotateGizmo();
+    }
+    if (gizmoOpen) {
+        ImGui::PopStyleColor();
     }
     ImGui::Checkbox("選択時(未選択) WASD で指したブロックを回転", &editor.RotateHoveredOnR());
 }

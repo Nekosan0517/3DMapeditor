@@ -40,7 +40,7 @@ void VoxelEditor3D::HandleKeyboardShortcuts() {
         return;
     }
 
-    // Tool switching: 1 = Place, 2 = Select, 3 = RangeSelect, 4 = Fill, 5 = Move
+    // Tool switching: 1 = Place, 2 = Select, 3 = RangeSelect, 4 = Fill, 5 = Move, 6 = Rotate
     if (IsKeyJustPressed(KEY_INPUT_1)) {
         SetToolMode(VoxelToolMode::Place);
     }
@@ -56,10 +56,28 @@ void VoxelEditor3D::HandleKeyboardShortcuts() {
     if (IsKeyJustPressed(KEY_INPUT_5)) {
         SetToolMode(VoxelToolMode::Move);
     }
+    if (IsKeyJustPressed(KEY_INPUT_6)) {
+        SetToolMode(VoxelToolMode::Rotate);
+    }
+
+    // Toggle 3D XYZ 90-degree rotation gizmo with R
+    if (IsKeyJustPressed(KEY_INPUT_R)) {
+        ToggleRotateGizmo();
+        return;
+    }
 
     // Reset / cancel active tool state with Escape
     if (IsKeyJustPressed(KEY_INPUT_ESCAPE)) {
-        if (m_isDraggingMove) {
+        if (m_rotateGizmo.isDragging) {
+            m_rotateGizmo.CancelDrag();
+            m_rotatePreviewBaseBlocks.clear();
+            m_statusMessage = "回転をキャンセルしました";
+        }
+        else if (m_rotateGizmo.overlayActive) {
+            CloseRotateGizmo();
+            m_statusMessage = "回転ギズモを閉じました";
+        }
+        else if (m_isDraggingMove) {
             CancelTransientToolStates();
             m_statusMessage = "移動をキャンセルしました";
         }

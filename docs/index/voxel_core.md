@@ -38,6 +38,6 @@ VoxelBounds::FromCorners:7, VoxelBounds::Contains:22, VoxelBounds::GetSize:28, V
 ### `src/core3d/VoxelSelection.h` (102L)
 struct VoxelBounds:12, struct VoxelSelectionSnapshot:27, class VoxelSelection:45 (pub:46, priv:92)
 
-### `src/core3d/VoxelTypes.h` (331L)
+### `src/core3d/VoxelTypes.h` (335L)
 struct VoxelCoord:14, struct VoxelCoordHash:49, struct VoxelChunkCoord:60, struct VoxelChunkCoordHash:73, enum BlockFacing:84, enum BlockOrientStep:94, enum BlockQuarterTurn:102, struct ColorRGB:109, struct VoxelBlock:122, FacingToString:135, FacingToDisplayName:147, StringToFacing:159, QuarterTurnToDegrees:168, DegreesToQuarterTurn:172, RotateBlockClockwise:179, RotateBlockCounterClockwise:193, IsHorizontalFacing:206, OrientStepToString:210, StepBlockOrientation:221, FormatCoord:260, FormatDimensions:266, ExtractCoords:272, VoxelToWorldCenter:281, MakeVoxelWorldAABB:289, GetVoxelWorldMatrix:301
 

@@ -19,6 +19,11 @@ void VoxelEditor3D::HandleMouseActions() {
         return;
     }
 
+    // Active 3D rotation gizmo rings take priority over underlying tool clicks.
+    if (TryHandleRotateGizmoMousePress()) {
+        return;
+    }
+
     switch (m_toolMode) {
         case VoxelToolMode::Place:       HandlePlaceToolClick();       break;
         case VoxelToolMode::Select:      HandleSelectToolClick();      break;
@@ -41,6 +46,7 @@ void VoxelEditor3D::HandleMouseActions() {
             m_statusMessage = "移動ドラッグ中... (左クリックを離して確定 / ↑↓で高さ変更)";
             break;
         }
+        case VoxelToolMode::Rotate: HandleRotateToolClick(); break;
         case VoxelToolMode::Paste:  HandlePasteToolClick();  break;
     }
 }

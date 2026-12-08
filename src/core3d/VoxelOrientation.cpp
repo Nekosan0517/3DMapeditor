@@ -1,0 +1,154 @@
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include "core3d/VoxelOrientation.h"
+
+namespace Core3D {
+
+namespace {
+
+int FloorDiv2(int value) {
+    return (value >= 0) ? (value / 2) : -((-value + 1) / 2);
+}
+
+VoxelCoord RotateCoordOnce(const VoxelCoord& v, RotateAxis axis) {
+    // Matches DxLib left-handed row-vector matrices MGetRotX/Y/Z(+pi/2):
+    // X +90: (x, y, z) -> (x, -z, y)
+    // Y +90: (x, y, z) -> (z, y, -x)
+    // Z +90: (x, y, z) -> (-y, x, z)
+    switch (axis) {
+        case RotateAxis::X: return { v.x, -v.z, v.y };
+        case RotateAxis::Y: return { v.z, v.y, -v.x };
+        case RotateAxis::Z: return { -v.y, v.x, v.z };
+    }
+    return v;
+}
+
+} // namespace
+
+const char* RotateAxisToDisplayName(RotateAxis axis) {
+    switch (axis) {
+        case RotateAxis::X: return "X軸";
+        case RotateAxis::Y: return "Y軸";
+        case RotateAxis::Z: return "Z軸";
+    }
+    return "Y軸";
+}
+
+int NormalizeQuarterSteps(int quarterSteps) {
+    return ((quarterSteps % 4) + 4) % 4;
+}
+
+VoxelCoord RotateCoordAroundAxis(const VoxelCoord& v, RotateAxis axis, int quarterSteps) {
+    const int steps = NormalizeQuarterSteps(quarterSteps);
+    VoxelCoord cur = v;
+    for (int i = 0; i < steps; ++i) {
+        cur = RotateCoordOnce(cur, axis);
+    }
+    return cur;
+}
+
+BlockOrientationBasis OrientationToBasis(BlockFacing facing, BlockQuarterTurn turn) {
+    const int turnSteps = static_cast<int>(turn) & 3;
+
+    if (facing == BlockFacing::Up) {
+        // MGetRotX(-pi/2) maps local +Z -> +Y, local +Y -> -Z; then world MGetRotY(roll).
+        BlockOrientationBasis basis{ { 0, 1, 0 }, { 0, 0, -1 } };
+        basis.up = RotateCoordAroundAxis(basis.up, RotateAxis::Y, turnSteps);
+        return basis;
+    }
+    if (facing == BlockFacing::Down) {
+        // MGetRotX(+pi/2) maps local +Z -> -Y, local +Y -> +Z; then world MGetRotY(roll).
+        BlockOrientationBasis basis{ { 0, -1, 0 }, { 0, 0, 1 } };
+        basis.up = RotateCoordAroundAxis(basis.up, RotateAxis::Y, turnSteps);
+        return basis;
+    }
+
+    int yawSteps = 0;
+    switch (facing) {
+        case BlockFacing::North: yawSteps = 0; break;
+        case BlockFacing::East:  yawSteps = 1; break;
+        case BlockFacing::South: yawSteps = 2; break;
+        case BlockFacing::West:  yawSteps = 3; break;
+        default:                 yawSteps = 0; break;
+    }
+
+    // Local roll around +Z first, then yaw around +Y.
+    VoxelCoord localUp = RotateCoordAroundAxis({ 0, 1, 0 }, RotateAxis::Z, turnSteps);
+    BlockOrientationBasis basis;
+    basis.forward = RotateCoordAroundAxis({ 0, 0, 1 }, RotateAxis::Y, yawSteps);
+    basis.up = RotateCoordAroundAxis(localUp, RotateAxis::Y, yawSteps);
+    return basis;
+}
+
+void BasisToOrientation(
+    const BlockOrientationBasis& basis,
+    BlockFacing& outFacing,
+    BlockQuarterTurn& outTurn) {
+
+    for (uint8_t f = 0; f < 6; ++f) {
+        const BlockFacing facing = static_cast<BlockFacing>(f);
+        for (uint8_t t = 0; t < 4; ++t) {
+            const BlockQuarterTurn turn = static_cast<BlockQuarterTurn>(t);
+            if (OrientationToBasis(facing, turn) == basis) {
+                outFacing = facing;
+                outTurn = turn;
+                return;
+            }
+        }
+    }
+}
+
+void RotateBlockAroundWorldAxis(
+    BlockFacing& facing,
+    BlockQuarterTurn& turn,
+    RotateAxis axis,
+    int quarterSteps) {
+
+    const int steps = NormalizeQuarterSteps(quarterSteps);
+    if (steps == 0) {
+        return;
+    }
+    BlockOrientationBasis basis = OrientationToBasis(facing, turn);
+    basis.forward = RotateCoordAroundAxis(basis.forward, axis, steps);
+    basis.up = RotateCoordAroundAxis(basis.up, axis, steps);
+    BasisToOrientation(basis, facing, turn);
+}
+
+VoxelCoord ComputeSelectionRotationPivot(const VoxelBounds& bounds) {
+    return VoxelCoord{
+        FloorDiv2(bounds.min.x + bounds.max.x),
+        FloorDiv2(bounds.min.y + bounds.max.y),
+        FloorDiv2(bounds.min.z + bounds.max.z)
+    };
+}
+
+std::vector<VoxelBlock> RotateBlocksAroundPivot(
+    const std::vector<VoxelBlock>& blocks,
+    const VoxelCoord& pivot,
+    RotateAxis axis,
+    int quarterSteps,
+    bool enableOrientationForSingle) {
+
+    const int steps = NormalizeQuarterSteps(quarterSteps);
+    std::vector<VoxelBlock> result;
+    result.reserve(blocks.size());
+
+    for (const auto& block : blocks) {
+        VoxelBlock rotated = block;
+        const VoxelCoord rel = block.coord - pivot;
+        rotated.coord = pivot + RotateCoordAroundAxis(rel, axis, steps);
+        const bool shouldRotateOrientation =
+            rotated.hasOrientation || (enableOrientationForSingle && blocks.size() == 1);
+        if (shouldRotateOrientation) {
+            RotateBlockAroundWorldAxis(rotated.facing, rotated.quarterTurn, axis, steps);
+            if (enableOrientationForSingle && blocks.size() == 1 && steps != 0) {
+                rotated.hasOrientation = true;
+            }
+        }
+        result.push_back(std::move(rotated));
+    }
+    return result;
+}
+
+} // namespace Core3D

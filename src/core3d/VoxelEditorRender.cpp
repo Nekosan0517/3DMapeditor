@@ -157,8 +157,8 @@ void VoxelEditor3D::RenderScene(int /*screenWidth*/, int /*screenHeight*/) {
             DrawSimpleHoverPreview(*cursor, voxelSize, HoverPreviewMode::Normal);
         }
     }
-    else if (m_toolMode == VoxelToolMode::Select) {
-        if (m_hoverHit) {
+    else if (m_toolMode == VoxelToolMode::Select || m_toolMode == VoxelToolMode::Rotate) {
+        if (m_hoverHit && !m_rotateGizmo.isDragging) {
             DrawSimpleHoverPreview(m_hoverHit->hitCoord, voxelSize, HoverPreviewMode::Select);
         }
     }
@@ -179,20 +179,22 @@ void VoxelEditor3D::RenderScene(int /*screenWidth*/, int /*screenHeight*/) {
         }
     }
     else {
-        // Place mode hover preview
-        if (m_isShiftHeld) {
-            if (m_hoverHit) {
-                DrawSimpleHoverPreview(m_hoverHit->hitCoord, voxelSize, HoverPreviewMode::Delete);
+        // Place mode hover preview (suppressed while placement rotation gizmo owns the preview)
+        if (!IsPlacementRotateGizmoActive()) {
+            if (m_isShiftHeld) {
+                if (m_hoverHit) {
+                    DrawSimpleHoverPreview(m_hoverHit->hitCoord, voxelSize, HoverPreviewMode::Delete);
+                }
             }
-        }
-        else if (m_hoverPlaceCoord) {
-            VoxelRenderer3D::DrawHoverPreview(
-                *m_hoverPlaceCoord,
-                m_placementFacing,
-                m_placementTurn,
-                selectedHasOrientation,
-                voxelSize,
-                HoverPreviewMode::Normal);
+            else if (m_hoverPlaceCoord) {
+                VoxelRenderer3D::DrawHoverPreview(
+                    *m_hoverPlaceCoord,
+                    m_placementFacing,
+                    m_placementTurn,
+                    selectedHasOrientation,
+                    voxelSize,
+                    HoverPreviewMode::Normal);
+            }
         }
     }
 
@@ -219,6 +221,9 @@ void VoxelEditor3D::RenderScene(int /*screenWidth*/, int /*screenHeight*/) {
             VoxelRenderer3D::DrawBoundsBox(*displayBounds, voxelSize, GetColor(255, 220, 75), false);
         }
     }
+
+    // 4. 3D XYZ 90-degree rotation gizmo and live drag preview (drawn last so rings stay on top)
+    RenderRotateGizmoOverlay();
 
     VoxelRenderer3D::End3DPass();
 }

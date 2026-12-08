@@ -318,10 +318,14 @@ inline MATRIX GetVoxelWorldMatrix(
 
     if (quarterTurn != BlockQuarterTurn::Deg0) {
         float roll = static_cast<float>(static_cast<uint8_t>(quarterTurn)) * kHalfPi;
-        MATRIX localRot = (facing == BlockFacing::Up || facing == BlockFacing::Down)
-            ? MGetRotY(roll)
-            : MGetRotZ(roll);
-        rot = MMult(localRot, rot);
+        if (facing == BlockFacing::Up || facing == BlockFacing::Down) {
+            // Rotate around world Y after tilting Up/Down so facing stays vertical.
+            rot = MMult(rot, MGetRotY(roll));
+        }
+        else {
+            // Roll around local forward (+Z) before yawing to the horizontal facing.
+            rot = MMult(MGetRotZ(roll), rot);
+        }
     }
 
     MATRIX trans = MGetTranslate(VoxelToWorldCenter(coord, voxelSize));

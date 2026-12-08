@@ -16,6 +16,7 @@ const char* ToolModeToDisplayName(VoxelToolMode mode) {
         case VoxelToolMode::RangeSelect: return "範囲選択";
         case VoxelToolMode::Fill:        return "一括配置";
         case VoxelToolMode::Move:        return "移動";
+        case VoxelToolMode::Rotate:      return "回転";
         case VoxelToolMode::Paste:       return "貼付";
     }
     return "配置";
@@ -123,6 +124,7 @@ void VoxelEditor3D::Update(bool allowMouseInput, bool allowKeyboardInput) {
     }
 
     UpdateMoveToolDrag(canUseLeftMouse, leftDown);
+    UpdateRotateGizmoHoverAndDrag(allowMouseInput, canUseLeftMouse, leftDown);
 
     if (allowMouseInput && captureHoverSignature() != prevHoverSig) {
         m_camera.ApplyToDxLib();
@@ -134,20 +136,14 @@ void VoxelEditor3D::UpdateKeyStates(bool /*allowKeyboardInput*/) {
     m_prevKeys = m_currKeys;
     char keyBuf[256] = {};
     if (GetHitKeyStateAll(keyBuf) == 0) {
-        for (size_t i = 0; i < 256; ++i) {
-            m_currKeys[i] = (keyBuf[i] != 0);
-        }
+        for (size_t i = 0; i < 256; ++i) { m_currKeys[i] = (keyBuf[i] != 0); }
     }
-    else {
-        m_currKeys.fill(false);
-    }
+    else { m_currKeys.fill(false); }
 }
 
 bool VoxelEditor3D::IsKeyJustPressed(int keyCode) const {
-    if (keyCode < 0 || keyCode >= 256) {
-        return false;
-    }
-    return m_currKeys[static_cast<size_t>(keyCode)] &&
+    return (keyCode >= 0 && keyCode < 256) &&
+           m_currKeys[static_cast<size_t>(keyCode)] &&
            !m_prevKeys[static_cast<size_t>(keyCode)];
 }
 
@@ -348,6 +344,7 @@ void VoxelEditor3D::CancelTransientToolStates() {
     m_moveDragPlaneY = 0;
     m_moveStartCoord = { 0, 0, 0 };
     m_moveDelta = { 0, 0, 0 };
+    CloseRotateGizmo();
     m_fillHoverPlaneCoord.reset();
     m_fillHoverHeightY.reset();
     m_selectHoverEndCoord.reset();
@@ -379,6 +376,11 @@ void VoxelEditor3D::SetToolMode(VoxelToolMode mode) {
     m_toolMode = mode;
     if (mode == VoxelToolMode::Move && !m_selection.HasSelectedBlocks()) {
         m_statusMessage = "ツール: 移動 (先に選択 / 範囲選択ツールで選択)";
+    }
+    else if (mode == VoxelToolMode::Rotate) {
+        m_statusMessage = m_selection.HasSelectedBlocks()
+            ? "ツール: 回転 (赤X/緑Y/青Zリングを左ドラッグで90°回転)"
+            : "ツール: 回転 (ブロックをクリックして選択)";
     }
     else {
         m_statusMessage = std::string("ツール: ") + ToolModeToDisplayName(mode);

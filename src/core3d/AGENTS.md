@@ -13,6 +13,7 @@
   - キーボードショートカット: `VoxelEditorShortcuts.cpp`
   - マウス操作・ツールクリック・ドラッグ: `VoxelEditorInput.cpp`
   - 基本編集・選択・Undo/Redo: `VoxelEditorActions.cpp`
+  - 回転モード・3軸90°回転ギズモ操作: `VoxelEditorRotateOps.cpp`
   - Fill 範囲・形状操作: `VoxelEditorFillOps.cpp`
   - コピペ・デモ・JSON・モデル登録: `VoxelEditorBulkOps.cpp`
   - ImGui 共通コンポーネント: `VoxelEditorUICommon.cpp`
