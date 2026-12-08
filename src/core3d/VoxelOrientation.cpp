@@ -115,29 +115,36 @@ void RotateBlockAroundWorldAxis(
     BasisToOrientation(basis, facing, turn);
 }
 
-VoxelCoord ComputeSelectionRotationPivot(const VoxelBounds& bounds) {
-    return VoxelCoord{
-        FloorDiv2(bounds.min.x + bounds.max.x),
-        FloorDiv2(bounds.min.y + bounds.max.y),
-        FloorDiv2(bounds.min.z + bounds.max.z)
-    };
-}
-
-std::vector<VoxelBlock> RotateBlocksAroundPivot(
+std::vector<VoxelBlock> RotateBlocksAroundBoundsCenter(
     const std::vector<VoxelBlock>& blocks,
-    const VoxelCoord& pivot,
+    const VoxelBounds& bounds,
     RotateAxis axis,
     int quarterSteps,
     bool enableOrientationForSingle) {
 
     const int steps = NormalizeQuarterSteps(quarterSteps);
+    const VoxelCoord sum{
+        bounds.min.x + bounds.max.x,
+        bounds.min.y + bounds.max.y,
+        bounds.min.z + bounds.max.z
+    };
+
     std::vector<VoxelBlock> result;
     result.reserve(blocks.size());
 
     for (const auto& block : blocks) {
         VoxelBlock rotated = block;
-        const VoxelCoord rel = block.coord - pivot;
-        rotated.coord = pivot + RotateCoordAroundAxis(rel, axis, steps);
+        const VoxelCoord rel2{
+            block.coord.x * 2 - sum.x,
+            block.coord.y * 2 - sum.y,
+            block.coord.z * 2 - sum.z
+        };
+        const VoxelCoord rotRel2 = RotateCoordAroundAxis(rel2, axis, steps);
+        rotated.coord = {
+            FloorDiv2(sum.x + rotRel2.x),
+            FloorDiv2(sum.y + rotRel2.y),
+            FloorDiv2(sum.z + rotRel2.z)
+        };
         const bool shouldRotateOrientation =
             rotated.hasOrientation || (enableOrientationForSingle && blocks.size() == 1);
         if (shouldRotateOrientation) {

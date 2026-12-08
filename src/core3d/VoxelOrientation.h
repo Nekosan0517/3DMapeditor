@@ -45,13 +45,11 @@ void RotateBlockAroundWorldAxis(
     RotateAxis axis,
     int quarterSteps);
 
-// Computes an integer grid pivot at the center of bounds so rotated voxels always land on integer grid cells.
-VoxelCoord ComputeSelectionRotationPivot(const VoxelBounds& bounds);
-
-// Rotates a group of blocks (positions and orientations) around pivot by 90 * quarterSteps degrees.
-std::vector<VoxelBlock> RotateBlocksAroundPivot(
+// Rotates a group of blocks (positions and orientations) around the true geometric center of bounds
+// (using 2x integer coordinates so even-sized selections like 2x2x2 rotate cleanly in place).
+std::vector<VoxelBlock> RotateBlocksAroundBoundsCenter(
     const std::vector<VoxelBlock>& blocks,
-    const VoxelCoord& pivot,
+    const VoxelBounds& bounds,
     RotateAxis axis,
     int quarterSteps,
     bool enableOrientationForSingle = false);

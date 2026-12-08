@@ -244,7 +244,7 @@ private:
     void HandlePasteToolClick();
     void UpdateMoveToolDrag(bool canUseLeftMouse, bool leftDown);
 
-    bool TryGetRotateGizmoTransform(VoxelCoord& outPivotCoord, VECTOR& outCenter, float& outRadius) const;
+    bool TryGetRotateGizmoTransform(VoxelBounds& outBounds, VECTOR& outCenter, float& outRadius) const;
     bool TryHandleRotateGizmoMousePress();
     void UpdateRotateGizmoHoverAndDrag(bool allowMouseInput, bool canUseLeftMouse, bool leftDown);
     void RenderRotateGizmoOverlay() const;

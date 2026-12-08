@@ -32,8 +32,8 @@ ResetCameraToDefault:12, OnActivated:24, GetSelectedBlockId:34, SyncSelectedBloc
 ### `src/core3d/VoxelEditorRender.cpp` (244L) [VoxelEditor3D::]
 DrawSimpleHoverPreview(anon):15, RenderScene:27, RenderUI:231
 
-### `src/core3d/VoxelEditorRotateOps.cpp` (377L) [VoxelEditor3D::]
-ComputeBlocksBounds(anon):17, DrawTranslucentModel(anon):31, IsPlacementRotateGizmoActive:46, IsRotateGizmoVisible:53, CloseRotateGizmo:62, ToggleRotateGizmo:67, TryGetRotateGizmoTransform:123, TryHandleRotateGizmoMousePress:145, HandleRotateToolClick:175, UpdateRotateGizmoHoverAndDrag:191, RotateSelectedBlocksAroundAxis:267, RenderRotateGizmoOverlay:320
+### `src/core3d/VoxelEditorRotateOps.cpp` (375L) [VoxelEditor3D::]
+ComputeBlocksBounds(anon):17, DrawTranslucentModel(anon):31, IsPlacementRotateGizmoActive:46, IsRotateGizmoVisible:53, CloseRotateGizmo:62, ToggleRotateGizmo:67, TryGetRotateGizmoTransform:123, TryHandleRotateGizmoMousePress:145, HandleRotateToolClick:174, UpdateRotateGizmoHoverAndDrag:190, RotateSelectedBlocksAroundAxis:265, RenderRotateGizmoOverlay:317
 
 ### `src/core3d/VoxelEditorShortcuts.cpp` (220L)
 VoxelEditor3D::HandleKeyboardShortcuts:12

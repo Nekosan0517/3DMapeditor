@@ -123,6 +123,9 @@
     <ClCompile Include="src\core3d\VoxelRotateGizmo.cpp">
       <Filter>src\core3d</Filter>
     </ClCompile>
+    <ClCompile Include="src\core3d\VoxelRotateGizmoDraw.cpp">
+      <Filter>src\core3d</Filter>
+    </ClCompile>
     <ClCompile Include="src\core3d\VoxelSelection.cpp">
       <Filter>src\core3d</Filter>
     </ClCompile>

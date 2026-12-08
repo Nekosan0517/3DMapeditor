@@ -121,14 +121,14 @@ void VoxelEditor3D::ToggleRotateGizmo() {
 }
 
 bool VoxelEditor3D::TryGetRotateGizmoTransform(
-    VoxelCoord& outPivotCoord, VECTOR& outCenter, float& outRadius) const {
+    VoxelBounds& outBounds, VECTOR& outCenter, float& outRadius) const {
     if (!IsRotateGizmoVisible()) {
         return false;
     }
     const float voxelSize = m_voxelMap.GetVoxelSize();
     if (IsPlacementRotateGizmoActive()) {
-        outPivotCoord = m_rotateGizmo.placementAnchor;
-        outCenter = VoxelToWorldCenter(outPivotCoord, voxelSize);
+        outBounds = VoxelBounds{ m_rotateGizmo.placementAnchor, m_rotateGizmo.placementAnchor };
+        outCenter = VoxelToWorldCenter(m_rotateGizmo.placementAnchor, voxelSize);
         outRadius = VoxelRotateGizmo::ComputeRadius(std::nullopt, voxelSize);
         return true;
     }
@@ -136,17 +136,17 @@ bool VoxelEditor3D::TryGetRotateGizmoTransform(
     if (!bounds) {
         return false;
     }
-    outPivotCoord = ComputeSelectionRotationPivot(*bounds);
-    outCenter = VoxelToWorldCenter(outPivotCoord, voxelSize);
+    outBounds = *bounds;
+    outCenter = bounds->GetWorldCenter(voxelSize);
     outRadius = VoxelRotateGizmo::ComputeRadius(bounds, voxelSize);
     return true;
 }
 
 bool VoxelEditor3D::TryHandleRotateGizmoMousePress() {
-    VoxelCoord pivot{};
+    VoxelBounds bounds{};
     VECTOR center{};
     float radius = 1.0f;
-    if (!TryGetRotateGizmoTransform(pivot, center, radius)) {
+    if (!TryGetRotateGizmoTransform(bounds, center, radius)) {
         return false;
     }
 
@@ -163,8 +163,7 @@ bool VoxelEditor3D::TryHandleRotateGizmoMousePress() {
         return false;
     }
 
-    const Ray3D ray = m_camera.ScreenToRay(mx, my);
-    VoxelRotateGizmo::BeginDrag(m_rotateGizmo, *hitAxis, center, radius, ray, mx, my, hitAngle);
+    VoxelRotateGizmo::BeginDrag(m_rotateGizmo, *hitAxis, center, radius, mx, my, hitAngle);
     m_rotatePreviewBaseBlocks = IsPlacementRotateGizmoActive()
         ? std::vector<VoxelBlock>{}
         : m_selection.CollectSelectedBlocks(m_voxelMap);
@@ -196,10 +195,10 @@ void VoxelEditor3D::UpdateRotateGizmoHoverAndDrag(bool allowMouseInput, bool can
         }
     }
 
-    VoxelCoord pivot{};
+    VoxelBounds bounds{};
     VECTOR center{};
     float radius = 1.0f;
-    if (!TryGetRotateGizmoTransform(pivot, center, radius)) {
+    if (!TryGetRotateGizmoTransform(bounds, center, radius)) {
         m_rotateGizmo.hoveredAxis.reset();
         if (m_rotateGizmo.isDragging) {
             m_rotateGizmo.CancelDrag();
@@ -229,8 +228,7 @@ void VoxelEditor3D::UpdateRotateGizmoHoverAndDrag(bool allowMouseInput, bool can
 
     if (leftDown) {
         const int prevSteps = m_rotateGizmo.snappedQuarterSteps;
-        const int nextSteps = VoxelRotateGizmo::UpdateDrag(
-            m_rotateGizmo, center, radius, m_camera.ScreenToRay(mx, my), mx, my);
+        const int nextSteps = VoxelRotateGizmo::UpdateDrag(m_rotateGizmo, center, radius, mx, my);
         if (nextSteps != prevSteps) {
             const int deg = nextSteps * 90;
             m_statusMessage = std::string(RotateAxisToDisplayName(m_rotateGizmo.dragAxis)) +
@@ -277,9 +275,8 @@ bool VoxelEditor3D::RotateSelectedBlocksAroundAxis(RotateAxis axis, int quarterS
         return false;
     }
 
-    const VoxelCoord pivot = ComputeSelectionRotationPivot(*bounds);
     const auto oldCoords = ExtractCoords(blocks);
-    auto rotatedBlocks = RotateBlocksAroundPivot(blocks, pivot, axis, steps, !m_colorPaintMode);
+    auto rotatedBlocks = RotateBlocksAroundBoundsCenter(blocks, *bounds, axis, steps, !m_colorPaintMode);
 
     for (const auto& b : rotatedBlocks) {
         if (!IsCoordEditable(b.coord)) {
@@ -318,16 +315,17 @@ bool VoxelEditor3D::RotateSelectedBlocksAroundAxis(RotateAxis axis, int quarterS
 }
 
 void VoxelEditor3D::RenderRotateGizmoOverlay() const {
-    VoxelCoord pivot{};
+    VoxelBounds bounds{};
     VECTOR center{};
     float radius = 1.0f;
-    if (!TryGetRotateGizmoTransform(pivot, center, radius)) {
+    if (!TryGetRotateGizmoTransform(bounds, center, radius)) {
         return;
     }
 
     const float voxelSize = m_voxelMap.GetVoxelSize();
 
     if (IsPlacementRotateGizmoActive()) {
+        const VoxelCoord anchor = m_rotateGizmo.placementAnchor;
         BlockFacing previewFacing = m_placementFacing;
         BlockQuarterTurn previewTurn = m_placementTurn;
         if (m_rotateGizmo.isDragging && m_rotateGizmo.snappedQuarterSteps != 0) {
@@ -337,23 +335,23 @@ void VoxelEditor3D::RenderRotateGizmoOverlay() const {
         if (const BlockDefinition* def = GetSelectedBlockDefinition()) {
             if (!def->defaultModelPath.empty()) {
                 DrawTranslucentModel(
-                    m_modelCache, def->defaultModelPath, pivot, voxelSize, previewFacing, previewTurn, 185);
+                    m_modelCache, def->defaultModelPath, anchor, voxelSize, previewFacing, previewTurn, 185);
             }
             else {
-                VoxelBlock ghost = MakePlacementTemplateBlock(pivot);
+                VoxelBlock ghost = MakePlacementTemplateBlock(anchor);
                 ghost.facing = previewFacing;
                 ghost.quarterTurn = previewTurn;
                 ghost.hasOrientation = true;
                 VoxelRenderer3D::DrawGhostBlocks({ ghost }, m_registry, voxelSize, false);
             }
         }
-        VoxelRenderer3D::DrawHoverPreview(pivot, previewFacing, previewTurn, true, voxelSize, HoverPreviewMode::Normal);
+        VoxelRenderer3D::DrawHoverPreview(anchor, previewFacing, previewTurn, true, voxelSize, HoverPreviewMode::Normal);
     }
     else if (m_rotateGizmo.isDragging && !m_rotatePreviewBaseBlocks.empty()) {
         const int steps = NormalizeQuarterSteps(m_rotateGizmo.snappedQuarterSteps);
         if (steps != 0) {
-            auto rotated = RotateBlocksAroundPivot(
-                m_rotatePreviewBaseBlocks, pivot, m_rotateGizmo.dragAxis, steps, !m_colorPaintMode);
+            auto rotated = RotateBlocksAroundBoundsCenter(
+                m_rotatePreviewBaseBlocks, bounds, m_rotateGizmo.dragAxis, steps, !m_colorPaintMode);
             VoxelRenderer3D::DrawGhostBlocks(rotated, m_registry, voxelSize, true);
 
             if (rotated.size() == 1) {
@@ -371,7 +369,7 @@ void VoxelEditor3D::RenderRotateGizmoOverlay() const {
         }
     }
 
-    VoxelRotateGizmo::Draw(center, radius, m_rotateGizmo);
+    VoxelRotateGizmo::Draw(center, radius, m_camera.GetPosition(), m_rotateGizmo);
 }
 
 } // namespace Core3D

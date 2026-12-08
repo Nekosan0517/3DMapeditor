@@ -139,6 +139,7 @@
     <ClCompile Include="src\core3d\VoxelRaycast.cpp" />
     <ClCompile Include="src\core3d\VoxelRenderer3D.cpp" />
     <ClCompile Include="src\core3d\VoxelRotateGizmo.cpp" />
+    <ClCompile Include="src\core3d\VoxelRotateGizmoDraw.cpp" />
     <ClCompile Include="src\core3d\VoxelSelection.cpp" />
   </ItemGroup>
   <ItemGroup>

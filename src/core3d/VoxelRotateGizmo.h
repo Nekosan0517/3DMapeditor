@@ -16,7 +16,8 @@ struct RotateGizmoState {
     std::optional<RotateAxis> hoveredAxis;
     bool isDragging = false;
     RotateAxis dragAxis = RotateAxis::Y;
-    float dragStartAngle = 0.0f;
+    float displayBaseAngle = 0.0f; // Snapped to nearest 90-deg face axis (0/90/180/270)
+    float dragStartAngle = 0.0f;   // Exact angle where mouse grabbed the ring
     float dragPrevAngle = 0.0f;
     float dragAccumulatedAngle = 0.0f;
     int snappedQuarterSteps = 0;
@@ -31,6 +32,7 @@ struct RotateGizmoState {
 
     void CancelDrag() {
         isDragging = false;
+        displayBaseAngle = 0.0f;
         dragStartAngle = 0.0f;
         dragPrevAngle = 0.0f;
         dragAccumulatedAngle = 0.0f;
@@ -54,7 +56,7 @@ void GetAxisBasis(RotateAxis axis, VECTOR& outU, VECTOR& outV, VECTOR& outNormal
 // Computes an appropriate ring radius enclosing the target voxel(s).
 float ComputeRadius(const std::optional<VoxelBounds>& bounds, float voxelSize);
 
-// Screen-space 2D distance hit-test against all 3 rings (reliable even at edge-on camera angles).
+// Screen-space 2D distance hit-test against all 3 rings and their 90-degree face knobs.
 std::optional<RotateAxis> HitTest(
     const VECTOR& center,
     float radius,
@@ -67,22 +69,24 @@ void BeginDrag(
     RotateAxis axis,
     const VECTOR& center,
     float radius,
-    const Ray3D& ray,
     int mouseX,
     int mouseY,
     float hitAngle);
 
-// Updates drag state and returns current 90-degree snapped step count.
+// Updates drag state via screen-ellipse inverse transform and returns current 90-degree snapped steps.
 int UpdateDrag(
     RotateGizmoState& state,
     const VECTOR& center,
     float radius,
-    const Ray3D& ray,
     int mouseX,
     int mouseY);
 
-// Draws the 3-axis 90-degree rotation gizmo rings, tick marks, hover highlight, and drag sector.
-void Draw(const VECTOR& center, float radius, const RotateGizmoState& state);
+// Draws thick camera-facing 3D ribbon rings, 90-degree face knobs, axis guides, and snapped sector.
+void Draw(
+    const VECTOR& center,
+    float radius,
+    const VECTOR& cameraPos,
+    const RotateGizmoState& state);
 
 } // namespace VoxelRotateGizmo
 } // namespace Core3D
