@@ -211,16 +211,16 @@ VoxelBlockAsset EditorWorkspace::BuildAssetFromBlockEditor() const {
     asset.resolution = m_blockResolution;
     asset.hasOrientation = m_blockHasOrientation;
 
-    const auto blocks = m_blockEditor.GetMap().GetAllBlocks();
-    asset.voxels.reserve(blocks.size());
-    for (const auto& b : blocks) {
-        if (b.coord.x < 0 || b.coord.x >= m_blockResolution ||
-            b.coord.y < 0 || b.coord.y >= m_blockResolution ||
-            b.coord.z < 0 || b.coord.z >= m_blockResolution) {
+    const auto& blockMap = m_blockEditor.GetMap().GetBlockMap();
+    asset.voxels.reserve(blockMap.size());
+    for (const auto& [coord, b] : blockMap) {
+        if (coord.x < 0 || coord.x >= m_blockResolution ||
+            coord.y < 0 || coord.y >= m_blockResolution ||
+            coord.z < 0 || coord.z >= m_blockResolution) {
             continue;
         }
         VoxelBlockCell cell;
-        cell.coord = b.coord;
+        cell.coord = coord;
         cell.color = b.useCustomColor ? b.customColor : ColorRGB{ 200, 200, 200 };
         asset.voxels.push_back(cell);
     }

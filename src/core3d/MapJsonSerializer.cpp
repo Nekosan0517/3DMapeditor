@@ -50,7 +50,7 @@ bool MapJsonSerializer::SaveVoxelMap(const std::string& filePath, const VoxelMap
     root["chunkSize"] = VoxelMap::CHUNK_SIZE;
     root["blocks"] = json::array();
 
-    for (const auto& block : voxelMap.GetAllBlocks()) {
+    for (const auto& [coord, block] : voxelMap.GetBlockMap()) {
         json item = {
             { "x", block.coord.x },
             { "y", block.coord.y },
@@ -67,7 +67,11 @@ bool MapJsonSerializer::SaveVoxelMap(const std::string& filePath, const VoxelMap
             item["rotationDeg"] = QuarterTurnToDegrees(block.quarterTurn);
         }
         if (!block.metadata.empty()) {
-            item["metadata"] = block.metadata;
+            json metaObj = json::object();
+            for (const auto& [k, v] : block.metadata) {
+                metaObj[k] = v;
+            }
+            item["metadata"] = std::move(metaObj);
         }
 
         root["blocks"].push_back(std::move(item));
@@ -99,7 +103,7 @@ bool MapJsonSerializer::LoadVoxelMap(const std::string& filePath, VoxelMap& outV
         if (item.contains("metadata") && item["metadata"].is_object()) {
             for (auto it = item["metadata"].begin(); it != item["metadata"].end(); ++it) {
                 if (it.value().is_string()) {
-                    block.metadata[it.key()] = it.value().get<std::string>();
+                    block.metadata.emplace_back(it.key(), it.value().get<std::string>());
                 }
             }
         }

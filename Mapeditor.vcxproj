@@ -131,6 +131,7 @@
     <ClCompile Include="src\core3d\VoxelHistory.cpp" />
     <ClCompile Include="src\core3d\VoxelMap.cpp" />
     <ClCompile Include="src\core3d\VoxelOperations.cpp" />
+    <ClCompile Include="src\core3d\VoxelRaycast.cpp" />
     <ClCompile Include="src\core3d\VoxelRenderer3D.cpp" />
     <ClCompile Include="src\core3d\VoxelSelection.cpp" />
   </ItemGroup>

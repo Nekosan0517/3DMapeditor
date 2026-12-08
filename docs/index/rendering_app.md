@@ -20,8 +20,8 @@ DrawBlockRegistrationSection(anon):19, DrawColorPaletteSection(anon):85, DrawSav
 ### `src/core3d/BlockEditorUI.h` (20L)
 ns BlockEditorUI:8, RenderWorkspaceTabBar:10, RenderBlockToolsWindow:12
 
-### `src/core3d/Camera3D.cpp` (325L) [Camera3D::]
-IntersectRayAABB(anon):24, Camera3D:77, Reset:81, ResetTo:85, FocusOn:93, UpdateFocusTransition:103, Update:119, GetPosition:184, ApplyToDxLib:197, ScreenToRay:202, Core3D::RaycastVoxelMap:216, Core3D::RaycastEditPlane:249, Core3D::RaycastHorizontalPlaneAtOrigin:253, Core3D::ShouldUseXYVerticalPlane:282, Core3D::RaycastVerticalHeight:290
+### `src/core3d/Camera3D.cpp` (163L) [Camera3D::]
+Camera3D:24, Reset:28, ResetTo:32, FocusOn:40, UpdateFocusTransition:50, Update:66, GetPosition:131, ApplyToDxLib:144, ScreenToRay:149
 
 ### `src/core3d/Camera3D.h` (80L)
 struct Ray3D:10, struct VoxelRaycastHit:15, class Camera3D:23, RaycastVoxelMap:61, RaycastEditPlane:65, RaycastHorizontalPlaneAtOrigin:66, ShouldUseXYVerticalPlane:71, RaycastVerticalHeight:72
@@ -76,6 +76,9 @@ DrawGridPlaneQuad(anon):12, DrawOriginAxes(anon):51, DrawHorizontalGrid(anon):62
 
 ### `src/core3d/VoxelGridRenderer.h` (23L)
 class VoxelGridRenderer:9
+
+### `src/core3d/VoxelRaycast.cpp` (262L) [Core3D::]
+IntersectRayAABB(anon):14, RaycastVoxelMap:70, RaycastEditPlane:186, RaycastHorizontalPlaneAtOrigin:190, ShouldUseXYVerticalPlane:219, RaycastVerticalHeight:227
 
 ### `src/core3d/VoxelRenderer3D.cpp` (302L) [VoxelRenderer3D::]
 EnsureFillLightsInitialized(anon):15, Begin3DPass:36, End3DPass:58, Shutdown:70, DrawVoxelMap:81, DrawHoverPreview:143, DrawSelectedHighlight:170, DrawSelectedBlocks:180, DrawBoundsBox:186, DrawGhostBlocks:215, DrawOrientationIndicator:273

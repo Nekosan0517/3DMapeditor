@@ -33,7 +33,7 @@
 | マップ JSON 入出力 | `MapJsonSerializer.h` / `.cpp` | `VoxelMap.h`, `PathUtils.h` | [`voxel_core`](index/voxel_core.md) |
 | 3D描画（パス・ライト・ブロック・向き矢印・ゴースト） | `VoxelRenderer3D.h` / `.cpp` | `VoxelSelection.h`, `BlockRegistry.h`, `ModelCache.h` | [`rendering_app`](index/rendering_app.md) |
 | 編集グリッド描画（通常XZ・ブロック編集枠＋正面矢印・Fillグリッド） | `VoxelGridRenderer.h` / `.cpp` | `VoxelTypes.h`, `VoxelSelection.h` | [`rendering_app`](index/rendering_app.md) |
-| オービットカメラ・レイ変換・レイキャスト | `Camera3D.h` / `.cpp` | `VoxelMap.h` | [`rendering_app`](index/rendering_app.md) |
+| オービットカメラ・レイ変換・3D DDA レイキャスト | `Camera3D.h` / `.cpp`, `VoxelRaycast.cpp` | `VoxelMap.h` | [`rendering_app`](index/rendering_app.md) |
 | Assimp/ボクセルブロック モデル読込・キャッシュ | `ModelLoader.h` / `.cpp`, `ModelCache.h` / `.cpp` | `VoxelBlockMeshBuilder.h`, `VoxelRenderer3D.cpp` | [`rendering_app`](index/rendering_app.md) |
 
 ### `src/app/`・ビルド

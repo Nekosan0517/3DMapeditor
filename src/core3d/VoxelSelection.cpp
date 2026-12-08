@@ -129,11 +129,11 @@ void VoxelSelection::CaptureBlocksInBox(const VoxelMap& map) {
     m_selectedCoords.clear();
     m_primaryCoord.reset();
 
-    for (const auto& block : map.GetAllBlocks()) {
-        if (bounds->Contains(block.coord)) {
-            m_selectedCoords.insert(block.coord);
+    for (const auto& [coord, block] : map.GetBlockMap()) {
+        if (bounds->Contains(coord)) {
+            m_selectedCoords.insert(coord);
             if (!m_primaryCoord) {
-                m_primaryCoord = block.coord;
+                m_primaryCoord = coord;
             }
         }
     }
@@ -203,8 +203,8 @@ std::vector<VoxelBlock> VoxelSelection::CollectSelectedBlocks(const VoxelMap& ma
     }
 
     if (auto bounds = GetBoxBounds()) {
-        for (const auto& block : map.GetAllBlocks()) {
-            if (bounds->Contains(block.coord)) {
+        for (const auto& [coord, block] : map.GetBlockMap()) {
+            if (bounds->Contains(coord)) {
                 result.push_back(block);
             }
         }

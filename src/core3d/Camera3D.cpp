@@ -5,7 +5,6 @@
 
 #include <algorithm>
 #include <cmath>
-#include <limits>
 
 namespace Core3D {
 
@@ -20,58 +19,6 @@ constexpr float kZoomFactor = 0.88f;
 constexpr float kFocusSmoothSpeed = 16.0f;
 constexpr float kFocusSnapEpsilon = 0.005f;
 constexpr float kMaxDeltaTime = 0.1f;
-
-bool IntersectRayAABB(
-    const Ray3D& ray,
-    const VECTOR& boxMin,
-    const VECTOR& boxMax,
-    float& outT,
-    VoxelCoord& outNormal) {
-
-    float tMin = 0.0f;
-    float tMax = std::numeric_limits<float>::max();
-    VoxelCoord hitNormal{ 0, 0, 0 };
-
-    const float origins[3] = { ray.origin.x, ray.origin.y, ray.origin.z };
-    const float dirs[3]    = { ray.direction.x, ray.direction.y, ray.direction.z };
-    const float bMin[3]    = { boxMin.x, boxMin.y, boxMin.z };
-    const float bMax[3]    = { boxMax.x, boxMax.y, boxMax.z };
-
-    for (int axis = 0; axis < 3; ++axis) {
-        if (std::fabs(dirs[axis]) < 1e-6f) {
-            if (origins[axis] < bMin[axis] || origins[axis] > bMax[axis]) {
-                return false;
-            }
-            continue;
-        }
-
-        float invD = 1.0f / dirs[axis];
-        float t1 = (bMin[axis] - origins[axis]) * invD;
-        float t2 = (bMax[axis] - origins[axis]) * invD;
-        int normalSign = -1;
-
-        if (t1 > t2) {
-            std::swap(t1, t2);
-            normalSign = 1;
-        }
-
-        if (t1 > tMin) {
-            tMin = t1;
-            hitNormal = { 0, 0, 0 };
-            if (axis == 0) hitNormal.x = normalSign;
-            if (axis == 1) hitNormal.y = normalSign;
-            if (axis == 2) hitNormal.z = normalSign;
-        }
-        tMax = std::min(tMax, t2);
-        if (tMin > tMax) {
-            return false;
-        }
-    }
-
-    outT = tMin;
-    outNormal = hitNormal;
-    return true;
-}
 } // namespace
 
 Camera3D::Camera3D() {
@@ -211,115 +158,6 @@ Ray3D Camera3D::ScreenToRay(int screenX, int screenY) const {
         dir = VGet(0.0f, 0.0f, 1.0f);
     }
     return Ray3D{ nearPos, dir };
-}
-
-std::optional<VoxelRaycastHit> RaycastVoxelMap(
-    const Ray3D& ray,
-    const VoxelMap& map,
-    std::optional<int> minLayerY) {
-    const float s = map.GetVoxelSize();
-    const float half = s * 0.5f;
-
-    std::optional<VoxelRaycastHit> closestHit;
-    float bestT = std::numeric_limits<float>::max();
-
-    for (const auto& block : map.GetAllBlocks()) {
-        if (minLayerY && block.coord.y < *minLayerY) {
-            continue;
-        }
-        VECTOR bMin{}, bMax{};
-        MakeVoxelWorldAABB(block.coord, s, half, bMin, bMax);
-
-        float t = 0.0f;
-        VoxelCoord normal{};
-        if (IntersectRayAABB(ray, bMin, bMax, t, normal) && t < bestT && !normal.IsZero()) {
-            bestT = t;
-            VoxelRaycastHit hit;
-            hit.hitCoord = block.coord;
-            hit.hitNormal = normal;
-            hit.adjacentCoord = block.coord + normal;
-            hit.distance = t;
-            closestHit = hit;
-        }
-    }
-
-    return closestHit;
-}
-
-std::optional<VoxelCoord> RaycastEditPlane(const Ray3D& ray, int activeLayerY, float voxelSize, int maxGridExtent) {
-    return RaycastHorizontalPlaneAtOrigin(ray, VoxelCoord{ 0, activeLayerY, 0 }, voxelSize, maxGridExtent);
-}
-
-std::optional<VoxelCoord> RaycastHorizontalPlaneAtOrigin(
-    const Ray3D& ray,
-    const VoxelCoord& origin,
-    float voxelSize,
-    int maxGridExtent) {
-
-    if (std::fabs(ray.direction.y) < 1e-5f) {
-        return std::nullopt;
-    }
-
-    const float planeY = (static_cast<float>(origin.y) - 0.5f) * voxelSize;
-    const float t = (planeY - ray.origin.y) / ray.direction.y;
-    if (t < 0.0f) {
-        return std::nullopt;
-    }
-
-    const float hitX = ray.origin.x + ray.direction.x * t;
-    const float hitZ = ray.origin.z + ray.direction.z * t;
-
-    const int gridX = static_cast<int>(std::lround(hitX / voxelSize));
-    const int gridZ = static_cast<int>(std::lround(hitZ / voxelSize));
-
-    if (std::abs(gridX - origin.x) > maxGridExtent || std::abs(gridZ - origin.z) > maxGridExtent) {
-        return std::nullopt;
-    }
-
-    return VoxelCoord{ gridX, origin.y, gridZ };
-}
-
-bool ShouldUseXYVerticalPlane(const Camera3D& camera) {
-    const VECTOR pos = camera.GetPosition();
-    const VECTOR target = camera.GetTarget();
-    const float dx = target.x - pos.x;
-    const float dz = target.z - pos.z;
-    return std::fabs(dz) >= std::fabs(dx);
-}
-
-std::optional<int> RaycastVerticalHeight(
-    const Ray3D& ray,
-    const VoxelCoord& origin,
-    const VoxelCoord& planeEnd,
-    bool useXYPlane,
-    float voxelSize,
-    int maxVerticalExtent) {
-
-    float t = -1.0f;
-    if (useXYPlane) {
-        if (std::fabs(ray.direction.z) < 1e-5f) {
-            return std::nullopt;
-        }
-        const float side = (planeEnd.z >= origin.z) ? -0.5f : 0.5f;
-        const float planeZ = (static_cast<float>(origin.z) + side) * voxelSize;
-        t = (planeZ - ray.origin.z) / ray.direction.z;
-    }
-    else {
-        if (std::fabs(ray.direction.x) < 1e-5f) {
-            return std::nullopt;
-        }
-        const float side = (planeEnd.x >= origin.x) ? -0.5f : 0.5f;
-        const float planeX = (static_cast<float>(origin.x) + side) * voxelSize;
-        t = (planeX - ray.origin.x) / ray.direction.x;
-    }
-
-    if (t < 0.0f) {
-        return std::nullopt;
-    }
-
-    const float hitY = ray.origin.y + ray.direction.y * t;
-    const int gridY = static_cast<int>(std::lround(hitY / voxelSize));
-    return std::clamp(gridY, origin.y - maxVerticalExtent, origin.y + maxVerticalExtent);
 }
 
 } // namespace Core3D

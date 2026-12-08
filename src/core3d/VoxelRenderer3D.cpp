@@ -89,7 +89,7 @@ void VoxelRenderer3D::DrawVoxelMap(
     const unsigned int wireColor = GetColor(25, 25, 30);
     const unsigned int specColor = GetColor(40, 40, 40);
 
-    for (const auto& block : map.GetAllBlocks()) {
+    for (const auto& [coord, block] : map.GetBlockMap()) {
         if (block.useCustomColor) {
             const ColorRGB& rgb = block.customColor;
             VECTOR pos1{}, pos2{};

@@ -154,17 +154,23 @@ void VoxelEditor3D::PopulateDemoBlocks(bool recordHistory) {
 }
 
 void VoxelEditor3D::ClearMap() {
-    auto all = m_voxelMap.GetAllBlocks();
-    if (all.empty()) {
+    const auto& blockMap = m_voxelMap.GetBlockMap();
+    if (blockMap.empty()) {
         m_statusMessage = "マップは既に空です";
         return;
+    }
+
+    std::vector<VoxelCoord> allCoords;
+    allCoords.reserve(blockMap.size());
+    for (const auto& [coord, block] : blockMap) {
+        allCoords.push_back(coord);
     }
 
     auto cmd = VoxelBatchCommand::CreateFromMutations(
         "全消去",
         m_voxelMap,
         {},
-        ExtractCoords(all));
+        allCoords);
     if (!cmd) {
         return;
     }

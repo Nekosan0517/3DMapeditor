@@ -8,8 +8,8 @@ RemapClientMouseLParamToDrawScreen(anon):20, DxLibImGuiWndProc(anon):49, LoadJap
 ### `src/core3d/ImGuiManager.h` (28L)
 class ImGuiManager:6
 
-### `src/core3d/VoxelEditor3D.cpp` (374L) [VoxelEditor3D::]
-Core3D::ToolModeToDisplayName:11, Core3D::FillStepToDisplayName:23, VoxelEditor3D:33, Update:38, UpdateKeyStates:112, IsKeyJustPressed:125, IsLeftMouseJustPressed:133, UpdateHoverTarget:140, GetCurrentGridCursorCoord:209, CaptureEditorStateSnapshot:222, RestoreEditorStateSnapshot:235, ExecuteWithStateHistory:256, GetSelectedBlockDefinition:279, CommitStateChange:288, ModifySelectionSnapshot:301, ClearSelectionInSnapshot:313, ResetEditorSessionState:318, CancelTransientToolStates:325, ResetCameraAndSelection:335, SetToolMode:341, SetSelectedBlockIndex:367
+### `src/core3d/VoxelEditor3D.cpp` (395L) [VoxelEditor3D::]
+Core3D::ToolModeToDisplayName:12, Core3D::FillStepToDisplayName:24, VoxelEditor3D:34, Update:39, UpdateKeyStates:133, IsKeyJustPressed:146, IsLeftMouseJustPressed:154, UpdateHoverTarget:161, GetCurrentGridCursorCoord:230, CaptureEditorStateSnapshot:243, RestoreEditorStateSnapshot:256, ExecuteWithStateHistory:277, GetSelectedBlockDefinition:300, CommitStateChange:309, ModifySelectionSnapshot:322, ClearSelectionInSnapshot:334, ResetEditorSessionState:339, CancelTransientToolStates:346, ResetCameraAndSelection:356, SetToolMode:362, SetSelectedBlockIndex:388
 
 ### `src/core3d/VoxelEditor3D.h` (302L)
 enum VoxelToolMode:27, ToolModeToDisplayName:36, enum FillSelectionStep:38, FillStepToDisplayName:45, struct VoxelFillStateSnapshot:47, struct VoxelEditorStateSnapshot:66, class VoxelEditor3D:84 (pub:85, priv:199)
@@ -17,8 +17,8 @@ enum VoxelToolMode:27, ToolModeToDisplayName:36, enum FillSelectionStep:38, Fill
 ### `src/core3d/VoxelEditorActions.cpp` (319L) [VoxelEditor3D::]
 MakePlacementTemplateBlock:13, PlaceBlockAt:40, RemoveBlockAt:83, DeleteSelectedBlocks:108, RotateBlockAt:132, RotateSelectedBlocks:156, MoveSelectedBlocks:189, FocusCameraOnSelection:244, SelectBlockAt:251, ToggleBlockSelectionAt:268, ClearSelection:283, ApplyHistoryStep:294, Undo:311, Redo:315
 
-### `src/core3d/VoxelEditorBulkOps.cpp` (226L) [VoxelEditor3D::]
-CopySelection:15, CutSelection:28, EnterPasteMode:51, PasteAt:62, RotateClipboard:90, PopulateDemoBlocks:99, ClearMap:156, SaveToJson:177, LoadFromJson:183, RegisterModelBlock:195
+### `src/core3d/VoxelEditorBulkOps.cpp` (232L) [VoxelEditor3D::]
+CopySelection:15, CutSelection:28, EnterPasteMode:51, PasteAt:62, RotateClipboard:90, PopulateDemoBlocks:99, ClearMap:156, SaveToJson:183, LoadFromJson:189, RegisterModelBlock:201
 
 ### `src/core3d/VoxelEditorFillOps.cpp` (180L) [VoxelEditor3D::]
 GetActiveFillBounds:12, ApplyFill:32, ClearFillRegion:76, SetFillCorners:115, SetFillCornerA:141, SetFillCornerB:145, SetFillShape:149, ResetFillCorners:161

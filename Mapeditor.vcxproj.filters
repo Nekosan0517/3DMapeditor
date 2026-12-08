@@ -99,6 +99,9 @@
     <ClCompile Include="src\core3d\VoxelOperations.cpp">
       <Filter>src\core3d</Filter>
     </ClCompile>
+    <ClCompile Include="src\core3d\VoxelRaycast.cpp">
+      <Filter>src\core3d</Filter>
+    </ClCompile>
     <ClCompile Include="src\core3d\VoxelRenderer3D.cpp">
       <Filter>src\core3d</Filter>
     </ClCompile>

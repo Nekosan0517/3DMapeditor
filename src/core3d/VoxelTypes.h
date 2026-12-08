@@ -4,8 +4,8 @@
 #include <cmath>
 #include <cstdint>
 #include <functional>
-#include <map>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace Core3D {
@@ -70,6 +70,16 @@ struct VoxelChunkCoord {
     }
 };
 
+struct VoxelChunkCoordHash {
+    size_t operator()(const VoxelChunkCoord& c) const noexcept {
+        size_t h1 = std::hash<int>{}(c.cx);
+        size_t h2 = std::hash<int>{}(c.cy);
+        size_t h3 = std::hash<int>{}(c.cz);
+        return h1 ^ (h2 * 0x9e3779b97f4a7c15ULL + 0x9e3779b9 + (h1 << 6) + (h1 >> 2))
+                  ^ (h3 * 0x517cc1b727220a95ULL);
+    }
+};
+
 // Primary facing direction for functional blocks (stairs, doors, switches, spawners, etc.).
 enum class BlockFacing : uint8_t {
     North = 0, // +Z
@@ -118,7 +128,8 @@ struct VoxelBlock {
     bool hasOrientation = false;
     bool useCustomColor = false;
     ColorRGB customColor{ 200, 200, 200 };
-    std::map<std::string, std::string> metadata;
+    // Sorted key-value pairs so empty metadata allocates zero heap memory.
+    std::vector<std::pair<std::string, std::string>> metadata;
 };
 
 inline const char* FacingToString(BlockFacing facing) {

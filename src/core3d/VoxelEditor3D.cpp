@@ -5,6 +5,7 @@
 
 #include "DxLib.h"
 #include <algorithm>
+#include <tuple>
 
 namespace Core3D {
 
@@ -86,12 +87,32 @@ void VoxelEditor3D::Update(bool allowMouseInput, bool allowKeyboardInput) {
     m_isAltHeld = allowKeyboardInput &&
         (m_currKeys[KEY_INPUT_LALT] || m_currKeys[KEY_INPUT_RALT]);
 
+    auto captureHoverSignature = [this]() {
+        const VECTOR pos = m_camera.GetPosition();
+        const VECTOR tgt = m_camera.GetTarget();
+        return std::tuple{
+            m_voxelMap.GetMutationVersion(),
+            m_activeLayerY,
+            m_toolMode,
+            m_fillStep,
+            m_fillCornerA,
+            m_fillCornerB,
+            pos.x, pos.y, pos.z,
+            tgt.x, tgt.y, tgt.z
+        };
+    };
+
+    auto prevHoverSig = captureHoverSignature();
     if (allowKeyboardInput) {
         HandleKeyboardShortcuts();
     }
     if (allowMouseInput) {
-        m_camera.ApplyToDxLib();
-        UpdateHoverTarget();
+        const auto nextSig = captureHoverSignature();
+        if (nextSig != prevHoverSig) {
+            m_camera.ApplyToDxLib();
+            UpdateHoverTarget();
+            prevHoverSig = nextSig;
+        }
     }
 
     if (canUseLeftMouse) {
@@ -103,7 +124,7 @@ void VoxelEditor3D::Update(bool allowMouseInput, bool allowKeyboardInput) {
 
     UpdateMoveToolDrag(canUseLeftMouse, leftDown);
 
-    if (allowMouseInput) {
+    if (allowMouseInput && captureHoverSignature() != prevHoverSig) {
         m_camera.ApplyToDxLib();
         UpdateHoverTarget();
     }
