@@ -20,3 +20,4 @@ bool BuildChunk(
 } // namespace VoxelChunkMeshBuilder
 
 } // namespace Core3D
+
