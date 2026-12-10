@@ -128,6 +128,7 @@
     <ClCompile Include="src\core3d\VoxelEditorRender.cpp" />
     <ClCompile Include="src\core3d\VoxelEditorRotateOps.cpp" />
     <ClCompile Include="src\core3d\VoxelEditorShortcuts.cpp" />
+    <ClCompile Include="src\core3d\VoxelEditorState.cpp" />
     <ClCompile Include="src\core3d\VoxelEditorUI.cpp" />
     <ClCompile Include="src\core3d\VoxelEditorUICommon.cpp" />
     <ClCompile Include="src\core3d\VoxelGridRenderer.cpp" />

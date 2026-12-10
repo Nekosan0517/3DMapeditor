@@ -14,6 +14,30 @@ WriteJsonFile(anon):14, ReadJsonFileWithArray(anon):24, SaveVoxelMap:45, LoadVox
 ### `src/core3d/MapJsonSerializer.h` (32L)
 struct SceneObject3D:11, class MapJsonSerializer:22
 
+### `src/core3d/PathUtils.cpp` (264L) [Core3D::PathUtils::]
+IsWindowsReservedDeviceName(anon):19, ValidatePathSegment(anon):36, TrimAsciiSpaces(anon):73, Utf8ToWide:87, WideToUtf8:102, PathFromUtf8:117, PathToUtf8:121, GetExecutableDirectory:125, GetShortAsciiPath:140, NormalizeRelativeSlashPath:158, ToLowerAscii:170, EndsWithCaseInsensitive:177, NormalizeBlockName:185, IsValidBlockName:189, IsValidSubfolderPath:200, NormalizeSubfolderInput:241, OpenFolderInExplorer:253
+
+### `src/core3d/PathUtils.h` (42L)
+ns PathUtils:7, Utf8ToWide:9, WideToUtf8:10, PathFromUtf8:12, PathToUtf8:13, GetExecutableDirectory:16, GetShortAsciiPath:19, NormalizeRelativeSlashPath:22, ToLowerAscii:25, EndsWithCaseInsensitive:26, NormalizeBlockName:29, IsValidBlockName:30, IsValidSubfolderPath:33, NormalizeSubfolderInput:36, OpenFolderInExplorer:39
+
+### `src/core3d/UserBlockManager.cpp` (329L) [UserBlockManager::]
+MakeVoxelBlockId(anon):17, MakeUserModelId(anon):21, UserBlockManager:27, EnsureRootDirectory:32, GetRootDirectoryUtf8:40, IsSupportedExternalModelExtension:44, ExtractCategoryFromRelativePath:52, PollAndSync:60, ResolveVoxelBlockPath:219, DoesVoxelBlockExist:243, SaveVoxelBlock:255, LoadVoxelBlockFromFile:295, GetExistingCategories:317
+
+### `src/core3d/UserBlockManager.h` (92L)
+struct UserBlockScanResult:15, class UserBlockManager:23 (pub:24, priv:67)
+
+### `src/core3d/VoxelBlockAsset.cpp` (169L) [Core3D::VoxelBlockAssetIO::]
+IsVoxelBlockFile:19, StripVoxelBlockExtension:23, SaveToJson:31, LoadFromJson:86, ComputeRepresentativeColor:148
+
+### `src/core3d/VoxelBlockAsset.h` (45L)
+struct VoxelBlockCell:10, struct VoxelBlockAsset:16, ns VoxelBlockAssetIO:23, IsVoxelBlockFile:29, StripVoxelBlockExtension:30, SaveToJson:32, LoadFromJson:37, ComputeRepresentativeColor:42
+
+### `src/core3d/VoxelBlockMeshBuilder.cpp` (309L)
+struct FaceQuadSpec:18, GetFaceSpecs(anon):27, GridIndex(anon):45, PackColorKey(anon):51, UnpackColorKey(anon):58, AppendQuadToGroup(anon):66, BuildMergedFullMeshes(anon):109, Core3D::VoxelBlockMeshBuilder::Build:146
+
+### `src/core3d/VoxelBlockMeshBuilder.h` (16L)
+ns VoxelBlockMeshBuilder:10, Build:12
+
 ### `src/core3d/VoxelHistory.cpp` (178L) [VoxelHistory::]
 BlocksEqual(anon):9, OptionalBlocksEqual(anon):21, VoxelBatchCommand::VoxelBatchCommand:30, VoxelBatchCommand::Execute:34, VoxelBatchCommand::Unexecute:45, VoxelBatchCommand::CreateFromMutations:56, VoxelStateCommand::VoxelStateCommand:91, VoxelStateCommand::Execute:102, VoxelStateCommand::Unexecute:111, VoxelHistory:120, Clear:124, Execute:129, Undo:142, Redo:156, GetUndoLabel:170, GetRedoLabel:174
 
@@ -31,6 +55,12 @@ Core3D::FillShapeToDisplayName:7, Core3D::GenerateFillCoords:20, Core3D::BuildFi
 
 ### `src/core3d/VoxelOperations.h` (67L)
 enum VoxelFillShape:11, FillShapeToDisplayName:23, GenerateFillCoords:30, BuildFillBlocks:36, class VoxelClipboard:43
+
+### `src/core3d/VoxelOrientation.cpp` (234L) [Core3D::]
+FloorDiv2(anon):13, RotateCoordOnce(anon):17, RotateAxisToDisplayName:32, NormalizeQuarterSteps:41, RotateCoordAroundAxis:45, OrientationToBasis:54, BasisToOrientation:87, RotateBlockAroundWorldAxis:105, RotateBlocksAroundBoundsCenter:121, DirectionToFaceIndex(anon):166, GetLocalToWorldFaceMap(anon):175, RotateFaceMaskToWorld:206, ProjectWorldFaceMaskToLocal:220
+
+### `src/core3d/VoxelOrientation.h` (63L)
+enum RotateAxis:11, struct BlockOrientationBasis:17, RotateAxisToDisplayName:26, NormalizeQuarterSteps:29, RotateCoordAroundAxis:32, OrientationToBasis:35, BasisToOrientation:36, RotateBlockAroundWorldAxis:42, RotateBlocksAroundBoundsCenter:50, RotateFaceMaskToWorld:58, ProjectWorldFaceMaskToLocal:61
 
 ### `src/core3d/VoxelSelection.cpp` (238L) [VoxelSelection::]
 VoxelBounds::FromCorners:7, VoxelBounds::Contains:22, VoxelBounds::GetSize:28, VoxelBounds::GetVolume:36, VoxelBounds::Translated:44, VoxelBounds::GetWorldCenter:48, RefreshPrimaryCoord:55, Clear:61, SelectSingle:68, ToggleBlock:76, AddBlock:90, RemoveBlock:95, BeginBox:102, UpdateBox:107, SetBox:114, ClearBox:119, CaptureBlocksInBox:124, PruneMissingBlocks:142, GetBoxBounds:156, GetSelectedBounds:164, IsSelected:182, GetSelectedCoords:186, CollectSelectedBlocks:192, CaptureSnapshot:219, RestoreSnapshot:228

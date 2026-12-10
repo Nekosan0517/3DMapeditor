@@ -119,8 +119,8 @@ function Strip-CommentsAndStrings {
 function Get-FileDomain {
     param([string]$RelPath)
     $leaf = [System.IO.Path]::GetFileName($RelPath)
-    if ($leaf -match '^(VoxelEditor|ImGuiManager)') { return "editor" }
-    if ($leaf -match '^(VoxelMap|VoxelTypes|VoxelHistory|VoxelOperations|VoxelSelection|BlockRegistry|MapJsonSerializer)') { return "voxel_core" }
+    if ($leaf -match '^(VoxelEditor|ImGuiManager|EditorWorkspace|BlockEditorUI)') { return "editor" }
+    if ($leaf -match '^(VoxelMap|VoxelTypes|VoxelHistory|VoxelOperations|VoxelSelection|BlockRegistry|MapJsonSerializer|UserBlockManager|VoxelBlockAsset|VoxelBlockMeshBuilder|PathUtils|VoxelOrientation)') { return "voxel_core" }
     return "rendering_app"
 }
 

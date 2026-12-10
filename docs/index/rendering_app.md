@@ -14,26 +14,11 @@ ns FileDialog:6, Show:11
 ### `src/app/Win.cpp` (154L)
 SameLuid(anon):18, SelectBestD3D11AdapterIndex(anon):24, WinMain:87
 
-### `src/core3d/BlockEditorUI.cpp` (298L) [Core3D::BlockEditorUI::]
-DrawBlockRegistrationSection(anon):19, DrawColorPaletteSection(anon):85, DrawSavedUserBlocksSection(anon):123, DrawBlockGridSection(anon):154, DrawOverwriteConfirmModal(anon):173, RenderWorkspaceTabBar:200, RenderBlockToolsWindow:255
-
-### `src/core3d/BlockEditorUI.h` (20L)
-ns BlockEditorUI:8, RenderWorkspaceTabBar:10, RenderBlockToolsWindow:12
-
 ### `src/core3d/Camera3D.cpp` (163L) [Camera3D::]
 Camera3D:24, Reset:28, ResetTo:32, FocusOn:40, UpdateFocusTransition:50, Update:66, GetPosition:131, ApplyToDxLib:144, ScreenToRay:149
 
 ### `src/core3d/Camera3D.h` (80L)
 struct Ray3D:10, struct VoxelRaycastHit:15, class Camera3D:23, RaycastVoxelMap:61, RaycastEditPlane:65, RaycastHorizontalPlaneAtOrigin:66, ShouldUseXYVerticalPlane:71, RaycastVerticalHeight:72
-
-### `src/core3d/EditorWorkspace.cpp` (150L) [EditorWorkspace::]
-EditorWorkspace:20, PopulateMapDemoBlocks:30, Update:34, RenderScene:49, RenderUI:58, SwitchTab:102, ForceRescanUserBlocks:117, OpenUserBlocksFolder:129, SyncUserBlocksInternal:137
-
-### `src/core3d/EditorWorkspace.h` (97L)
-enum WorkspaceTab:13, class EditorWorkspace:20 (pub:21, priv:72)
-
-### `src/core3d/EditorWorkspaceBlockOps.cpp` (241L) [EditorWorkspace::]
-AreSameExistingFile(anon):14, SanitizeResolution(anon):22, StartNewBlock:34, ChangeBlockResolution:52, OpenUserBlockInEditor:74, RequestSaveCurrentBlock:125, ConfirmOverwriteSave:153, CancelOverwriteSave:160, BuildPreviewRelativeSavePath:167, ExecuteSaveCurrentBlock:178, BuildAssetFromBlockEditor:208, ApplyBlockEditorResolutionBounds:236
 
 ### `src/core3d/ModelCache.cpp` (55L) [ModelCache::]
 GetOrLoad:9, Invalidate:42, Clear:48
@@ -46,30 +31,6 @@ Load:17, MeshData3D::~MeshData3D:142, MeshData3D::MeshData3D:146, MeshData3D::Re
 
 ### `src/core3d/ModelLoader.h` (72L)
 struct MeshData3D:11, struct ModelData3D:35, class ModelLoader:48
-
-### `src/core3d/PathUtils.cpp` (264L) [Core3D::PathUtils::]
-IsWindowsReservedDeviceName(anon):19, ValidatePathSegment(anon):36, TrimAsciiSpaces(anon):73, Utf8ToWide:87, WideToUtf8:102, PathFromUtf8:117, PathToUtf8:121, GetExecutableDirectory:125, GetShortAsciiPath:140, NormalizeRelativeSlashPath:158, ToLowerAscii:170, EndsWithCaseInsensitive:177, NormalizeBlockName:185, IsValidBlockName:189, IsValidSubfolderPath:200, NormalizeSubfolderInput:241, OpenFolderInExplorer:253
-
-### `src/core3d/PathUtils.h` (42L)
-ns PathUtils:7, Utf8ToWide:9, WideToUtf8:10, PathFromUtf8:12, PathToUtf8:13, GetExecutableDirectory:16, GetShortAsciiPath:19, NormalizeRelativeSlashPath:22, ToLowerAscii:25, EndsWithCaseInsensitive:26, NormalizeBlockName:29, IsValidBlockName:30, IsValidSubfolderPath:33, NormalizeSubfolderInput:36, OpenFolderInExplorer:39
-
-### `src/core3d/UserBlockManager.cpp` (329L) [UserBlockManager::]
-MakeVoxelBlockId(anon):17, MakeUserModelId(anon):21, UserBlockManager:27, EnsureRootDirectory:32, GetRootDirectoryUtf8:40, IsSupportedExternalModelExtension:44, ExtractCategoryFromRelativePath:52, PollAndSync:60, ResolveVoxelBlockPath:219, DoesVoxelBlockExist:243, SaveVoxelBlock:255, LoadVoxelBlockFromFile:295, GetExistingCategories:317
-
-### `src/core3d/UserBlockManager.h` (92L)
-struct UserBlockScanResult:15, class UserBlockManager:23 (pub:24, priv:67)
-
-### `src/core3d/VoxelBlockAsset.cpp` (169L) [Core3D::VoxelBlockAssetIO::]
-IsVoxelBlockFile:19, StripVoxelBlockExtension:23, SaveToJson:31, LoadFromJson:86, ComputeRepresentativeColor:148
-
-### `src/core3d/VoxelBlockAsset.h` (45L)
-struct VoxelBlockCell:10, struct VoxelBlockAsset:16, ns VoxelBlockAssetIO:23, IsVoxelBlockFile:29, StripVoxelBlockExtension:30, SaveToJson:32, LoadFromJson:37, ComputeRepresentativeColor:42
-
-### `src/core3d/VoxelBlockMeshBuilder.cpp` (309L)
-struct FaceQuadSpec:18, GetFaceSpecs(anon):27, GridIndex(anon):45, PackColorKey(anon):51, UnpackColorKey(anon):58, AppendQuadToGroup(anon):66, BuildMergedFullMeshes(anon):109, Core3D::VoxelBlockMeshBuilder::Build:146
-
-### `src/core3d/VoxelBlockMeshBuilder.h` (16L)
-ns VoxelBlockMeshBuilder:10, Build:12
 
 ### `src/core3d/VoxelChunkMeshBuilder.cpp` (368L)
 struct CubeFaceSpec:20, GetCubeFaceSpecs(anon):26, struct CpuMeshAccumulator:38, struct ResolvedBlockVisual:60, ResolveByBlockId(anon):70, ResolveBlockVisual(anon):96, ComputeVisibleWorldFaceMask(anon):121, AppendSolidCubeFace(anon):145, AppendTransformedModelMasked(anon):176, AppendArrowPrism(anon):209, AppendOrientationArrow(anon):235, Core3D::VoxelChunkMeshBuilder::BuildChunk:271
@@ -88,12 +49,6 @@ DrawGridPlaneQuad(anon):12, DrawOriginAxes(anon):51, DrawHorizontalGrid(anon):62
 
 ### `src/core3d/VoxelGridRenderer.h` (23L)
 class VoxelGridRenderer:9
-
-### `src/core3d/VoxelOrientation.cpp` (234L) [Core3D::]
-FloorDiv2(anon):13, RotateCoordOnce(anon):17, RotateAxisToDisplayName:32, NormalizeQuarterSteps:41, RotateCoordAroundAxis:45, OrientationToBasis:54, BasisToOrientation:87, RotateBlockAroundWorldAxis:105, RotateBlocksAroundBoundsCenter:121, DirectionToFaceIndex(anon):166, GetLocalToWorldFaceMap(anon):175, RotateFaceMaskToWorld:206, ProjectWorldFaceMaskToLocal:220
-
-### `src/core3d/VoxelOrientation.h` (63L)
-enum RotateAxis:11, struct BlockOrientationBasis:17, RotateAxisToDisplayName:26, NormalizeQuarterSteps:29, RotateCoordAroundAxis:32, OrientationToBasis:35, BasisToOrientation:36, RotateBlockAroundWorldAxis:42, RotateBlocksAroundBoundsCenter:50, RotateFaceMaskToWorld:58, ProjectWorldFaceMaskToLocal:61
 
 ### `src/core3d/VoxelPreviewRenderer.cpp` (323L) [VoxelRenderer3D::]
 struct BatchFaceSpec:15, GetBatchFaceSpecs(anon):21, FlushDynamicPolygons(anon):33, AppendDynamicFace(anon):51, DrawHoverPreview:90, DrawSelectedHighlight:117, DrawSelectedBlocks:127, DrawBoundsBox:183, DrawGhostBlocks:212, DrawOrientationIndicator:294

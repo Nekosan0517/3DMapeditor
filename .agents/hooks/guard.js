@@ -63,7 +63,7 @@ function countLines(text) {
 }
 
 function isForbiddenDirRel(rel) {
-  return rel !== null && /^(build|packages|vcpkg_installed|\.vs|\.git)(?:\/|$)/i.test(rel);
+  return rel !== null && /^(x64|obj|build|packages|vcpkg_installed|\.vs|\.git)(?:\/|$)/i.test(rel);
 }
 
 function isForbiddenRuntimeFileRel(rel) {
@@ -140,7 +140,7 @@ function splitPipeline(stmt) {
 }
 
 function hasForbiddenDirToken(seg) {
-  return /(?:^|[\s'"\\\/=:(,])(?:\.[\\/])?(build|packages|vcpkg_installed|\.vs|\.git)(?:$|[\s'"\\\/,)])/i.test(seg);
+  return /(?:^|[\s'"\\\/=:(,])(?:\.[\\/])?(x64|obj|build|packages|vcpkg_installed|\.vs|\.git)(?:$|[\s'"\\\/,)])/i.test(seg);
 }
 
 function hasForbiddenRuntimeToken(seg) {
@@ -211,7 +211,7 @@ function handleRunCommand(args, wsRoot) {
 
       if (isGciRecurse || isFindstrRecurse || isGrepRecurse) {
         if (!isSafeSearchScope(seg, wsRoot)) {
-          deny('Blocked blind recursive scan (hits build/, packages/, vcpkg_installed/, .vs/). Check docs/INDEX.md or scope path to src/, docs/, or scripts/.');
+          deny('Blocked blind recursive scan (hits x64/, obj/, packages/, vcpkg_installed/, .vs/). Check docs/INDEX.md or scope path to src/, docs/, or scripts/.');
         }
       } else if (isSlsWithPathOrFirst && !isSafeSearchScope(seg, wsRoot)) {
         deny('Blocked broad Select-String scan. Scope path to src/, docs/, or scripts/.');
@@ -226,7 +226,7 @@ function handleRunCommand(args, wsRoot) {
           deny('Reading src/ via shell commands (including pipelines) is blocked. Locate line numbers in docs/index/*.md (or docs/SYMBOL_INDEX.md) and use read_file with StartLine/EndLine.');
         }
         if (segTargetsForbidden || priorTargetsForbidden) {
-          deny('Reading build/, packages/, vcpkg_installed/, .vs/, .git/, or runtime logs via shell commands is blocked to save tokens.');
+          deny('Reading x64/, obj/, build/, packages/, vcpkg_installed/, .vs/, .git/, or runtime logs via shell commands is blocked to save tokens.');
         }
       }
 
@@ -329,15 +329,22 @@ function handleWriteOrEdit(name, args, wsRoot) {
         if (resolvedPath && fs.existsSync(resolvedPath)) {
           const curText = fs.readFileSync(resolvedPath, 'utf8');
           const curLines = countLines(curText);
-          const target = String(args.Target || '');
-          const replacement = String(args.Replacement || '');
-          let nextLines = curLines;
-          if (target.length > 0 && curText.includes(target)) {
-            const nextText = curText.split(target).join(replacement);
-            nextLines = countLines(nextText);
-          } else {
-            nextLines = curLines + (countLines(replacement) - countLines(target));
+          const edits = Array.isArray(args.Edits) && args.Edits.length > 0
+            ? args.Edits
+            : [{ Target: args.Target, Replacement: args.Replacement }];
+          let nextText = curText;
+          let fallbackDelta = 0;
+          for (const e of edits) {
+            if (!e) continue;
+            const target = String(e.Target || '');
+            const replacement = String(e.Replacement || '');
+            if (target.length > 0 && nextText.includes(target)) {
+              nextText = nextText.split(target).join(replacement);
+            } else {
+              fallbackDelta += countLines(replacement) - countLines(target);
+            }
           }
+          const nextLines = countLines(nextText) + fallbackDelta;
           if (nextLines > curLines && nextLines > MAX_SRC_FILE_LINES) {
             deny(`Edit would grow ${rel} to ${nextLines} lines (> ${MAX_SRC_FILE_LINES}). Split responsibilities before adding more code.`);
           }

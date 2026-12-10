@@ -7,7 +7,8 @@
 - **`VoxelEditor3D` / `EditorWorkspace` 実装配置**:
   - ワークスペース統括・タブ切替・自動スキャン連携: `EditorWorkspace.cpp`
   - ブロック編集セッション・保存・上書き確認・読込: `EditorWorkspaceBlockOps.cpp`
-  - 統括・更新・状態管理: `VoxelEditor3D.cpp`
+  - 統括・更新・ホバー・入力状態: `VoxelEditor3D.cpp`
+  - 状態スナップショット・履歴統合・ツール状態遷移: `VoxelEditorState.cpp`
   - 編集制約・カラーモード・スポイト・アクティブ化: `VoxelEditorMode.cpp`
   - 描画統括（3Dパス・UI呼出）: `VoxelEditorRender.cpp`
   - キーボードショートカット: `VoxelEditorShortcuts.cpp`

@@ -90,6 +90,9 @@
     <ClCompile Include="src\core3d\VoxelEditorShortcuts.cpp">
       <Filter>src\core3d</Filter>
     </ClCompile>
+    <ClCompile Include="src\core3d\VoxelEditorState.cpp">
+      <Filter>src\core3d</Filter>
+    </ClCompile>
     <ClCompile Include="src\core3d\VoxelEditorUI.cpp">
       <Filter>src\core3d</Filter>
     </ClCompile>

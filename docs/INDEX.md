@@ -8,7 +8,8 @@
 | 対象 | 主ファイル | 関連 | 索引 |
 |---|---|---|---|
 | ワークスペース統括（タブ分離・マップ/ブロック編集統合・自動スキャン連携） | `EditorWorkspace.h` / `.cpp`, `EditorWorkspaceBlockOps.cpp` | `VoxelEditor3D.h`, `UserBlockManager.h`, `BlockEditorUI.h` | [`editor`](index/editor.md) |
-| エディタ本体（更新・ホバー・状態管理） | `VoxelEditor3D.h` / `.cpp` | `VoxelEditorRender.cpp`, `Camera3D.h` | [`editor`](index/editor.md) |
+| エディタ本体（更新・ホバー・入力状態） | `VoxelEditor3D.h` / `.cpp` | `VoxelEditorState.cpp`, `VoxelEditorRender.cpp`, `Camera3D.h` | [`editor`](index/editor.md) |
+| 状態スナップショット・履歴統合・ツール状態遷移 | `VoxelEditorState.cpp` | `VoxelEditor3D.h`, `VoxelHistory.h`, `VoxelSelection.h` | [`editor`](index/editor.md) |
 | 編集モード制約・スポイト・アクティブ化・選択同期 | `VoxelEditorMode.cpp` | `VoxelEditor3D.h`, `VoxelSelection.h` | [`editor`](index/editor.md) |
 | 描画統括（3Dパス・プレビュー・UI呼出） | `VoxelEditorRender.cpp` | `VoxelRenderer3D.h`, `VoxelGridRenderer.h`, `VoxelEditorUI.h` | [`editor`](index/editor.md) |
 | キーボードショートカット（ツール・Ctrl操作・回転・削除・スポイト） | `VoxelEditorShortcuts.cpp` | `VoxelEditor3D.h` | [`editor`](index/editor.md) |
