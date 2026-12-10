@@ -3,8 +3,6 @@
 #endif
 #include "core3d/VoxelEditor3D.h"
 
-#include "DxLib.h"
-#include <algorithm>
 #include <tuple>
 
 namespace Core3D {
@@ -38,55 +36,27 @@ VoxelEditor3D::VoxelEditor3D(BlockRegistry& registry, ModelCache& modelCache)
 }
 
 void VoxelEditor3D::Update(bool allowMouseInput, bool allowKeyboardInput) {
-    const int mouseButtons = GetMouseInput();
-    const bool leftDown = (mouseButtons & MOUSE_INPUT_LEFT) != 0;
-    const bool rightDown = (mouseButtons & MOUSE_INPUT_RIGHT) != 0;
-
-    if (!leftDown) {
-        m_suppressLeftUntilRelease = false;
-    }
-    if (!rightDown) {
-        m_suppressRightUntilRelease = false;
-    }
-
-    if (!allowMouseInput) {
-        if (leftDown) {
-            m_suppressLeftUntilRelease = true;
-        }
-        if (rightDown && !m_prevRightMouse) {
-            m_suppressRightUntilRelease = true;
-        }
-    }
-
-    const bool canUseLeftMouse = allowMouseInput && !m_suppressLeftUntilRelease;
-    const bool canUseRightMouse = !m_suppressRightUntilRelease && (allowMouseInput || m_prevRightMouse);
+    m_input.Poll(allowMouseInput, allowKeyboardInput);
 
     // On right mouse press, smoothly re-center on the selected block(s) if panned away.
-    if (canUseRightMouse && rightDown && !m_prevRightMouse) {
+    if (m_input.IsRightMouseJustPressed()) {
         FocusCameraOnSelection();
     }
-    m_prevRightMouse = rightDown;
 
-    m_camera.Update(canUseRightMouse);
+    m_camera.Update(
+        m_input.CanUseRightMouse(),
+        m_input.CanUseMiddleMouse(),
+        m_input.IsMouseAllowed());
     m_camera.ApplyToDxLib();
 
-    if (allowMouseInput) {
+    if (m_input.IsMouseAllowed()) {
         UpdateHoverTarget();
     }
     else {
         m_hoverHit.reset();
         m_hoverPlaceCoord.reset();
-        m_fillHoverPlaneCoord.reset();
-        m_fillHoverHeightY.reset();
+        m_fillTool.ClearHover();
     }
-
-    UpdateKeyStates(allowKeyboardInput);
-    m_isShiftHeld = allowKeyboardInput &&
-        (m_currKeys[KEY_INPUT_LSHIFT] || m_currKeys[KEY_INPUT_RSHIFT]);
-    m_isCtrlHeld = allowKeyboardInput &&
-        (m_currKeys[KEY_INPUT_LCONTROL] || m_currKeys[KEY_INPUT_RCONTROL]);
-    m_isAltHeld = allowKeyboardInput &&
-        (m_currKeys[KEY_INPUT_LALT] || m_currKeys[KEY_INPUT_RALT]);
 
     auto captureHoverSignature = [this]() {
         const VECTOR pos = m_camera.GetPosition();
@@ -95,19 +65,19 @@ void VoxelEditor3D::Update(bool allowMouseInput, bool allowKeyboardInput) {
             m_voxelMap.GetMutationVersion(),
             m_activeLayerY,
             m_toolMode,
-            m_fillStep,
-            m_fillCornerA,
-            m_fillCornerB,
+            m_fillTool.state.step,
+            m_fillTool.state.cornerA,
+            m_fillTool.state.cornerB,
             pos.x, pos.y, pos.z,
             tgt.x, tgt.y, tgt.z
         };
     };
 
     auto prevHoverSig = captureHoverSignature();
-    if (allowKeyboardInput) {
+    if (m_input.IsKeyboardAllowed()) {
         HandleKeyboardShortcuts();
     }
-    if (allowMouseInput) {
+    if (m_input.IsMouseAllowed()) {
         const auto nextSig = captureHoverSignature();
         if (nextSig != prevHoverSig) {
             m_camera.ApplyToDxLib();
@@ -116,50 +86,21 @@ void VoxelEditor3D::Update(bool allowMouseInput, bool allowKeyboardInput) {
         }
     }
 
-    if (canUseLeftMouse) {
+    if (m_input.CanStartLeftAction()) {
         HandleMouseActions();
     }
-    else {
-        m_prevLeftMouse = leftDown;
-    }
 
-    UpdateMoveToolDrag(canUseLeftMouse, leftDown);
-    UpdateRotateGizmoHoverAndDrag(allowMouseInput, canUseLeftMouse, leftDown);
+    UpdateMoveToolDrag();
+    UpdateRotateGizmoHoverAndDrag();
 
-    if (allowMouseInput && captureHoverSignature() != prevHoverSig) {
+    if (m_input.IsMouseAllowed() && captureHoverSignature() != prevHoverSig) {
         m_camera.ApplyToDxLib();
         UpdateHoverTarget();
     }
 }
 
-void VoxelEditor3D::UpdateKeyStates(bool /*allowKeyboardInput*/) {
-    m_prevKeys = m_currKeys;
-    char keyBuf[256] = {};
-    if (GetHitKeyStateAll(keyBuf) == 0) {
-        for (size_t i = 0; i < 256; ++i) { m_currKeys[i] = (keyBuf[i] != 0); }
-    }
-    else { m_currKeys.fill(false); }
-}
-
-bool VoxelEditor3D::IsKeyJustPressed(int keyCode) const {
-    return (keyCode >= 0 && keyCode < 256) &&
-           m_currKeys[static_cast<size_t>(keyCode)] &&
-           !m_prevKeys[static_cast<size_t>(keyCode)];
-}
-
-bool VoxelEditor3D::IsLeftMouseJustPressed() {
-    bool now = (GetMouseInput() & MOUSE_INPUT_LEFT) != 0;
-    bool triggered = now && !m_prevLeftMouse;
-    m_prevLeftMouse = now;
-    return triggered;
-}
-
 void VoxelEditor3D::UpdateHoverTarget() {
-    int mx = 0;
-    int my = 0;
-    GetMousePoint(&mx, &my);
-
-    Ray3D ray = m_camera.ScreenToRay(mx, my);
+    const Ray3D ray = m_camera.ScreenToRay(m_input.GetMouseX(), m_input.GetMouseY());
     m_hoverHit = RaycastVoxelMap(ray, m_voxelMap, m_activeLayerY);
 
     if (m_hoverHit) {
@@ -175,7 +116,7 @@ void VoxelEditor3D::UpdateHoverTarget() {
             ray,
             m_activeLayerY,
             m_voxelMap.GetVoxelSize(),
-            m_renderOptions.gridHalfExtent);
+            m_gridOptions.gridHalfExtent);
         if (planeHit && IsCoordEditable(*planeHit)) {
             m_hoverPlaceCoord = *planeHit;
         }
@@ -184,33 +125,32 @@ void VoxelEditor3D::UpdateHoverTarget() {
         }
     }
 
-    if (m_toolMode == VoxelToolMode::Fill && m_fillStep == FillSelectionStep::SelectPlaneXZ) {
-        m_fillHoverPlaneCoord = RaycastHorizontalPlaneAtOrigin(
+    if (m_toolMode == VoxelToolMode::Fill && m_fillTool.state.step == FillSelectionStep::SelectPlaneXZ) {
+        m_fillTool.hoverPlaneCoord = RaycastHorizontalPlaneAtOrigin(
             ray,
-            m_fillCornerA,
+            m_fillTool.state.cornerA,
             m_voxelMap.GetVoxelSize(),
-            m_renderOptions.gridHalfExtent);
-        if (m_fillHoverPlaneCoord) {
-            m_fillHoverPlaneCoord = ClampCoordToEditBounds(*m_fillHoverPlaneCoord);
+            m_gridOptions.gridHalfExtent);
+        if (m_fillTool.hoverPlaneCoord) {
+            m_fillTool.hoverPlaneCoord = ClampCoordToEditBounds(*m_fillTool.hoverPlaneCoord);
         }
-        m_fillHoverHeightY.reset();
+        m_fillTool.hoverHeightY.reset();
     }
-    else if (m_toolMode == VoxelToolMode::Fill && m_fillStep == FillSelectionStep::SelectHeightY) {
-        m_fillHoverPlaneCoord.reset();
-        m_fillHoverHeightY = RaycastVerticalHeight(
+    else if (m_toolMode == VoxelToolMode::Fill && m_fillTool.state.step == FillSelectionStep::SelectHeightY) {
+        m_fillTool.hoverPlaneCoord.reset();
+        m_fillTool.hoverHeightY = RaycastVerticalHeight(
             ray,
-            m_fillCornerA,
-            m_fillCornerB,
-            m_fillVerticalUseXY,
+            m_fillTool.state.cornerA,
+            m_fillTool.state.cornerB,
+            m_fillTool.state.verticalUseXY,
             m_voxelMap.GetVoxelSize(),
-            m_renderOptions.gridHalfExtent);
-        if (m_fillHoverHeightY) {
-            m_fillHoverHeightY = ClampLayerY(*m_fillHoverHeightY);
+            m_gridOptions.gridHalfExtent);
+        if (m_fillTool.hoverHeightY) {
+            m_fillTool.hoverHeightY = ClampLayerY(*m_fillTool.hoverHeightY);
         }
     }
     else {
-        m_fillHoverPlaneCoord.reset();
-        m_fillHoverHeightY.reset();
+        m_fillTool.ClearHover();
     }
 
     if (m_isSelectingBoxSecondCorner) {

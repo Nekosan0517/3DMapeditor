@@ -1,5 +1,6 @@
 #include "core3d/ModelCache.h"
 
+#include "core3d/ModelLoader.h"
 #include "core3d/PathUtils.h"
 #include "core3d/VoxelBlockAsset.h"
 #include "core3d/VoxelBlockMeshBuilder.h"
@@ -23,7 +24,7 @@ std::shared_ptr<const ModelData3D> ModelCache::GetOrLoad(const std::string& file
             m_cache[filePath] = nullptr; // Negative cache avoids 60fps disk retry until invalidated
             return nullptr;
         }
-        auto ptr = std::make_shared<ModelData3D>(VoxelBlockMeshBuilder::Build(asset, filePath));
+        auto ptr = std::make_shared<ModelData3D>(VoxelBlockMeshBuilder::Build(asset));
         m_cache[filePath] = ptr;
         return ptr;
     }

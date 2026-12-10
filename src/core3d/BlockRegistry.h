@@ -15,6 +15,10 @@ enum class BlockSourceKind : uint8_t {
     ExternalModel = 3
 };
 
+inline bool IsUserBlockSource(BlockSourceKind kind) noexcept {
+    return kind == BlockSourceKind::UserVoxel || kind == BlockSourceKind::UserModel;
+}
+
 // Metadata describing a type of voxel block.
 struct BlockDefinition {
     std::string id;
@@ -25,6 +29,8 @@ struct BlockDefinition {
     BlockSourceKind sourceKind = BlockSourceKind::Builtin;
     std::string category;
     std::string sourceFilePath;
+
+    bool operator==(const BlockDefinition&) const = default;
 };
 
 // Central catalog of available voxel block types.
@@ -41,7 +47,9 @@ public:
     const BlockDefinition* Find(const std::string& id) const;
     int FindIndex(const std::string& id) const;
     const std::vector<BlockDefinition>& GetAll() const { return m_orderedList; }
+    std::vector<std::string> GetExistingCategories() const;
     uint64_t GetVersion() const { return m_version; }
+    uint64_t GetGeneration() const { return m_version; }
 
 private:
     void RebuildIndex();

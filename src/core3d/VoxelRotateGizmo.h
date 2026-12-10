@@ -1,18 +1,14 @@
 #pragma once
 
 #include "DxLib.h"
-#include "core3d/Camera3D.h"
+#include "core3d/VoxelBounds.h"
 #include "core3d/VoxelOrientation.h"
-#include "core3d/VoxelSelection.h"
+#include <cmath>
 #include <optional>
 
 namespace Core3D {
 
 struct RotateGizmoState {
-    bool overlayActive = false;
-    bool isPlacementTarget = false;
-    VoxelCoord placementAnchor{ 0, 0, 0 };
-
     std::optional<RotateAxis> hoveredAxis;
     bool isDragging = false;
     RotateAxis dragAxis = RotateAxis::Y;
@@ -40,18 +36,29 @@ struct RotateGizmoState {
         useScreenTangentDrag = false;
     }
 
-    void Close() {
+    void Reset() {
         CancelDrag();
-        overlayActive = false;
-        isPlacementTarget = false;
         hoveredAxis.reset();
     }
 };
 
 namespace VoxelRotateGizmo {
 
-// Returns orthonormal basis (U, V, Normal) such that rotating +90 deg around Normal maps U -> V.
-void GetAxisBasis(RotateAxis axis, VECTOR& outU, VECTOR& outV, VECTOR& outNormal);
+inline constexpr float kPi = 3.14159265359f;
+inline constexpr float kTwoPi = 6.28318530718f;
+inline constexpr float kHalfPi = 1.57079632679f;
+inline constexpr int kRingSegments = 48;
+
+inline VECTOR RingPoint(const VECTOR& center, const VECTOR& u, const VECTOR& v, float radius, float angle) {
+    return VAdd(center, VAdd(VScale(u, radius * std::cos(angle)), VScale(v, radius * std::sin(angle))));
+}
+
+inline VECTOR RingTangent(const VECTOR& u, const VECTOR& v, float angle) {
+    return VAdd(VScale(u, -std::sin(angle)), VScale(v, std::cos(angle)));
+}
+
+// Returns orthonormal basis (U, V) in the rotation plane such that rotating +90 deg around axis maps U -> V.
+void GetAxisBasis(RotateAxis axis, VECTOR& outU, VECTOR& outV);
 
 // Computes an appropriate ring radius enclosing the target voxel(s).
 float ComputeRadius(const std::optional<VoxelBounds>& bounds, float voxelSize);

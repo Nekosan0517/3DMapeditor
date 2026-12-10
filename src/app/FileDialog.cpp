@@ -1,25 +1,17 @@
 #include "app/FileDialog.h"
+
 #include "DxLib.h"
-#include <windows.h>
+#include "core3d/PathUtils.h"
+#include "core3d/VoxelEditorTypes.h"
 #include <commdlg.h>
 #include <vector>
+#include <windows.h>
 
 namespace FileDialog {
 
 namespace {
 
-std::wstring Utf8ToWide(const char* text) {
-    if (!text || text[0] == '\0') {
-        return {};
-    }
-    const int len = MultiByteToWideChar(CP_UTF8, 0, text, -1, nullptr, 0);
-    if (len <= 1) {
-        return {};
-    }
-    std::wstring wide(static_cast<size_t>(len - 1), L'\0');
-    MultiByteToWideChar(CP_UTF8, 0, text, -1, wide.data(), len);
-    return wide;
-}
+constexpr char kJsonDialogFilter[] = "JSONファイル (*.json)\0*.json\0すべてのファイル (*.*)\0*.*\0";
 
 std::vector<wchar_t> Utf8FilterToWide(const char* filter) {
     std::vector<wchar_t> result;
@@ -28,7 +20,7 @@ std::vector<wchar_t> Utf8FilterToWide(const char* filter) {
     }
     const char* p = filter;
     while (*p != '\0') {
-        std::wstring segment = Utf8ToWide(p);
+        const std::wstring segment = Core3D::PathUtils::Utf8ToWide(p);
         result.insert(result.end(), segment.begin(), segment.end());
         result.push_back(L'\0');
         while (*p != '\0') {
@@ -40,31 +32,57 @@ std::vector<wchar_t> Utf8FilterToWide(const char* filter) {
     return result;
 }
 
-std::string WideToUtf8(const wchar_t* text) {
-    if (!text || text[0] == L'\0') {
-        return {};
+struct DialogFilterSpec {
+    std::string filterStorage;
+    const char* staticFilter = nullptr;
+    const char* defaultName = "";
+    const char* defaultExt = "";
+
+    const char* GetFilterPtr() const {
+        return filterStorage.empty() ? staticFilter : filterStorage.c_str();
     }
-    const int len = WideCharToMultiByte(CP_UTF8, 0, text, -1, nullptr, 0, nullptr, nullptr);
-    if (len <= 1) {
-        return {};
+};
+
+DialogFilterSpec BuildFilterSpec(Core3D::FileDialogKind kind) {
+    DialogFilterSpec spec;
+    switch (kind) {
+    case Core3D::FileDialogKind::Model3D:
+        spec.filterStorage = Core3D::PathUtils::BuildSupportedModelDialogFilter();
+        spec.defaultName = "";
+        spec.defaultExt = "glb";
+        break;
+    case Core3D::FileDialogKind::Json:
+    default:
+        spec.staticFilter = kJsonDialogFilter;
+        spec.defaultName = "voxel_map.json";
+        spec.defaultExt = "json";
+        break;
     }
-    std::string utf8(static_cast<size_t>(len - 1), '\0');
-    WideCharToMultiByte(CP_UTF8, 0, text, -1, utf8.data(), len, nullptr, nullptr);
-    return utf8;
+    return spec;
 }
 
 } // namespace
 
-std::string Show(bool isSave, const char* filter, const char* defaultName, const char* defaultExt) {
+bool Show(bool isSave, Core3D::FileDialogKind kind, std::string& outPath) {
+    outPath.clear();
+
+    const DialogFilterSpec spec = BuildFilterSpec(kind);
+
     OPENFILENAMEW ofn{};
     wchar_t szFile[MAX_PATH] = {};
-    const std::wstring wideDefaultName = Utf8ToWide(defaultName);
+    const std::wstring wideDefaultName =
+        (spec.defaultName && spec.defaultName[0] != '\0')
+            ? Core3D::PathUtils::Utf8ToWide(spec.defaultName)
+            : std::wstring{};
     if (!wideDefaultName.empty()) {
         wcsncpy_s(szFile, wideDefaultName.c_str(), _TRUNCATE);
     }
 
-    const std::vector<wchar_t> wideFilter = Utf8FilterToWide(filter);
-    const std::wstring wideDefaultExt = Utf8ToWide(defaultExt);
+    const std::vector<wchar_t> wideFilter = Utf8FilterToWide(spec.GetFilterPtr());
+    const std::wstring wideDefaultExt =
+        (spec.defaultExt && spec.defaultExt[0] != '\0')
+            ? Core3D::PathUtils::Utf8ToWide(spec.defaultExt)
+            : std::wstring{};
 
     ofn.lStructSize = sizeof(ofn);
     ofn.hwndOwner = GetMainWindowHandle();
@@ -78,16 +96,18 @@ std::string Show(bool isSave, const char* filter, const char* defaultName, const
     if (isSave) {
         ofn.Flags = OFN_OVERWRITEPROMPT | OFN_NOCHANGEDIR;
         if (GetSaveFileNameW(&ofn) == TRUE) {
-            return WideToUtf8(ofn.lpstrFile);
+            outPath = Core3D::PathUtils::WideToUtf8(ofn.lpstrFile);
+            return true;
         }
     }
     else {
         if (GetOpenFileNameW(&ofn) == TRUE) {
-            return WideToUtf8(ofn.lpstrFile);
+            outPath = Core3D::PathUtils::WideToUtf8(ofn.lpstrFile);
+            return true;
         }
     }
 
-    return "";
+    return false;
 }
 
 } // namespace FileDialog

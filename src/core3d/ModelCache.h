@@ -1,6 +1,6 @@
 #pragma once
 
-#include "core3d/ModelLoader.h"
+#include "core3d/ModelData.h"
 #include <cstdint>
 #include <memory>
 #include <string>
@@ -14,7 +14,6 @@ public:
     std::shared_ptr<const ModelData3D> GetOrLoad(const std::string& filePath, std::string* outError = nullptr);
     void Invalidate(const std::string& filePath);
     void Clear();
-    size_t Size() const { return m_cache.size(); }
     uint64_t GetVersion() const { return m_version; }
 
 private:

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "core3d/VoxelBounds.h"
 #include "core3d/VoxelMap.h"
 #include "core3d/VoxelTypes.h"
 #include <optional>
@@ -8,21 +9,6 @@
 
 namespace Core3D {
 
-// Normalized inclusive 3D integer bounding box [min, max].
-struct VoxelBounds {
-    VoxelCoord min{};
-    VoxelCoord max{};
-
-    bool operator==(const VoxelBounds& other) const = default;
-    static VoxelBounds FromCorners(const VoxelCoord& a, const VoxelCoord& b);
-
-    bool Contains(const VoxelCoord& c) const;
-    VoxelCoord GetSize() const;
-    size_t GetVolume() const;
-    VoxelBounds Translated(const VoxelCoord& delta) const;
-    VECTOR GetWorldCenter(float voxelSize) const;
-};
-
 // Snapshot of selection state for Undo / Redo restoration.
 struct VoxelSelectionSnapshot {
     std::vector<VoxelCoord> selectedCoords;
@@ -30,15 +16,7 @@ struct VoxelSelectionSnapshot {
     std::optional<VoxelCoord> boxAnchorA;
     std::optional<VoxelCoord> boxAnchorB;
 
-    bool operator==(const VoxelSelectionSnapshot& other) const {
-        return selectedCoords == other.selectedCoords &&
-               primaryCoord == other.primaryCoord &&
-               boxAnchorA == other.boxAnchorA &&
-               boxAnchorB == other.boxAnchorB;
-    }
-    bool operator!=(const VoxelSelectionSnapshot& other) const {
-        return !(*this == other);
-    }
+    bool operator==(const VoxelSelectionSnapshot&) const = default;
 };
 
 // Manages both multi-block selection and 3D box range selection for the 3D voxel editor.
@@ -68,35 +46,37 @@ public:
     void PruneMissingBlocks(const VoxelMap& map);
 
     bool HasBox() const { return m_boxAnchorA.has_value(); }
-    bool HasCompleteBox() const { return m_boxAnchorA.has_value() && m_boxAnchorB.has_value(); }
     std::optional<VoxelCoord> GetBoxAnchorA() const { return m_boxAnchorA; }
-    std::optional<VoxelCoord> GetBoxAnchorB() const { return m_boxAnchorB; }
     std::optional<VoxelBounds> GetBoxBounds() const;
     std::optional<VoxelBounds> GetSelectedBounds() const;
 
     bool IsEmpty() const { return m_selectedCoords.empty() && !m_boxAnchorA.has_value(); }
     bool HasSelectedBlocks() const { return !m_selectedCoords.empty(); }
     size_t GetSelectedBlockCount() const { return m_selectedCoords.size(); }
-    bool IsSelected(const VoxelCoord& coord) const;
 
     // Primary block coordinate used as camera orbit pivot or single-block fallback.
     std::optional<VoxelCoord> GetPrimaryCoord() const { return m_primaryCoord; }
 
-    // Sorted list of individually selected coordinates.
-    std::vector<VoxelCoord> GetSelectedCoords() const;
     const std::unordered_set<VoxelCoord, VoxelCoordHash>& GetSelectedCoordSet() const { return m_selectedCoords; }
 
     // Collects all existing blocks covered by the selection (individual set, or box if set is empty).
     std::vector<VoxelBlock> CollectSelectedBlocks(const VoxelMap& map) const;
 
 private:
+    // Sorted list of individually selected coordinates.
+    std::vector<VoxelCoord> GetSelectedCoords() const;
     // Side effect: updates m_primaryCoord to the first remaining selected coord (or nullopt).
     void RefreshPrimaryCoord();
+    void InvalidateSelectionCache();
 
     std::unordered_set<VoxelCoord, VoxelCoordHash> m_selectedCoords;
     std::optional<VoxelCoord> m_primaryCoord;
     std::optional<VoxelCoord> m_boxAnchorA;
     std::optional<VoxelCoord> m_boxAnchorB;
+    mutable bool m_boundsCacheDirty = true;
+    mutable std::optional<VoxelBounds> m_cachedBounds;
+    const VoxelMap* m_lastPrunedMap = nullptr;
+    std::optional<uint64_t> m_lastPrunedMapVersion;
 };
 
 } // namespace Core3D

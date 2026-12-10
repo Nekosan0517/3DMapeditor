@@ -1,6 +1,7 @@
 #include "core3d/ImGuiManager.h"
 
 #include "DxLib.h"
+#include "core3d/PathUtils.h"
 #include <algorithm>
 #include <cmath>
 #include <d3d11.h>
@@ -68,19 +69,31 @@ LRESULT CALLBACK DxLibImGuiWndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lP
 }
 void LoadJapaneseUiFont() {
     ImGuiIO& io = ImGui::GetIO();
-    constexpr const char* kFontCandidates[] = {
-        "C:\\Windows\\Fonts\\YuGothM.ttc",
-        "C:\\Windows\\Fonts\\meiryo.ttc",
-        "C:\\Windows\\Fonts\\msgothic.ttc",
+
+    wchar_t winDirBuf[MAX_PATH] = {};
+    const UINT dirLen = GetWindowsDirectoryW(winDirBuf, MAX_PATH);
+    const std::filesystem::path fontsDir = (dirLen > 0 && dirLen < MAX_PATH)
+        ? (std::filesystem::path(winDirBuf) / L"Fonts")
+        : std::filesystem::path(L"C:\\Windows\\Fonts");
+
+    constexpr const wchar_t* kFontCandidates[] = {
+        L"YuGothM.ttc",
+        L"meiryo.ttc",
+        L"msgothic.ttc",
     };
 
-    for (const char* fontPath : kFontCandidates) {
+    for (const wchar_t* fontName : kFontCandidates) {
+        const std::filesystem::path fontPath = fontsDir / fontName;
         std::error_code ec;
         if (!std::filesystem::exists(fontPath, ec) || ec) {
             continue;
         }
+        const std::string fontPathUtf8 = PathUtils::WideToUtf8(fontPath.wstring());
+        if (fontPathUtf8.empty()) {
+            continue;
+        }
         if (io.Fonts->AddFontFromFileTTF(
-                fontPath,
+                fontPathUtf8.c_str(),
                 16.0f,
                 nullptr,
                 io.Fonts->GetGlyphRangesJapanese()) != nullptr) {

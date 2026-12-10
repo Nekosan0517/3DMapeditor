@@ -1,16 +1,18 @@
 #pragma once
 
-#include "core3d/EditorWorkspace.h"
-
 namespace Core3D {
 
-// Renders the top-level mode tab bar and the Block Editor mode's ImGui panels.
+class BlockEditorSession;
+class BlockRegistry;
+class VoxelEditor3D;
+
+// Renders the Block Editor mode's ImGui tools panel and overwrite confirmation modal.
 namespace BlockEditorUI {
 
-void RenderWorkspaceTabBar(EditorWorkspace& workspace, int screenWidth, float barHeight);
-
 void RenderBlockToolsWindow(
-    EditorWorkspace& workspace,
+    BlockEditorSession& session,
+    VoxelEditor3D& editor,
+    const BlockRegistry& registry,
     int screenWidth,
     int screenHeight,
     float topOffsetY);

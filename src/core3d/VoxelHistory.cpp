@@ -4,29 +4,6 @@
 
 namespace Core3D {
 
-namespace {
-
-bool BlocksEqual(const VoxelBlock& a, const VoxelBlock& b) {
-    return a.coord == b.coord &&
-           a.blockId == b.blockId &&
-           a.modelPath == b.modelPath &&
-           a.facing == b.facing &&
-           a.quarterTurn == b.quarterTurn &&
-           a.hasOrientation == b.hasOrientation &&
-           a.useCustomColor == b.useCustomColor &&
-           a.customColor == b.customColor &&
-           a.metadata == b.metadata;
-}
-
-bool OptionalBlocksEqual(const std::optional<VoxelBlock>& a, const std::optional<VoxelBlock>& b) {
-    if (a.has_value() != b.has_value()) {
-        return false;
-    }
-    return !a.has_value() || BlocksEqual(*a, *b);
-}
-
-} // namespace
-
 VoxelBatchCommand::VoxelBatchCommand(std::string label, std::vector<VoxelChange> changes)
     : m_label(std::move(label)), m_changes(std::move(changes)) {
 }
@@ -75,7 +52,7 @@ std::unique_ptr<VoxelBatchCommand> VoxelBatchCommand::CreateFromMutations(
 
     for (auto& kv : targetByCoord) {
         std::optional<VoxelBlock> before = map.GetBlock(kv.first);
-        if (OptionalBlocksEqual(before, kv.second)) {
+        if (before == kv.second) {
             continue;
         }
         changes.push_back(VoxelChange{ kv.first, std::move(before), std::move(kv.second) });
@@ -117,13 +94,24 @@ void VoxelStateCommand::Unexecute(VoxelMap& map) {
     }
 }
 
-VoxelHistory::VoxelHistory(size_t maxEntries)
-    : m_maxEntries(maxEntries > 0 ? maxEntries : DEFAULT_MAX_HISTORY) {
+VoxelHistory::VoxelHistory(size_t maxEntries, size_t maxTotalChanges)
+    : m_maxEntries(maxEntries > 0 ? maxEntries : DEFAULT_MAX_HISTORY)
+    , m_maxTotalChanges(maxTotalChanges > 0 ? maxTotalChanges : DEFAULT_MAX_TOTAL_CHANGES) {
 }
 
 void VoxelHistory::Clear() {
     m_undoStack.clear();
     m_redoStack.clear();
+    m_totalUndoChanges = 0;
+}
+
+void VoxelHistory::TrimUndoStack() {
+    while (m_undoStack.size() > m_maxEntries ||
+           (m_undoStack.size() > 1 && m_totalUndoChanges > m_maxTotalChanges)) {
+        const size_t removed = m_undoStack.front() ? m_undoStack.front()->GetChangeCount() : 0;
+        m_totalUndoChanges = (removed <= m_totalUndoChanges) ? (m_totalUndoChanges - removed) : 0;
+        m_undoStack.pop_front();
+    }
 }
 
 bool VoxelHistory::Execute(std::unique_ptr<IVoxelCommand> command, VoxelMap& map) {
@@ -131,10 +119,9 @@ bool VoxelHistory::Execute(std::unique_ptr<IVoxelCommand> command, VoxelMap& map
         return false;
     }
     command->Execute(map);
+    m_totalUndoChanges += command->GetChangeCount();
     m_undoStack.push_back(std::move(command));
-    while (m_undoStack.size() > m_maxEntries) {
-        m_undoStack.pop_front();
-    }
+    TrimUndoStack();
     m_redoStack.clear();
     return true;
 }
@@ -148,6 +135,8 @@ bool VoxelHistory::Undo(VoxelMap& map) {
     if (!cmd) {
         return false;
     }
+    const size_t count = cmd->GetChangeCount();
+    m_totalUndoChanges = (count <= m_totalUndoChanges) ? (m_totalUndoChanges - count) : 0;
     cmd->Unexecute(map);
     m_redoStack.push_back(std::move(cmd));
     return true;
@@ -163,7 +152,9 @@ bool VoxelHistory::Redo(VoxelMap& map) {
         return false;
     }
     cmd->Execute(map);
+    m_totalUndoChanges += cmd->GetChangeCount();
     m_undoStack.push_back(std::move(cmd));
+    TrimUndoStack();
     return true;
 }
 

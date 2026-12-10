@@ -3,51 +3,17 @@
 #endif
 #include "core3d/VoxelEditor3D.h"
 
-#include "DxLib.h"
-#include "core3d/ModelLoader.h"
-#include <algorithm>
+#include "core3d/VoxelTransform.h"
 #include <string>
-#include <utility>
 #include <vector>
 
 namespace Core3D {
 
-namespace {
-
-VoxelBounds ComputeBlocksBounds(const std::vector<VoxelBlock>& blocks) {
-    VoxelCoord minC = blocks.front().coord;
-    VoxelCoord maxC = minC;
-    for (const auto& b : blocks) {
-        minC.x = (std::min)(minC.x, b.coord.x);
-        minC.y = (std::min)(minC.y, b.coord.y);
-        minC.z = (std::min)(minC.z, b.coord.z);
-        maxC.x = (std::max)(maxC.x, b.coord.x);
-        maxC.y = (std::max)(maxC.y, b.coord.y);
-        maxC.z = (std::max)(maxC.z, b.coord.z);
-    }
-    return VoxelBounds{ minC, maxC };
-}
-
-void DrawTranslucentModel(
-    ModelCache& modelCache, const std::string& modelPath, const VoxelCoord& coord,
-    float voxelSize, BlockFacing facing, BlockQuarterTurn turn, int alpha) {
-    if (modelPath.empty()) {
-        return;
-    }
-    if (const auto model = modelCache.GetOrLoad(modelPath)) {
-        SetDrawBlendMode(DX_BLENDMODE_ALPHA, alpha);
-        ModelLoader::DrawTransformed(*model, GetVoxelWorldMatrix(coord, voxelSize, facing, turn));
-        SetDrawBlendMode(DX_BLENDMODE_NOBLEND, 0);
-    }
-}
-
-} // namespace
-
 bool VoxelEditor3D::IsPlacementRotateGizmoActive() const {
     return !m_colorPaintMode &&
            m_toolMode == VoxelToolMode::Place &&
-           m_rotateGizmo.overlayActive &&
-           m_rotateGizmo.isPlacementTarget;
+           m_rotateOverlay.active &&
+           m_rotateOverlay.isPlacementTarget;
 }
 
 bool VoxelEditor3D::IsRotateGizmoVisible() const {
@@ -56,23 +22,21 @@ bool VoxelEditor3D::IsRotateGizmoVisible() const {
     }
     return m_selection.HasSelectedBlocks() &&
            (m_toolMode == VoxelToolMode::Rotate ||
-            (m_rotateGizmo.overlayActive && !m_rotateGizmo.isPlacementTarget));
+            (m_rotateOverlay.active && !m_rotateOverlay.isPlacementTarget));
 }
 
-void VoxelEditor3D::CloseRotateGizmo() {
-    m_rotateGizmo.Close();
-    m_rotatePreviewBaseBlocks.clear();
-}
+void VoxelEditor3D::CloseRotateGizmo() { m_rotateOverlay.Reset(); }
+
+void VoxelEditor3D::CancelRotateGizmoDrag() { m_rotateOverlay.CancelDrag(); }
 
 void VoxelEditor3D::ToggleRotateGizmo() {
-    if (m_rotateGizmo.isDragging) {
-        m_rotateGizmo.CancelDrag();
-        m_rotatePreviewBaseBlocks.clear();
+    if (m_rotateOverlay.gizmo.isDragging) {
+        CancelRotateGizmoDrag();
         m_statusMessage = "回転をキャンセルしました";
         return;
     }
     if (m_toolMode == VoxelToolMode::Paste && !m_clipboard.IsEmpty()) {
-        RotateClipboard(!m_isShiftHeld);
+        RotateClipboard(!m_input.IsShiftHeld());
         return;
     }
     if (m_toolMode == VoxelToolMode::Rotate) {
@@ -94,10 +58,11 @@ void VoxelEditor3D::ToggleRotateGizmo() {
         else if (m_hoverHit && IsCoordEditable(m_hoverHit->adjacentCoord)) {
             anchor = m_hoverHit->adjacentCoord;
         }
-        m_rotateGizmo.Close();
-        m_rotateGizmo.overlayActive = true;
-        m_rotateGizmo.isPlacementTarget = true;
-        m_rotateGizmo.placementAnchor = anchor;
+        ResetMoveDragState();
+        m_rotateOverlay.Reset();
+        m_rotateOverlay.active = true;
+        m_rotateOverlay.isPlacementTarget = true;
+        m_rotateOverlay.placementAnchor = anchor;
         m_statusMessage = "配置向きギズモ: 赤(X)/緑(Y)/青(Z)リングを左ドラッグで90°回転 (R/Escで終了)";
         return;
     }
@@ -108,14 +73,15 @@ void VoxelEditor3D::ToggleRotateGizmo() {
         return;
     }
 
-    if (m_rotateGizmo.overlayActive && !m_rotateGizmo.isPlacementTarget) {
+    if (m_rotateOverlay.active && !m_rotateOverlay.isPlacementTarget) {
         CloseRotateGizmo();
         m_statusMessage = "回転ギズモを閉じました";
     }
     else {
-        m_rotateGizmo.Close();
-        m_rotateGizmo.overlayActive = true;
-        m_rotateGizmo.isPlacementTarget = false;
+        ResetMoveDragState();
+        m_rotateOverlay.Reset();
+        m_rotateOverlay.active = true;
+        m_rotateOverlay.isPlacementTarget = false;
         m_statusMessage = "回転ギズモ: 赤(X)/緑(Y)/青(Z)リングを左ドラッグで90°回転 (R/Escで終了)";
     }
 }
@@ -127,8 +93,8 @@ bool VoxelEditor3D::TryGetRotateGizmoTransform(
     }
     const float voxelSize = m_voxelMap.GetVoxelSize();
     if (IsPlacementRotateGizmoActive()) {
-        outBounds = VoxelBounds{ m_rotateGizmo.placementAnchor, m_rotateGizmo.placementAnchor };
-        outCenter = VoxelToWorldCenter(m_rotateGizmo.placementAnchor, voxelSize);
+        outBounds = VoxelBounds{ m_rotateOverlay.placementAnchor, m_rotateOverlay.placementAnchor };
+        outCenter = VoxelToWorldCenter(m_rotateOverlay.placementAnchor, voxelSize);
         outRadius = VoxelRotateGizmo::ComputeRadius(std::nullopt, voxelSize);
         return true;
     }
@@ -137,7 +103,7 @@ bool VoxelEditor3D::TryGetRotateGizmoTransform(
         return false;
     }
     outBounds = *bounds;
-    outCenter = bounds->GetWorldCenter(voxelSize);
+    outCenter = BoundsToWorldCenter(*bounds, voxelSize);
     outRadius = VoxelRotateGizmo::ComputeRadius(bounds, voxelSize);
     return true;
 }
@@ -150,8 +116,8 @@ bool VoxelEditor3D::TryHandleRotateGizmoMousePress() {
         return false;
     }
 
-    int mx = 0, my = 0;
-    GetMousePoint(&mx, &my);
+    const int mx = m_input.GetMouseX();
+    const int my = m_input.GetMouseY();
     float hitAngle = 0.0f;
     auto hitAxis = VoxelRotateGizmo::HitTest(center, radius, mx, my, &hitAngle);
     if (!hitAxis) {
@@ -163,34 +129,19 @@ bool VoxelEditor3D::TryHandleRotateGizmoMousePress() {
         return false;
     }
 
-    VoxelRotateGizmo::BeginDrag(m_rotateGizmo, *hitAxis, center, radius, mx, my, hitAngle);
-    m_rotatePreviewBaseBlocks = IsPlacementRotateGizmoActive()
+    VoxelRotateGizmo::BeginDrag(m_rotateOverlay.gizmo, *hitAxis, center, radius, mx, my, hitAngle);
+    m_rotateOverlay.previewBaseBlocks = IsPlacementRotateGizmoActive()
         ? std::vector<VoxelBlock>{}
         : m_selection.CollectSelectedBlocks(m_voxelMap);
     m_statusMessage = std::string(RotateAxisToDisplayName(*hitAxis)) + " 回転ドラッグ中 (0° / Escで取消)";
     return true;
 }
 
-void VoxelEditor3D::HandleRotateToolClick() {
-    if (m_hoverHit) {
-        if (m_isShiftHeld) {
-            ToggleBlockSelectionAt(m_hoverHit->hitCoord);
-        }
-        else {
-            SelectBlockAt(m_hoverHit->hitCoord);
-            m_statusMessage = FormatCoord(m_hoverHit->hitCoord) + " を選択 (リングをドラッグで90°回転)";
-        }
-    }
-    else if (!m_isShiftHeld && !m_selection.IsEmpty()) {
-        ClearSelection();
-        m_statusMessage = "選択を解除しました";
-    }
-}
-
-void VoxelEditor3D::UpdateRotateGizmoHoverAndDrag(bool allowMouseInput, bool canUseLeftMouse, bool leftDown) {
-    if (!m_rotateGizmo.isDragging) {
+void VoxelEditor3D::UpdateRotateGizmoHoverAndDrag() {
+    auto& gizmo = m_rotateOverlay.gizmo;
+    if (!gizmo.isDragging) {
         m_selection.PruneMissingBlocks(m_voxelMap);
-        if (!m_selection.HasSelectedBlocks() && m_rotateGizmo.overlayActive && !m_rotateGizmo.isPlacementTarget) {
+        if (!m_selection.HasSelectedBlocks() && m_rotateOverlay.active && !m_rotateOverlay.isPlacementTarget) {
             CloseRotateGizmo();
         }
     }
@@ -199,49 +150,42 @@ void VoxelEditor3D::UpdateRotateGizmoHoverAndDrag(bool allowMouseInput, bool can
     VECTOR center{};
     float radius = 1.0f;
     if (!TryGetRotateGizmoTransform(bounds, center, radius)) {
-        m_rotateGizmo.hoveredAxis.reset();
-        if (m_rotateGizmo.isDragging) {
-            m_rotateGizmo.CancelDrag();
-            m_rotatePreviewBaseBlocks.clear();
+        gizmo.hoveredAxis.reset();
+        if (gizmo.isDragging) {
+            CancelRotateGizmoDrag();
         }
         return;
     }
 
-    int mx = 0, my = 0;
-    GetMousePoint(&mx, &my);
-
-    if (!m_rotateGizmo.isDragging) {
-        m_rotateGizmo.hoveredAxis = allowMouseInput
+    const int mx = m_input.GetMouseX();
+    const int my = m_input.GetMouseY();
+    if (!gizmo.isDragging) {
+        gizmo.hoveredAxis = m_input.CanStartLeftAction()
             ? VoxelRotateGizmo::HitTest(center, radius, mx, my)
             : std::nullopt;
         return;
     }
 
-    if (!canUseLeftMouse) {
-        if (!leftDown) {
-            m_rotateGizmo.CancelDrag();
-            m_rotatePreviewBaseBlocks.clear();
+    if (m_input.IsLeftMouseDown()) {
+        if (!m_input.CanContinueLeftDrag()) {
+            CancelRotateGizmoDrag();
             m_statusMessage = "回転をキャンセルしました";
+            return;
         }
-        return;
-    }
-
-    if (leftDown) {
-        const int prevSteps = m_rotateGizmo.snappedQuarterSteps;
-        const int nextSteps = VoxelRotateGizmo::UpdateDrag(m_rotateGizmo, center, radius, mx, my);
+        const int prevSteps = gizmo.snappedQuarterSteps;
+        const int nextSteps = VoxelRotateGizmo::UpdateDrag(gizmo, center, radius, mx, my);
         if (nextSteps != prevSteps) {
             const int deg = nextSteps * 90;
-            m_statusMessage = std::string(RotateAxisToDisplayName(m_rotateGizmo.dragAxis)) +
+            m_statusMessage = std::string(RotateAxisToDisplayName(gizmo.dragAxis)) +
                 " 回転: " + (deg > 0 ? "+" : "") + std::to_string(deg) + "° (離して確定 / Escで取消)";
         }
         return;
     }
 
-    const RotateAxis axis = m_rotateGizmo.dragAxis;
-    const int steps = NormalizeQuarterSteps(m_rotateGizmo.snappedQuarterSteps);
+    const RotateAxis axis = gizmo.dragAxis;
+    const int steps = NormalizeQuarterSteps(gizmo.snappedQuarterSteps);
     const bool isPlacement = IsPlacementRotateGizmoActive();
-    m_rotateGizmo.CancelDrag();
-    m_rotatePreviewBaseBlocks.clear();
+    CancelRotateGizmoDrag();
 
     if (steps == 0) {
         m_statusMessage = "回転変更なし (0°)";
@@ -249,10 +193,7 @@ void VoxelEditor3D::UpdateRotateGizmoHoverAndDrag(bool allowMouseInput, bool can
     }
 
     if (isPlacement) {
-        RotateBlockAroundWorldAxis(m_placementFacing, m_placementTurn, axis, steps);
-        if (IsHorizontalFacing(m_placementFacing)) {
-            m_lastHorizontalPlacementFacing = m_placementFacing;
-        }
+        RotatePlacementAroundWorldAxis(axis, steps);
         m_statusMessage = std::string("配置向き (") + RotateAxisToDisplayName(axis) + " +" +
             std::to_string(steps * 90) + "°): " + FacingToDisplayName(m_placementFacing) +
             " (" + std::to_string(QuarterTurnToDegrees(m_placementTurn)) + "°)";
@@ -287,89 +228,19 @@ bool VoxelEditor3D::RotateSelectedBlocksAroundAxis(RotateAxis axis, int quarterS
 
     const std::string label = std::string(RotateAxisToDisplayName(axis)) +
         "回転 +" + std::to_string(steps * 90) + "° (" + std::to_string(rotatedBlocks.size()) + "個)";
-    auto cmd = VoxelBatchCommand::CreateFromMutations(label, m_voxelMap, rotatedBlocks, oldCoords);
-    if (!cmd) {
-        return false;
-    }
+    const std::optional<VoxelBounds> nextBox = m_selection.HasBox()
+        ? VoxelBounds::FromBlocks(rotatedBlocks)
+        : std::nullopt;
 
-    const bool hadBox = m_selection.HasBox();
-    const VoxelBounds rotatedBounds = ComputeBlocksBounds(rotatedBlocks);
-    const bool committed = CommitStateChange(label, std::move(cmd), [&](VoxelEditorStateSnapshot& state) {
-        VoxelSelection nextSel;
-        for (const auto& b : rotatedBlocks) {
-            nextSel.AddBlock(b.coord);
-        }
-        if (hadBox) {
-            nextSel.SetBox(rotatedBounds.min, rotatedBounds.max);
-        }
-        state.selection = nextSel.CaptureSnapshot();
-        state.isSelectingBoxSecondCorner = false;
-    });
-
+    const bool committed = CommitMapMutations(
+        label, rotatedBlocks, oldCoords,
+        [&](VoxelEditorStateSnapshot& state) { ReplaceSelectionInSnapshot(state, rotatedBlocks, nextBox); });
     if (committed) {
         FocusCameraOnSelection();
         m_statusMessage = label;
         return true;
     }
     return false;
-}
-
-void VoxelEditor3D::RenderRotateGizmoOverlay() const {
-    VoxelBounds bounds{};
-    VECTOR center{};
-    float radius = 1.0f;
-    if (!TryGetRotateGizmoTransform(bounds, center, radius)) {
-        return;
-    }
-
-    const float voxelSize = m_voxelMap.GetVoxelSize();
-
-    if (IsPlacementRotateGizmoActive()) {
-        const VoxelCoord anchor = m_rotateGizmo.placementAnchor;
-        BlockFacing previewFacing = m_placementFacing;
-        BlockQuarterTurn previewTurn = m_placementTurn;
-        if (m_rotateGizmo.isDragging && m_rotateGizmo.snappedQuarterSteps != 0) {
-            RotateBlockAroundWorldAxis(previewFacing, previewTurn, m_rotateGizmo.dragAxis, m_rotateGizmo.snappedQuarterSteps);
-        }
-
-        if (const BlockDefinition* def = GetSelectedBlockDefinition()) {
-            if (!def->defaultModelPath.empty()) {
-                DrawTranslucentModel(
-                    m_modelCache, def->defaultModelPath, anchor, voxelSize, previewFacing, previewTurn, 185);
-            }
-            else {
-                VoxelBlock ghost = MakePlacementTemplateBlock(anchor);
-                ghost.facing = previewFacing;
-                ghost.quarterTurn = previewTurn;
-                ghost.hasOrientation = true;
-                VoxelRenderer3D::DrawGhostBlocks({ ghost }, m_registry, voxelSize, false);
-            }
-        }
-        VoxelRenderer3D::DrawHoverPreview(anchor, previewFacing, previewTurn, true, voxelSize, HoverPreviewMode::Normal);
-    }
-    else if (m_rotateGizmo.isDragging && !m_rotatePreviewBaseBlocks.empty()) {
-        const int steps = NormalizeQuarterSteps(m_rotateGizmo.snappedQuarterSteps);
-        if (steps != 0) {
-            auto rotated = RotateBlocksAroundBoundsCenter(
-                m_rotatePreviewBaseBlocks, bounds, m_rotateGizmo.dragAxis, steps, !m_colorPaintMode);
-            VoxelRenderer3D::DrawGhostBlocks(rotated, m_registry, voxelSize, true);
-
-            if (rotated.size() == 1) {
-                const VoxelBlock& b = rotated.front();
-                std::string modelPath = b.modelPath;
-                if (modelPath.empty()) {
-                    if (const BlockDefinition* def = m_registry.Find(b.blockId)) {
-                        modelPath = def->defaultModelPath;
-                    }
-                }
-                DrawTranslucentModel(m_modelCache, modelPath, b.coord, voxelSize, b.facing, b.quarterTurn, 175);
-            }
-
-            VoxelRenderer3D::DrawBoundsBox(ComputeBlocksBounds(rotated), voxelSize, GetColor(95, 255, 165), false);
-        }
-    }
-
-    VoxelRotateGizmo::Draw(center, radius, m_camera.GetPosition(), m_rotateGizmo);
 }
 
 } // namespace Core3D

@@ -1,12 +1,13 @@
-#ifndef NOMINMAX
-#define NOMINMAX
-#endif
 #include "core3d/BlockEditorUI.h"
 
-#include "core3d/ImGuiManager.h"
-#include "core3d/VoxelEditorUICommon.h"
+#include "core3d/BlockEditorSession.h"
+#include "core3d/BlockRegistry.h"
+#include "core3d/EditorPanelSections.h"
+#include "core3d/ImGuiWidgets.h"
+#include "core3d/VoxelEditor3D.h"
 #include <algorithm>
 #include <array>
+#include <cstdint>
 #include <imgui.h>
 #include <string>
 #include <vector>
@@ -16,69 +17,84 @@ namespace BlockEditorUI {
 
 namespace {
 
-void DrawBlockRegistrationSection(EditorWorkspace& workspace) {
+constexpr ImVec4 kActiveResolutionColor(0.22f, 0.52f, 0.85f, 1.0f);
+constexpr ImVec4 kSaveButtonColor(0.18f, 0.56f, 0.34f, 1.0f);
+constexpr ImVec4 kOverwriteButtonColor(0.75f, 0.28f, 0.22f, 1.0f);
+
+struct BlockEditorRegistryCache {
+    const BlockRegistry* registry = nullptr;
+    uint64_t generation = 0;
+    std::vector<std::string> existingCategories;
+    std::vector<size_t> userVoxelIndices;
+    ImGuiWidgets::CategorizedBlockCache userVoxelGroups;
+};
+
+void SyncRegistryCache(const BlockRegistry& registry, BlockEditorRegistryCache& cache) {
+    const uint64_t generation = registry.GetGeneration();
+    if (cache.registry == &registry && cache.generation == generation) {
+        return;
+    }
+    cache.existingCategories = registry.GetExistingCategories();
+    cache.userVoxelIndices.clear();
+    const auto& defs = registry.GetAll();
+    for (size_t i = 0; i < defs.size(); ++i) {
+        if (defs[i].sourceKind == BlockSourceKind::UserVoxel) {
+            cache.userVoxelIndices.push_back(i);
+        }
+    }
+    cache.registry = &registry;
+    cache.generation = generation;
+}
+
+void DrawBlockRegistrationSection(BlockEditorSession& session, const BlockEditorRegistryCache& cache) {
     if (!ImGui::CollapsingHeader("ブロック登録・保存", ImGuiTreeNodeFlags_DefaultOpen)) {
         return;
     }
 
-    if (workspace.IsEditingExistingBlock()) {
-        ImGui::TextColored(ImVec4(0.55f, 0.90f, 0.65f, 1.0f), "編集中: 既存ブロックを更新");
-    }
-    else {
-        ImGui::TextColored(ImVec4(0.65f, 0.85f, 1.0f, 1.0f), "新規ブロックを作成中");
-    }
+    const bool editing = session.IsEditingExistingBlock();
+    ImGui::TextColored(
+        editing ? ImVec4(0.55f, 0.90f, 0.65f, 1.0f) : ImVec4(0.65f, 0.85f, 1.0f, 1.0f),
+        editing ? "編集中: 既存ブロックを更新" : "新規ブロックを作成中");
 
-    VoxelEditorUICommon::InputUtf8String("ブロック名", workspace.BlockName(), "例: 木のイス");
-    VoxelEditorUICommon::InputUtf8String("フォルダ名", workspace.BlockCategory(), "空欄=直下 / 例: 家具");
+    ImGuiWidgets::InputUtf8String("ブロック名", session.BlockName(), "例: 木のイス");
+    ImGuiWidgets::InputUtf8String("フォルダ名", session.BlockCategory(), "空欄=直下 / 例: 家具");
 
-    const auto existingCategories = workspace.GetUserBlockManager().GetExistingCategories(workspace.GetRegistry());
-    if (!existingCategories.empty()) {
-        const char* preview = workspace.BlockCategory().empty() ? "(直下)" : workspace.BlockCategory().c_str();
+    if (!cache.existingCategories.empty()) {
+        const char* preview = session.BlockCategory().empty() ? "(直下)" : session.BlockCategory().c_str();
         if (ImGui::BeginCombo("既存フォルダから選択", preview)) {
-            if (ImGui::Selectable("(直下)", workspace.BlockCategory().empty())) {
-                workspace.BlockCategory().clear();
+            if (ImGui::Selectable("(直下)", session.BlockCategory().empty())) {
+                session.BlockCategory().clear();
             }
-            for (const auto& cat : existingCategories) {
-                if (ImGui::Selectable(cat.c_str(), workspace.BlockCategory() == cat)) {
-                    workspace.BlockCategory() = cat;
+            for (const auto& cat : cache.existingCategories) {
+                if (ImGui::Selectable(cat.c_str(), session.BlockCategory() == cat)) {
+                    session.BlockCategory() = cat;
                 }
             }
             ImGui::EndCombo();
         }
     }
 
-    ImGui::Text("解像度:");
+    const int currentRes = session.GetResolution();
+    ImGui::Text("解像度: %s", BlockEditorSession::FormatResolutionLabel(currentRes).c_str());
     constexpr std::array<int, 3> kResolutions = { 8, 16, 32 };
-    const int currentRes = workspace.GetBlockResolution();
     for (size_t i = 0; i < kResolutions.size(); ++i) {
-        if (i > 0) {
-            ImGui::SameLine();
-        }
+        if (i > 0) ImGui::SameLine();
         const int res = kResolutions[i];
-        const bool active = (currentRes == res);
-        if (active) {
-            ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.22f, 0.52f, 0.85f, 1.0f));
-        }
-        const std::string resLabel = std::to_string(res) + "x" + std::to_string(res) + "x" + std::to_string(res);
-        if (ImGui::Button(resLabel.c_str())) {
-            workspace.ChangeBlockResolution(res);
-        }
-        if (active) {
-            ImGui::PopStyleColor();
+        const std::string resLabel = BlockEditorSession::FormatResolutionLabel(res);
+        if (ImGuiWidgets::DrawHighlightButton(resLabel.c_str(), currentRes == res, kActiveResolutionColor)) {
+            session.ChangeResolution(res);
         }
     }
 
-    ImGui::Checkbox("マップ配置時の向きに対応", &workspace.BlockHasOrientation());
-    ImGui::TextDisabled("保存先: %s", workspace.BuildPreviewRelativeSavePath().c_str());
+    ImGui::Checkbox("マップ配置時の向きに対応", &session.HasOrientation());
+    ImGui::TextDisabled("保存先: %s", session.BuildPreviewRelativeSavePath().c_str());
 
-    ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.18f, 0.56f, 0.34f, 1.0f));
-    if (ImGui::Button("1ブロックとして登録・保存")) {
-        workspace.RequestSaveCurrentBlock();
+    if (ImGuiWidgets::DrawHighlightButton("1ブロックとして登録・保存", true, kSaveButtonColor)) {
+        session.RequestSave();
     }
-    ImGui::PopStyleColor();
     ImGui::SameLine();
     if (ImGui::Button("新規作成")) {
-        workspace.StartNewBlock(workspace.GetBlockResolution());
+        session.StartNewBlock(session.GetResolution());
     }
 }
 
@@ -90,9 +106,8 @@ void DrawColorPaletteSection(VoxelEditor3D& editor) {
     ColorRGB& paint = editor.PaintColor();
     float rgb[3] = { paint.r / 255.0f, paint.g / 255.0f, paint.b / 255.0f };
     if (ImGui::ColorEdit3("描画色", rgb, ImGuiColorEditFlags_NoAlpha)) {
-        paint.r = static_cast<uint8_t>(std::clamp(static_cast<int>(rgb[0] * 255.0f + 0.5f), 0, 255));
-        paint.g = static_cast<uint8_t>(std::clamp(static_cast<int>(rgb[1] * 255.0f + 0.5f), 0, 255));
-        paint.b = static_cast<uint8_t>(std::clamp(static_cast<int>(rgb[2] * 255.0f + 0.5f), 0, 255));
+        auto toByte = [](float v) { return static_cast<uint8_t>(std::clamp(static_cast<int>(v * 255.0f + 0.5f), 0, 255)); };
+        paint = { toByte(rgb[0]), toByte(rgb[1]), toByte(rgb[2]) };
     }
 
     static constexpr std::array<ColorRGB, 16> kPresetColors = {{
@@ -101,15 +116,11 @@ void DrawColorPaletteSection(VoxelEditor3D& editor) {
         {  95, 175,  85 }, {  52, 125,  62 }, {  75, 155, 225 }, {  55,  90, 185 },
         { 225,  82,  75 }, { 235, 155,  65 }, { 240, 220,  85 }, { 175,  95, 215 }
     }};
-
     for (size_t i = 0; i < kPresetColors.size(); ++i) {
-        if (i % 8 != 0) {
-            ImGui::SameLine();
-        }
+        if (i % 8 != 0) ImGui::SameLine();
         const auto& c = kPresetColors[i];
         ImGui::PushID(static_cast<int>(i));
-        const ImVec4 col(c.r / 255.0f, c.g / 255.0f, c.b / 255.0f, 1.0f);
-        if (ImGui::ColorButton("##preset", col, ImGuiColorEditFlags_NoTooltip, ImVec2(24.0f, 24.0f))) {
+        if (ImGui::ColorButton("##preset", ImGuiWidgets::ToImVec4(c), ImGuiColorEditFlags_NoTooltip, ImVec2(24.0f, 24.0f))) {
             paint = c;
         }
         ImGui::PopID();
@@ -120,75 +131,57 @@ void DrawColorPaletteSection(VoxelEditor3D& editor) {
     }
 }
 
-void DrawSavedUserBlocksSection(EditorWorkspace& workspace) {
+void DrawSavedUserBlocksSection(BlockEditorSession& session, const BlockRegistry& registry, BlockEditorRegistryCache& cache) {
     if (!ImGui::CollapsingHeader("登録済み自作ブロック（再編集）")) {
         return;
     }
-
-    const auto& defs = workspace.GetRegistry().GetAll();
-    std::vector<size_t> userVoxelIndices;
-    for (size_t i = 0; i < defs.size(); ++i) {
-        if (defs[i].sourceKind == BlockSourceKind::UserVoxel) {
-            userVoxelIndices.push_back(i);
-        }
-    }
-
-    if (userVoxelIndices.empty()) {
+    if (cache.userVoxelIndices.empty()) {
         ImGui::TextDisabled("まだ登録された自作ブロックはありません");
         return;
     }
 
-    const std::string& editingId = workspace.GetEditingSourceBlockId();
-    VoxelEditorUICommon::DrawCategorizedBlockGroups(
-        defs,
-        userVoxelIndices,
-        [&](size_t idx, const BlockDefinition& def) {
-            VoxelEditorUICommon::DrawBlockDefinitionRow(
-                static_cast<int>(idx),
-                def,
-                def.id == editingId,
-                [&]() { workspace.OpenUserBlockInEditor(def.id); });
-        });
+    const std::string& editingId = session.GetEditingSourceBlockId();
+    ImGuiWidgets::DrawCategorizedBlockGroups(
+        registry,
+        cache.userVoxelIndices,
+        cache.userVoxelGroups,
+        [&](size_t idx, const BlockDefinition& def, std::string& pendingActionId) {
+            ImGuiWidgets::DrawBlockDefinitionRow(
+                static_cast<int>(idx), def, def.id == editingId,
+                [&]() { pendingActionId = def.id; });
+        },
+        [&](const std::string& blockId) { session.OpenUserBlock(blockId); });
 }
 
-void DrawBlockGridSection(EditorWorkspace& workspace) {
+void DrawBlockGridSection(const BlockEditorSession& session, VoxelEditor3D& editor) {
     if (!ImGui::CollapsingHeader("グリッド・表示・クリア", ImGuiTreeNodeFlags_DefaultOpen)) {
         return;
     }
-
-    auto& editor = workspace.GetBlockEditor();
-    auto& opts = editor.GetRenderOptions();
     int layerY = editor.GetActiveLayerY();
-    if (ImGui::SliderInt("編集レイヤー Y", &layerY, 0, workspace.GetBlockResolution() - 1)) {
+    if (ImGui::SliderInt("編集レイヤー Y", &layerY, 0, session.GetResolution() - 1)) {
         editor.SetActiveLayerY(layerY);
     }
-    ImGui::Checkbox("グリッド", &opts.showGrid);
-    ImGui::SameLine();
-    ImGui::Checkbox("枠線表示", &opts.showWireframe);
+    EditorPanelSections::DrawCommonDisplayToggles(editor, false);
     if (ImGui::Button("全消去")) {
         editor.ClearMap();
     }
 }
 
-void DrawOverwriteConfirmModal(EditorWorkspace& workspace) {
-    if (workspace.HasPendingOverwriteConfirm()) {
+void DrawOverwriteConfirmModal(BlockEditorSession& session) {
+    if (session.HasPendingOverwriteConfirm()) {
         ImGui::OpenPopup("同名ブロックの上書き確認");
     }
-
     if (ImGui::BeginPopupModal("同名ブロックの上書き確認", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
         ImGui::Text("同名のブロックファイルが既に存在します。上書きしますか？");
-        ImGui::TextColored(ImVec4(1.0f, 0.85f, 0.45f, 1.0f), "%s", workspace.GetPendingOverwriteTarget().c_str());
+        ImGui::TextColored(ImVec4(1.0f, 0.85f, 0.45f, 1.0f), "%s", session.GetPendingOverwriteTarget().c_str());
         ImGui::Separator();
-
-        ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.75f, 0.28f, 0.22f, 1.0f));
-        if (ImGui::Button("上書きして登録", ImVec2(140.0f, 0.0f))) {
-            workspace.ConfirmOverwriteSave();
+        if (ImGuiWidgets::DrawHighlightButton("上書きして登録", true, kOverwriteButtonColor, ImVec2(140.0f, 0.0f))) {
+            session.ConfirmOverwriteSave();
             ImGui::CloseCurrentPopup();
         }
-        ImGui::PopStyleColor();
         ImGui::SameLine();
         if (ImGui::Button("キャンセル", ImVec2(120.0f, 0.0f))) {
-            workspace.CancelOverwriteSave();
+            session.CancelOverwriteSave();
             ImGui::CloseCurrentPopup();
         }
         ImGui::EndPopup();
@@ -197,101 +190,29 @@ void DrawOverwriteConfirmModal(EditorWorkspace& workspace) {
 
 } // namespace
 
-void RenderWorkspaceTabBar(EditorWorkspace& workspace, int screenWidth, float barHeight) {
-    if (!ImGuiManager::IsInitialized()) {
-        return;
-    }
-
-    ImGui::SetNextWindowPos(ImVec2(0.0f, 0.0f), ImGuiCond_Always);
-    ImGui::SetNextWindowSize(ImVec2(static_cast<float>(screenWidth), barHeight), ImGuiCond_Always);
-    const ImGuiWindowFlags flags =
-        ImGuiWindowFlags_NoTitleBar |
-        ImGuiWindowFlags_NoResize |
-        ImGuiWindowFlags_NoMove |
-        ImGuiWindowFlags_NoScrollbar |
-        ImGuiWindowFlags_NoScrollWithMouse |
-        ImGuiWindowFlags_NoCollapse |
-        ImGuiWindowFlags_NoSavedSettings;
-
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(12.0f, 6.0f));
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 0.0f);
-    if (ImGui::Begin("##WorkspaceTabBar", nullptr, flags)) {
-        auto drawTab = [&](const char* label, WorkspaceTab tab) {
-            const bool active = (workspace.GetActiveTab() == tab);
-            if (active) {
-                ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.20f, 0.50f, 0.86f, 1.0f));
-                ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.26f, 0.56f, 0.92f, 1.0f));
-            }
-            if (ImGui::Button(label, ImVec2(150.0f, 24.0f))) {
-                workspace.SwitchTab(tab);
-            }
-            if (active) {
-                ImGui::PopStyleColor(2);
-            }
-        };
-
-        drawTab("マップ編集", WorkspaceTab::MapEditor);
-        ImGui::SameLine();
-        drawTab("ブロック編集", WorkspaceTab::BlockEditor);
-
-        ImGui::SameLine(0.0f, 24.0f);
-        const auto& ubm = workspace.GetUserBlockManager();
-        ImGui::TextDisabled("user_blocks: 自作 %zu / 外部3D %zu",
-            ubm.GetVoxelBlockCount(), ubm.GetModelBlockCount());
-
-        ImGui::SameLine(0.0f, 12.0f);
-        if (ImGui::SmallButton("再スキャン")) {
-            workspace.ForceRescanUserBlocks();
-        }
-        ImGui::SameLine();
-        if (ImGui::SmallButton("フォルダを開く")) {
-            workspace.OpenUserBlocksFolder();
-        }
-    }
-    ImGui::End();
-    ImGui::PopStyleVar(2);
-}
-
 void RenderBlockToolsWindow(
-    EditorWorkspace& workspace,
+    BlockEditorSession& session,
+    VoxelEditor3D& editor,
+    const BlockRegistry& registry,
     int screenWidth,
     int screenHeight,
     float topOffsetY) {
 
-    auto& editor = workspace.GetBlockEditor();
-    const float panelHeight = static_cast<float>(screenHeight) - topOffsetY - 10.0f;
+    static BlockEditorRegistryCache s_cache;
+    SyncRegistryCache(registry, s_cache);
 
-    VoxelEditorUICommon::DrawEditorPanel(
-        "ブロック編集ツール",
-        ImVec2(static_cast<float>(screenWidth - 390), topOffsetY),
-        ImVec2(380.0f, panelHeight > 400.0f ? panelHeight : 640.0f),
-        ImGuiWindowFlags_None,
-        [&]() {
-            VoxelEditorUICommon::DrawCameraAndStatusHeader(editor);
-            ImGui::Separator();
+    ImGuiWidgets::DrawRightToolsPanel("ブロック編集ツール", screenWidth, screenHeight, topOffsetY, [&]() {
+        EditorPanelSections::DrawCameraAndStatusHeader(editor);      ImGui::Separator();
+        DrawBlockRegistrationSection(session, s_cache);              ImGui::Separator();
+        DrawColorPaletteSection(editor);                             ImGui::Separator();
+        EditorPanelSections::DrawToolAndHistorySection(editor);      ImGui::Separator();
+        EditorPanelSections::DrawSelectionAndClipboardSection(editor); ImGui::Separator();
+        EditorPanelSections::DrawBulkFillSection(editor);            ImGui::Separator();
+        DrawSavedUserBlocksSection(session, registry, s_cache);      ImGui::Separator();
+        DrawBlockGridSection(session, editor);
+    });
 
-            DrawBlockRegistrationSection(workspace);
-            ImGui::Separator();
-
-            DrawColorPaletteSection(editor);
-            ImGui::Separator();
-
-            VoxelEditorUICommon::DrawToolAndHistorySection(editor);
-            ImGui::Separator();
-
-            VoxelEditorUICommon::DrawSelectionAndClipboardSection(editor);
-            ImGui::Separator();
-
-            VoxelEditorUICommon::DrawBulkFillSection(editor);
-            ImGui::Separator();
-
-            DrawSavedUserBlocksSection(workspace);
-            ImGui::Separator();
-
-            DrawBlockGridSection(workspace);
-        });
-
-    DrawOverwriteConfirmModal(workspace);
+    DrawOverwriteConfirmModal(session);
 }
 
 } // namespace BlockEditorUI

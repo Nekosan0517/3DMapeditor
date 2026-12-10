@@ -1,7 +1,9 @@
 #include "core3d/VoxelMap.h"
 
+#include "core3d/VoxelBounds.h"
 #include <algorithm>
-#include <limits>
+#include <bit>
+#include <optional>
 
 namespace Core3D {
 
@@ -23,6 +25,10 @@ void VoxelMap::Clear() {
     m_dirtyChunks.clear();
     ++m_mutationVersion;
     ++m_resetVersion;
+}
+
+void VoxelMap::Reserve(size_t expectedBlockCount) {
+    m_blocks.reserve(expectedBlockCount);
 }
 
 void VoxelMap::SetBlock(const VoxelBlock& block) {
@@ -84,24 +90,6 @@ bool VoxelMap::HasBlock(const VoxelCoord& coord) const {
     return it->second.Test(lx, ly, lz);
 }
 
-bool VoxelMap::SetBlockFacing(const VoxelCoord& coord, BlockFacing facing) {
-    return ModifyBlockOrientation(coord, [facing](VoxelBlock& block) {
-        block.facing = facing;
-    });
-}
-
-bool VoxelMap::RotateBlockCW(const VoxelCoord& coord) {
-    return ModifyBlockOrientation(coord, [](VoxelBlock& block) {
-        RotateBlockClockwise(block.facing, block.quarterTurn);
-    });
-}
-
-bool VoxelMap::RotateBlockCCW(const VoxelCoord& coord) {
-    return ModifyBlockOrientation(coord, [](VoxelBlock& block) {
-        RotateBlockCounterClockwise(block.facing, block.quarterTurn);
-    });
-}
-
 const VoxelChunkOccupancy* VoxelMap::FindChunkOccupancy(const VoxelChunkCoord& chunk) const {
     auto it = m_chunks.find(chunk);
     if (it == m_chunks.end()) {
@@ -110,52 +98,99 @@ const VoxelChunkOccupancy* VoxelMap::FindChunkOccupancy(const VoxelChunkCoord& c
     return &it->second;
 }
 
-bool VoxelMap::HasChunk(const VoxelChunkCoord& chunk) const {
-    return m_chunks.find(chunk) != m_chunks.end();
-}
-
 bool VoxelMap::TryGetCoordBounds(VoxelCoord& outMin, VoxelCoord& outMax) const {
-    if (m_chunks.empty()) {
-        return false;
-    }
-
-    int minCx = (std::numeric_limits<int>::max)();
-    int minCy = (std::numeric_limits<int>::max)();
-    int minCz = (std::numeric_limits<int>::max)();
-    int maxCx = (std::numeric_limits<int>::lowest)();
-    int maxCy = (std::numeric_limits<int>::lowest)();
-    int maxCz = (std::numeric_limits<int>::lowest)();
-
+    std::optional<VoxelBounds> chunkBounds;
     for (const auto& [cc, occ] : m_chunks) {
         if (occ.count == 0) {
             continue;
         }
-        minCx = (std::min)(minCx, cc.cx);
-        minCy = (std::min)(minCy, cc.cy);
-        minCz = (std::min)(minCz, cc.cz);
-        maxCx = (std::max)(maxCx, cc.cx);
-        maxCy = (std::max)(maxCy, cc.cy);
-        maxCz = (std::max)(maxCz, cc.cz);
+        const VoxelCoord c{ cc.cx, cc.cy, cc.cz };
+        if (!chunkBounds) {
+            chunkBounds = VoxelBounds{ c, c };
+        }
+        else {
+            chunkBounds->Expand(c);
+        }
     }
 
-    if (minCx > maxCx) {
+    if (!chunkBounds) {
         return false;
     }
 
-    outMin = VoxelCoord{ minCx * CHUNK_SIZE, minCy * CHUNK_SIZE, minCz * CHUNK_SIZE };
+    outMin = VoxelCoord{
+        chunkBounds->min.x * CHUNK_SIZE,
+        chunkBounds->min.y * CHUNK_SIZE,
+        chunkBounds->min.z * CHUNK_SIZE
+    };
     outMax = VoxelCoord{
-        (maxCx + 1) * CHUNK_SIZE - 1,
-        (maxCy + 1) * CHUNK_SIZE - 1,
-        (maxCz + 1) * CHUNK_SIZE - 1
+        (chunkBounds->max.x + 1) * CHUNK_SIZE - 1,
+        (chunkBounds->max.y + 1) * CHUNK_SIZE - 1,
+        (chunkBounds->max.z + 1) * CHUNK_SIZE - 1
     };
     return true;
 }
 
-std::vector<VoxelBlock> VoxelMap::GetAllBlocks() const {
-    std::vector<VoxelBlock> result;
+std::vector<VoxelCoord> VoxelMap::GetAllCoords() const {
+    std::vector<VoxelCoord> result;
     result.reserve(m_blocks.size());
-    for (const auto& kv : m_blocks) {
-        result.push_back(kv.second);
+    for (const auto& [coord, block] : m_blocks) {
+        result.push_back(coord);
+    }
+    return result;
+}
+
+std::vector<VoxelCoord> VoxelMap::GetCoordsInBounds(const VoxelBounds& bounds) const {
+    std::vector<VoxelCoord> result;
+    if (m_blocks.empty() || bounds.min.x > bounds.max.x || bounds.min.y > bounds.max.y || bounds.min.z > bounds.max.z) {
+        return result;
+    }
+
+    const VoxelChunkCoord minC = ToChunkCoord(bounds.min);
+    const VoxelChunkCoord maxC = ToChunkCoord(bounds.max);
+    const auto emitChunk = [&](const VoxelChunkCoord& cc, const VoxelChunkOccupancy& occ) {
+        if (occ.count == 0) { return; }
+        const int baseX = cc.cx * CHUNK_SIZE, baseY = cc.cy * CHUNK_SIZE, baseZ = cc.cz * CHUNK_SIZE;
+        const int x0 = (std::max)(0, bounds.min.x - baseX), x1 = (std::min)(CHUNK_SIZE - 1, bounds.max.x - baseX);
+        const int y0 = (std::max)(0, bounds.min.y - baseY), y1 = (std::min)(CHUNK_SIZE - 1, bounds.max.y - baseY);
+        const int z0 = (std::max)(0, bounds.min.z - baseZ), z1 = (std::min)(CHUNK_SIZE - 1, bounds.max.z - baseZ);
+        if (x0 > x1 || y0 > y1 || z0 > z1) { return; }
+
+        if (static_cast<uint32_t>((x1 - x0 + 1) * (y1 - y0 + 1) * (z1 - z0 + 1)) <= occ.count) {
+            for (int ly = y0; ly <= y1; ++ly)
+                for (int lz = z0; lz <= z1; ++lz)
+                    for (int lx = x0; lx <= x1; ++lx)
+                        if (occ.Test(lx, ly, lz)) { result.push_back({ baseX + lx, baseY + ly, baseZ + lz }); }
+            return;
+        }
+        for (size_t w = 0; w < VoxelChunkOccupancy::WORD_COUNT; ++w) {
+            for (uint64_t word = occ.bits[w]; word != 0; word &= (word - 1)) {
+                const int idx = (static_cast<int>(w) << 6) | std::countr_zero(word);
+                const int lx = idx & 15, lz = (idx >> 4) & 15, ly = (idx >> 8) & 15;
+                if (lx >= x0 && lx <= x1 && ly >= y0 && ly <= y1 && lz >= z0 && lz <= z1) {
+                    result.push_back({ baseX + lx, baseY + ly, baseZ + lz });
+                }
+            }
+        }
+    };
+
+    const uint64_t sx = static_cast<uint64_t>(static_cast<int64_t>(maxC.cx) - minC.cx + 1);
+    const uint64_t sy = static_cast<uint64_t>(static_cast<int64_t>(maxC.cy) - minC.cy + 1);
+    const uint64_t sz = static_cast<uint64_t>(static_cast<int64_t>(maxC.cz) - minC.cz + 1);
+    const uint64_t cap = m_chunks.size();
+    const bool iterateGrid = (sx <= cap && sy <= cap && sz <= cap && sx * sy <= cap && sx * sy * sz <= cap);
+    if (iterateGrid) {
+        for (int cy = minC.cy; cy <= maxC.cy; ++cy)
+            for (int cz = minC.cz; cz <= maxC.cz; ++cz)
+                for (int cx = minC.cx; cx <= maxC.cx; ++cx)
+                    if (const auto* occ = FindChunkOccupancy({ cx, cy, cz })) { emitChunk({ cx, cy, cz }, *occ); }
+    }
+    else {
+        for (const auto& [cc, occ] : m_chunks) {
+            if (cc.cx >= minC.cx && cc.cx <= maxC.cx && cc.cy >= minC.cy && cc.cy <= maxC.cy &&
+                cc.cz >= minC.cz && cc.cz <= maxC.cz) {
+                emitChunk(cc, occ);
+            }
+        }
     }
     return result;
 }

@@ -25,6 +25,7 @@ public:
     virtual void Execute(VoxelMap& map) = 0;
     virtual void Unexecute(VoxelMap& map) = 0;
     virtual const std::string& GetLabel() const = 0;
+    virtual size_t GetChangeCount() const { return 1; }
 };
 
 // Atomic batch command supporting any combination of placements, overwrites, rotations, and removals.
@@ -35,7 +36,7 @@ public:
     void Execute(VoxelMap& map) override;
     void Unexecute(VoxelMap& map) override;
     const std::string& GetLabel() const override { return m_label; }
-    bool IsEmpty() const { return m_changes.empty(); }
+    size_t GetChangeCount() const override { return m_changes.size(); }
 
     // Helper: snapshots current map state for all affected coordinates and builds an atomic command.
     static std::unique_ptr<VoxelBatchCommand> CreateFromMutations(
@@ -61,6 +62,7 @@ public:
     void Execute(VoxelMap& map) override;
     void Unexecute(VoxelMap& map) override;
     const std::string& GetLabel() const override { return m_label; }
+    size_t GetChangeCount() const override { return m_mapCommand ? m_mapCommand->GetChangeCount() : 1; }
 
 private:
     std::string m_label;
@@ -73,8 +75,11 @@ private:
 class VoxelHistory {
 public:
     static constexpr size_t DEFAULT_MAX_HISTORY = 200;
+    static constexpr size_t DEFAULT_MAX_TOTAL_CHANGES = 500000;
 
-    explicit VoxelHistory(size_t maxEntries = DEFAULT_MAX_HISTORY);
+    explicit VoxelHistory(
+        size_t maxEntries = DEFAULT_MAX_HISTORY,
+        size_t maxTotalChanges = DEFAULT_MAX_TOTAL_CHANGES);
 
     void Clear();
     bool Execute(std::unique_ptr<IVoxelCommand> command, VoxelMap& map);
@@ -90,7 +95,11 @@ public:
     std::string GetRedoLabel() const;
 
 private:
+    void TrimUndoStack();
+
     size_t m_maxEntries = DEFAULT_MAX_HISTORY;
+    size_t m_maxTotalChanges = DEFAULT_MAX_TOTAL_CHANGES;
+    size_t m_totalUndoChanges = 0;
     std::deque<std::unique_ptr<IVoxelCommand>> m_undoStack;
     std::vector<std::unique_ptr<IVoxelCommand>> m_redoStack;
 };

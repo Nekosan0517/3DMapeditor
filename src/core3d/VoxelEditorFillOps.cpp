@@ -3,28 +3,28 @@
 #endif
 #include "core3d/VoxelEditor3D.h"
 
-#include <algorithm>
 #include <string>
 #include <vector>
 
 namespace Core3D {
 
 std::optional<VoxelBounds> VoxelEditor3D::GetActiveFillBounds() const {
-    switch (m_fillStep) {
+    const auto& fs = m_fillTool.state;
+    switch (fs.step) {
         case FillSelectionStep::Idle:
             return std::nullopt;
         case FillSelectionStep::SelectPlaneXZ: {
-            VoxelCoord endC = m_fillHoverPlaneCoord.value_or(m_fillCornerA);
-            endC.y = m_fillCornerA.y;
-            return VoxelBounds::FromCorners(m_fillCornerA, endC);
+            VoxelCoord endC = m_fillTool.hoverPlaneCoord.value_or(fs.cornerA);
+            endC.y = fs.cornerA.y;
+            return VoxelBounds::FromCorners(fs.cornerA, endC);
         }
         case FillSelectionStep::SelectHeightY: {
-            VoxelCoord endC = m_fillCornerB;
-            endC.y = m_fillHoverHeightY.value_or(m_fillCornerA.y);
-            return VoxelBounds::FromCorners(m_fillCornerA, endC);
+            VoxelCoord endC = fs.cornerB;
+            endC.y = m_fillTool.hoverHeightY.value_or(fs.cornerA.y);
+            return VoxelBounds::FromCorners(fs.cornerA, endC);
         }
         case FillSelectionStep::Ready:
-            return VoxelBounds::FromCorners(m_fillCornerA, m_fillCornerB);
+            return VoxelBounds::FromCorners(fs.cornerA, fs.cornerB);
     }
     return std::nullopt;
 }
@@ -36,34 +36,24 @@ bool VoxelEditor3D::ApplyFill() {
         return false;
     }
 
-    VoxelBlock tmpl = MakePlacementTemplateBlock({});
+    const VoxelFillShape shape = m_fillTool.state.shape;
+    const VoxelBlock tmpl = MakePlacementTemplateBlock({});
     bool truncated = false;
-    auto blocks = BuildFillBlocks(*bounds, m_fillShape, tmpl, &truncated);
+    auto blocks = BuildFillBlocks(*bounds, shape, tmpl, &truncated);
     FilterBlocksToEditBounds(blocks);
     if (blocks.empty()) {
         m_statusMessage = "一括配置: 編集範囲内に配置対象がありません";
         return false;
     }
 
-    std::string label = std::string("一括配置: ") + FillShapeToDisplayName(m_fillShape) +
+    const std::string label = std::string("一括配置: ") + FillShapeToDisplayName(shape) +
         " (" + std::to_string(blocks.size()) + ")";
-
-    auto cmd = VoxelBatchCommand::CreateFromMutations(
-        label,
-        m_voxelMap,
-        blocks,
-        {});
-    if (!cmd) {
-        m_statusMessage = "一括配置: 変更なし";
-        return false;
-    }
-
-    const bool committed = CommitStateChange(label, std::move(cmd), [](VoxelEditorStateSnapshot& state) {
+    const bool committed = CommitMapMutations(label, blocks, {}, [](VoxelEditorStateSnapshot& state) {
         state.fill.step = FillSelectionStep::Idle;
     });
     if (committed) {
         m_statusMessage = std::to_string(blocks.size()) + " 個を一括配置 [" +
-            FillShapeToDisplayName(m_fillShape) + "]";
+            FillShapeToDisplayName(shape) + "]";
         if (truncated) {
             m_statusMessage += "（上限に達しました）";
         }
@@ -80,29 +70,15 @@ bool VoxelEditor3D::ClearFillRegion() {
         return false;
     }
 
-    std::vector<VoxelCoord> toRemove;
-    for (const auto& block : m_voxelMap.GetAllBlocks()) {
-        if (bounds->Contains(block.coord)) {
-            toRemove.push_back(block.coord);
-        }
-    }
+    const std::vector<VoxelCoord> toRemove = m_voxelMap.GetCoordsInBounds(*bounds);
 
     if (toRemove.empty()) {
         m_statusMessage = "範囲消去: 範囲内にブロックがありません";
         return false;
     }
 
-    std::string label = "範囲消去 (" + std::to_string(toRemove.size()) + ")";
-    auto cmd = VoxelBatchCommand::CreateFromMutations(
-        label,
-        m_voxelMap,
-        {},
-        toRemove);
-    if (!cmd) {
-        return false;
-    }
-
-    const bool committed = CommitStateChange(label, std::move(cmd), [](VoxelEditorStateSnapshot& state) {
+    const std::string label = "範囲消去 (" + std::to_string(toRemove.size()) + ")";
+    const bool committed = CommitMapMutations(label, {}, toRemove, [](VoxelEditorStateSnapshot& state) {
         state.fill.step = FillSelectionStep::Idle;
     });
     if (committed) {
@@ -133,21 +109,21 @@ void VoxelEditor3D::SetFillCorners(const VoxelCoord& cornerA, const VoxelCoord& 
             return;
         }
     }
-    m_fillCornerA = clampedA;
-    m_fillCornerB = clampedB;
-    m_fillStep = FillSelectionStep::Ready;
+    m_fillTool.state.cornerA = clampedA;
+    m_fillTool.state.cornerB = clampedB;
+    m_fillTool.state.step = FillSelectionStep::Ready;
 }
 
 void VoxelEditor3D::SetFillCornerA(const VoxelCoord& cornerA) {
-    SetFillCorners(cornerA, m_fillCornerB, true);
+    SetFillCorners(cornerA, m_fillTool.state.cornerB, true);
 }
 
 void VoxelEditor3D::SetFillCornerB(const VoxelCoord& cornerB) {
-    SetFillCorners(m_fillCornerA, cornerB, true);
+    SetFillCorners(m_fillTool.state.cornerA, cornerB, true);
 }
 
 void VoxelEditor3D::SetFillShape(VoxelFillShape shape) {
-    if (m_fillShape == shape) {
+    if (m_fillTool.state.shape == shape) {
         return;
     }
     CommitStateChange(
@@ -162,18 +138,14 @@ void VoxelEditor3D::ResetFillCorners(bool recordHistory) {
     CancelTransientToolStates();
     if (recordHistory) {
         const bool committed = CommitStateChange("一括配置: 範囲リセット", nullptr, [](VoxelEditorStateSnapshot& state) {
-            state.fill.step = FillSelectionStep::Idle;
-            state.fill.cornerA = { 0, 0, 0 };
-            state.fill.cornerB = { 0, 0, 0 };
+            state.fill.Reset();
         });
         if (committed) {
             m_statusMessage = "一括配置範囲をリセットしました";
             return;
         }
     }
-    m_fillStep = FillSelectionStep::Idle;
-    m_fillCornerA = { 0, 0, 0 };
-    m_fillCornerB = { 0, 0, 0 };
+    m_fillTool.state.Reset();
     m_statusMessage = "一括配置範囲をリセットしました";
 }
 

@@ -15,25 +15,55 @@
     <ClCompile Include="src\app\FileDialog.cpp">
       <Filter>src\app</Filter>
     </ClCompile>
+    <ClCompile Include="src\app\GpuSelector.cpp">
+      <Filter>src\app</Filter>
+    </ClCompile>
     <ClCompile Include="src\app\Win.cpp">
       <Filter>src\app</Filter>
     </ClCompile>
+    <ClCompile Include="src\core3d\BlockEditorSession.cpp">
+      <Filter>src\core3d</Filter>
+    </ClCompile>
     <ClCompile Include="src\core3d\BlockEditorUI.cpp">
+      <Filter>src\core3d</Filter>
+    </ClCompile>
+    <ClCompile Include="src\core3d\BlockNameValidator.cpp">
       <Filter>src\core3d</Filter>
     </ClCompile>
     <ClCompile Include="src\core3d\BlockRegistry.cpp">
       <Filter>src\core3d</Filter>
     </ClCompile>
+    <ClCompile Include="src\core3d\BlockVisualResolver.cpp">
+      <Filter>src\core3d</Filter>
+    </ClCompile>
     <ClCompile Include="src\core3d\Camera3D.cpp">
+      <Filter>src\core3d</Filter>
+    </ClCompile>
+    <ClCompile Include="src\core3d\DxRenderUtil.cpp">
+      <Filter>src\core3d</Filter>
+    </ClCompile>
+    <ClCompile Include="src\core3d\EditorHudOverlay.cpp">
+      <Filter>src\core3d</Filter>
+    </ClCompile>
+    <ClCompile Include="src\core3d\EditorInputState.cpp">
+      <Filter>src\core3d</Filter>
+    </ClCompile>
+    <ClCompile Include="src\core3d\EditorPanelSections.cpp">
       <Filter>src\core3d</Filter>
     </ClCompile>
     <ClCompile Include="src\core3d\EditorWorkspace.cpp">
       <Filter>src\core3d</Filter>
     </ClCompile>
-    <ClCompile Include="src\core3d\EditorWorkspaceBlockOps.cpp">
+    <ClCompile Include="src\core3d\GpuMeshBuffer.cpp">
       <Filter>src\core3d</Filter>
     </ClCompile>
     <ClCompile Include="src\core3d\ImGuiManager.cpp">
+      <Filter>src\core3d</Filter>
+    </ClCompile>
+    <ClCompile Include="src\core3d\ImGuiWidgets.cpp">
+      <Filter>src\core3d</Filter>
+    </ClCompile>
+    <ClCompile Include="src\core3d\JsonFileIO.cpp">
       <Filter>src\core3d</Filter>
     </ClCompile>
     <ClCompile Include="src\core3d\MapJsonSerializer.cpp">
@@ -45,16 +75,25 @@
     <ClCompile Include="src\core3d\ModelLoader.cpp">
       <Filter>src\core3d</Filter>
     </ClCompile>
+    <ClCompile Include="src\core3d\ModelRenderer.cpp">
+      <Filter>src\core3d</Filter>
+    </ClCompile>
     <ClCompile Include="src\core3d\PathUtils.cpp">
       <Filter>src\core3d</Filter>
     </ClCompile>
     <ClCompile Include="src\core3d\UserBlockManager.cpp">
       <Filter>src\core3d</Filter>
     </ClCompile>
+    <ClCompile Include="src\core3d\UserBlockScanner.cpp">
+      <Filter>src\core3d</Filter>
+    </ClCompile>
     <ClCompile Include="src\core3d\VoxelBlockAsset.cpp">
       <Filter>src\core3d</Filter>
     </ClCompile>
     <ClCompile Include="src\core3d\VoxelBlockMeshBuilder.cpp">
+      <Filter>src\core3d</Filter>
+    </ClCompile>
+    <ClCompile Include="src\core3d\VoxelBounds.cpp">
       <Filter>src\core3d</Filter>
     </ClCompile>
     <ClCompile Include="src\core3d\VoxelChunkMeshBuilder.cpp">
@@ -70,6 +109,9 @@
       <Filter>src\core3d</Filter>
     </ClCompile>
     <ClCompile Include="src\core3d\VoxelEditorBulkOps.cpp">
+      <Filter>src\core3d</Filter>
+    </ClCompile>
+    <ClCompile Include="src\core3d\VoxelEditorClipboard.cpp">
       <Filter>src\core3d</Filter>
     </ClCompile>
     <ClCompile Include="src\core3d\VoxelEditorFillOps.cpp">
@@ -94,9 +136,6 @@
       <Filter>src\core3d</Filter>
     </ClCompile>
     <ClCompile Include="src\core3d\VoxelEditorUI.cpp">
-      <Filter>src\core3d</Filter>
-    </ClCompile>
-    <ClCompile Include="src\core3d\VoxelEditorUICommon.cpp">
       <Filter>src\core3d</Filter>
     </ClCompile>
     <ClCompile Include="src\core3d\VoxelGridRenderer.cpp">
@@ -132,6 +171,9 @@
     <ClCompile Include="src\core3d\VoxelSelection.cpp">
       <Filter>src\core3d</Filter>
     </ClCompile>
+    <ClCompile Include="src\core3d\WorkspaceUI.cpp">
+      <Filter>src\core3d</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\app\Config.h">
@@ -140,19 +182,52 @@
     <ClInclude Include="src\app\FileDialog.h">
       <Filter>src\app</Filter>
     </ClInclude>
+    <ClInclude Include="src\app\GpuSelector.h">
+      <Filter>src\app</Filter>
+    </ClInclude>
+    <ClInclude Include="src\core3d\BlockEditorSession.h">
+      <Filter>src\core3d</Filter>
+    </ClInclude>
     <ClInclude Include="src\core3d\BlockEditorUI.h">
+      <Filter>src\core3d</Filter>
+    </ClInclude>
+    <ClInclude Include="src\core3d\BlockNameValidator.h">
       <Filter>src\core3d</Filter>
     </ClInclude>
     <ClInclude Include="src\core3d\BlockRegistry.h">
       <Filter>src\core3d</Filter>
     </ClInclude>
+    <ClInclude Include="src\core3d\BlockVisualResolver.h">
+      <Filter>src\core3d</Filter>
+    </ClInclude>
     <ClInclude Include="src\core3d\Camera3D.h">
+      <Filter>src\core3d</Filter>
+    </ClInclude>
+    <ClInclude Include="src\core3d\DxRenderUtil.h">
+      <Filter>src\core3d</Filter>
+    </ClInclude>
+    <ClInclude Include="src\core3d\EditorHudOverlay.h">
+      <Filter>src\core3d</Filter>
+    </ClInclude>
+    <ClInclude Include="src\core3d\EditorInputState.h">
+      <Filter>src\core3d</Filter>
+    </ClInclude>
+    <ClInclude Include="src\core3d\EditorPanelSections.h">
       <Filter>src\core3d</Filter>
     </ClInclude>
     <ClInclude Include="src\core3d\EditorWorkspace.h">
       <Filter>src\core3d</Filter>
     </ClInclude>
+    <ClInclude Include="src\core3d\GpuMeshBuffer.h">
+      <Filter>src\core3d</Filter>
+    </ClInclude>
     <ClInclude Include="src\core3d\ImGuiManager.h">
+      <Filter>src\core3d</Filter>
+    </ClInclude>
+    <ClInclude Include="src\core3d\ImGuiWidgets.h">
+      <Filter>src\core3d</Filter>
+    </ClInclude>
+    <ClInclude Include="src\core3d\JsonFileIO.h">
       <Filter>src\core3d</Filter>
     </ClInclude>
     <ClInclude Include="src\core3d\MapJsonSerializer.h">
@@ -161,7 +236,13 @@
     <ClInclude Include="src\core3d\ModelCache.h">
       <Filter>src\core3d</Filter>
     </ClInclude>
+    <ClInclude Include="src\core3d\ModelData.h">
+      <Filter>src\core3d</Filter>
+    </ClInclude>
     <ClInclude Include="src\core3d\ModelLoader.h">
+      <Filter>src\core3d</Filter>
+    </ClInclude>
+    <ClInclude Include="src\core3d\ModelRenderer.h">
       <Filter>src\core3d</Filter>
     </ClInclude>
     <ClInclude Include="src\core3d\PathUtils.h">
@@ -170,10 +251,16 @@
     <ClInclude Include="src\core3d\UserBlockManager.h">
       <Filter>src\core3d</Filter>
     </ClInclude>
+    <ClInclude Include="src\core3d\UserBlockScanner.h">
+      <Filter>src\core3d</Filter>
+    </ClInclude>
     <ClInclude Include="src\core3d\VoxelBlockAsset.h">
       <Filter>src\core3d</Filter>
     </ClInclude>
     <ClInclude Include="src\core3d\VoxelBlockMeshBuilder.h">
+      <Filter>src\core3d</Filter>
+    </ClInclude>
+    <ClInclude Include="src\core3d\VoxelBounds.h">
       <Filter>src\core3d</Filter>
     </ClInclude>
     <ClInclude Include="src\core3d\VoxelChunkMeshBuilder.h">
@@ -185,10 +272,13 @@
     <ClInclude Include="src\core3d\VoxelEditor3D.h">
       <Filter>src\core3d</Filter>
     </ClInclude>
+    <ClInclude Include="src\core3d\VoxelEditorTypes.h">
+      <Filter>src\core3d</Filter>
+    </ClInclude>
     <ClInclude Include="src\core3d\VoxelEditorUI.h">
       <Filter>src\core3d</Filter>
     </ClInclude>
-    <ClInclude Include="src\core3d\VoxelEditorUICommon.h">
+    <ClInclude Include="src\core3d\VoxelFaceTable.h">
       <Filter>src\core3d</Filter>
     </ClInclude>
     <ClInclude Include="src\core3d\VoxelGridRenderer.h">
@@ -206,6 +296,9 @@
     <ClInclude Include="src\core3d\VoxelOrientation.h">
       <Filter>src\core3d</Filter>
     </ClInclude>
+    <ClInclude Include="src\core3d\VoxelRaycast.h">
+      <Filter>src\core3d</Filter>
+    </ClInclude>
     <ClInclude Include="src\core3d\VoxelRenderer3D.h">
       <Filter>src\core3d</Filter>
     </ClInclude>
@@ -215,7 +308,13 @@
     <ClInclude Include="src\core3d\VoxelSelection.h">
       <Filter>src\core3d</Filter>
     </ClInclude>
+    <ClInclude Include="src\core3d\VoxelTransform.h">
+      <Filter>src\core3d</Filter>
+    </ClInclude>
     <ClInclude Include="src\core3d\VoxelTypes.h">
+      <Filter>src\core3d</Filter>
+    </ClInclude>
+    <ClInclude Include="src\core3d\WorkspaceUI.h">
       <Filter>src\core3d</Filter>
     </ClInclude>
   </ItemGroup>

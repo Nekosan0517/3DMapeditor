@@ -38,10 +38,6 @@ const char* RotateAxisToDisplayName(RotateAxis axis) {
     return "Y軸";
 }
 
-int NormalizeQuarterSteps(int quarterSteps) {
-    return ((quarterSteps % 4) + 4) % 4;
-}
-
 VoxelCoord RotateCoordAroundAxis(const VoxelCoord& v, RotateAxis axis, int quarterSteps) {
     const int steps = NormalizeQuarterSteps(quarterSteps);
     VoxelCoord cur = v;
@@ -118,6 +114,36 @@ void RotateBlockAroundWorldAxis(
     BasisToOrientation(basis, facing, turn);
 }
 
+void RotateBlockClockwise(BlockFacing& facing, BlockQuarterTurn& turn) {
+    RotateBlockAroundWorldAxis(facing, turn, RotateAxis::Y, 1);
+}
+
+void RotateBlockCounterClockwise(BlockFacing& facing, BlockQuarterTurn& turn) {
+    RotateBlockAroundWorldAxis(facing, turn, RotateAxis::Y, -1);
+}
+
+void StepBlockOrientation(
+    BlockFacing& facing, BlockQuarterTurn& turn,
+    BlockOrientStep step, BlockFacing fallbackHorizontal) {
+    const BlockFacing horiz = IsHorizontalFacing(fallbackHorizontal) ? fallbackHorizontal : BlockFacing::North;
+    switch (step) {
+        case BlockOrientStep::Left:  RotateBlockCounterClockwise(facing, turn); break;
+        case BlockOrientStep::Right: RotateBlockClockwise(facing, turn); break;
+        case BlockOrientStep::Up:
+            if (facing != BlockFacing::Up) {
+                facing = (facing == BlockFacing::Down) ? horiz : BlockFacing::Up;
+                turn = BlockQuarterTurn::Deg0;
+            }
+            break;
+        case BlockOrientStep::Down:
+            if (facing != BlockFacing::Down) {
+                facing = (facing == BlockFacing::Up) ? horiz : BlockFacing::Down;
+                turn = BlockQuarterTurn::Deg0;
+            }
+            break;
+    }
+}
+
 std::vector<VoxelBlock> RotateBlocksAroundBoundsCenter(
     const std::vector<VoxelBlock>& blocks,
     const VoxelBounds& bounds,
@@ -179,11 +205,7 @@ const std::array<uint8_t, 6>& GetLocalToWorldFaceMap(BlockFacing facing, BlockQu
             for (uint8_t t = 0; t < 4; ++t) {
                 const BlockOrientationBasis b = OrientationToBasis(
                     static_cast<BlockFacing>(f), static_cast<BlockQuarterTurn>(t));
-                const VoxelCoord right{
-                    b.up.y * b.forward.z - b.up.z * b.forward.y,
-                    b.up.z * b.forward.x - b.up.x * b.forward.z,
-                    b.up.x * b.forward.y - b.up.y * b.forward.x
-                };
+                const VoxelCoord right = b.Right();
                 tbl[static_cast<size_t>(f) * 4 + t] = {
                     DirectionToFaceIndex({ -b.forward.x, -b.forward.y, -b.forward.z }),
                     DirectionToFaceIndex(b.forward),

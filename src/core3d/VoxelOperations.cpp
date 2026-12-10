@@ -1,5 +1,6 @@
 #include "core3d/VoxelOperations.h"
 
+#include "core3d/VoxelOrientation.h"
 #include <algorithm>
 
 namespace Core3D {
@@ -27,8 +28,34 @@ std::vector<VoxelCoord> GenerateFillCoords(
     }
 
     std::vector<VoxelCoord> coords;
-    const size_t estimated = (std::min)(bounds.GetVolume(), MAX_BULK_FILL_BLOCKS);
-    coords.reserve(estimated);
+    const int minX = bounds.min.x, maxX = bounds.max.x;
+    const int minY = bounds.min.y, maxY = bounds.max.y;
+    const int minZ = bounds.min.z, maxZ = bounds.max.z;
+    if (minX > maxX || minY > maxY || minZ > maxZ) {
+        return coords;
+    }
+
+    const size_t sx = static_cast<size_t>(maxX - minX) + 1;
+    const size_t sy = static_cast<size_t>(maxY - minY) + 1;
+    const size_t sz = static_cast<size_t>(maxZ - minZ) + 1;
+    size_t estimated = bounds.GetVolume();
+    switch (shape) {
+        case VoxelFillShape::PlaneXZ: estimated = sx * sz; break;
+        case VoxelFillShape::PlaneXY: estimated = sx * sy; break;
+        case VoxelFillShape::PlaneZY: estimated = sy * sz; break;
+        case VoxelFillShape::FloorAndCeiling: estimated = (minY == maxY ? 1 : 2) * sx * sz; break;
+        case VoxelFillShape::WallsOnly:
+            estimated = (sx <= 2 || sz <= 2) ? (sx * sy * sz) : (sy * (2 * sx + 2 * (sz - 2)));
+            break;
+        case VoxelFillShape::HollowBox:
+            estimated = (sx <= 2 || sy <= 2 || sz <= 2)
+                ? (sx * sy * sz)
+                : (sx * sy * sz - (sx - 2) * (sy - 2) * (sz - 2));
+            break;
+        case VoxelFillShape::SolidBox:
+        default: break;
+    }
+    coords.reserve((std::min)(estimated, MAX_BULK_FILL_BLOCKS));
 
     auto pushCoord = [&](int x, int y, int z) -> bool {
         if (coords.size() >= MAX_BULK_FILL_BLOCKS) {
@@ -41,20 +68,34 @@ std::vector<VoxelCoord> GenerateFillCoords(
         return true;
     };
 
-    const int minX = bounds.min.x;
-    const int maxX = bounds.max.x;
-    const int minY = bounds.min.y;
-    const int maxY = bounds.max.y;
-    const int minZ = bounds.min.z;
-    const int maxZ = bounds.max.z;
+    auto pushPlaneXZ = [&](int y) -> bool {
+        for (int z = minZ; z <= maxZ; ++z) {
+            for (int x = minX; x <= maxX; ++x) {
+                if (!pushCoord(x, y, z)) return false;
+            }
+        }
+        return true;
+    };
+
+    auto pushPerimeterRing = [&](int y) -> bool {
+        for (int x = minX; x <= maxX; ++x) {
+            if (!pushCoord(x, y, minZ)) return false;
+        }
+        if (maxZ > minZ) {
+            for (int x = minX; x <= maxX; ++x) {
+                if (!pushCoord(x, y, maxZ)) return false;
+            }
+        }
+        for (int z = minZ + 1; z < maxZ; ++z) {
+            if (!pushCoord(minX, y, z)) return false;
+            if (maxX > minX && !pushCoord(maxX, y, z)) return false;
+        }
+        return true;
+    };
 
     switch (shape) {
         case VoxelFillShape::PlaneXZ:
-            for (int z = minZ; z <= maxZ; ++z) {
-                for (int x = minX; x <= maxX; ++x) {
-                    if (!pushCoord(x, minY, z)) return coords;
-                }
-            }
+            pushPlaneXZ(minY);
             break;
 
         case VoxelFillShape::PlaneXY:
@@ -74,52 +115,28 @@ std::vector<VoxelCoord> GenerateFillCoords(
             break;
 
         case VoxelFillShape::FloorAndCeiling:
-            for (int y = minY; y <= maxY; ++y) {
-                if (y != minY && y != maxY) continue;
-                for (int z = minZ; z <= maxZ; ++z) {
-                    for (int x = minX; x <= maxX; ++x) {
-                        if (!pushCoord(x, y, z)) return coords;
-                    }
-                }
-            }
+            if (!pushPlaneXZ(minY)) return coords;
+            if (maxY > minY && !pushPlaneXZ(maxY)) return coords;
             break;
 
         case VoxelFillShape::WallsOnly:
             for (int y = minY; y <= maxY; ++y) {
-                for (int z = minZ; z <= maxZ; ++z) {
-                    for (int x = minX; x <= maxX; ++x) {
-                        bool isWall = (x == minX || x == maxX || z == minZ || z == maxZ);
-                        if (isWall) {
-                            if (!pushCoord(x, y, z)) return coords;
-                        }
-                    }
-                }
+                if (!pushPerimeterRing(y)) return coords;
             }
             break;
 
         case VoxelFillShape::HollowBox:
-            for (int y = minY; y <= maxY; ++y) {
-                for (int z = minZ; z <= maxZ; ++z) {
-                    for (int x = minX; x <= maxX; ++x) {
-                        bool isShell = (x == minX || x == maxX ||
-                                        y == minY || y == maxY ||
-                                        z == minZ || z == maxZ);
-                        if (isShell) {
-                            if (!pushCoord(x, y, z)) return coords;
-                        }
-                    }
-                }
+            if (!pushPlaneXZ(minY)) return coords;
+            if (maxY > minY && !pushPlaneXZ(maxY)) return coords;
+            for (int y = minY + 1; y < maxY; ++y) {
+                if (!pushPerimeterRing(y)) return coords;
             }
             break;
 
         case VoxelFillShape::SolidBox:
         default:
             for (int y = minY; y <= maxY; ++y) {
-                for (int z = minZ; z <= maxZ; ++z) {
-                    for (int x = minX; x <= maxX; ++x) {
-                        if (!pushCoord(x, y, z)) return coords;
-                    }
-                }
+                if (!pushPlaneXZ(y)) return coords;
             }
             break;
     }
@@ -148,6 +165,7 @@ std::vector<VoxelBlock> BuildFillBlocks(
 void VoxelClipboard::Clear() {
     m_blocks.clear();
     m_dimensions = { 0, 0, 0 };
+    ++m_version;
 }
 
 void VoxelClipboard::CopyFrom(const std::vector<VoxelBlock>& blocks) {
@@ -158,6 +176,7 @@ void VoxelClipboard::CopyFrom(const std::vector<VoxelBlock>& blocks) {
 
     m_blocks = blocks;
     NormalizeOriginAndDimensions();
+    ++m_version;
 }
 
 void VoxelClipboard::RotateY(bool clockwise) {
@@ -165,29 +184,19 @@ void VoxelClipboard::RotateY(bool clockwise) {
         return;
     }
 
-    // Rotate relative coordinates around Y axis:
-    // +90 deg CW (North(+Z) -> East(+X)): (x, z) -> (z, -x)
-    // -90 deg CCW (North(+Z) -> West(-X)): (x, z) -> (-z, x)
+    // Rotate relative coordinates and orientations around world Y axis:
+    // +1 step CW (North(+Z) -> East(+X)): (x, y, z) -> (z, y, -x)
+    // -1 step CCW (North(+Z) -> West(-X)): (x, y, z) -> (-z, y, x)
+    const int quarterSteps = clockwise ? 1 : -1;
     for (auto& b : m_blocks) {
-        const int oldX = b.coord.x;
-        const int oldZ = b.coord.z;
-        if (clockwise) {
-            b.coord.x = oldZ;
-            b.coord.z = -oldX;
-            if (b.hasOrientation) {
-                RotateBlockClockwise(b.facing, b.quarterTurn);
-            }
-        }
-        else {
-            b.coord.x = -oldZ;
-            b.coord.z = oldX;
-            if (b.hasOrientation) {
-                RotateBlockCounterClockwise(b.facing, b.quarterTurn);
-            }
+        b.coord = RotateCoordAroundAxis(b.coord, RotateAxis::Y, quarterSteps);
+        if (b.hasOrientation) {
+            RotateBlockAroundWorldAxis(b.facing, b.quarterTurn, RotateAxis::Y, quarterSteps);
         }
     }
 
     NormalizeOriginAndDimensions();
+    ++m_version;
 }
 
 std::vector<VoxelBlock> VoxelClipboard::InstantiateAt(const VoxelCoord& anchorCoord) const {
@@ -203,28 +212,18 @@ std::vector<VoxelBlock> VoxelClipboard::InstantiateAt(const VoxelCoord& anchorCo
 }
 
 void VoxelClipboard::NormalizeOriginAndDimensions() {
-    if (m_blocks.empty()) {
+    const auto bounds = VoxelBounds::FromBlocks(m_blocks);
+    if (!bounds) {
         m_dimensions = { 0, 0, 0 };
         return;
     }
 
-    VoxelCoord minC = m_blocks.front().coord;
-    VoxelCoord maxC = minC;
-    for (const auto& b : m_blocks) {
-        minC.x = (std::min)(minC.x, b.coord.x);
-        minC.y = (std::min)(minC.y, b.coord.y);
-        minC.z = (std::min)(minC.z, b.coord.z);
-        maxC.x = (std::max)(maxC.x, b.coord.x);
-        maxC.y = (std::max)(maxC.y, b.coord.y);
-        maxC.z = (std::max)(maxC.z, b.coord.z);
-    }
-
-    if (!minC.IsZero()) {
+    if (!bounds->min.IsZero()) {
         for (auto& b : m_blocks) {
-            b.coord -= minC;
+            b.coord -= bounds->min;
         }
     }
-    m_dimensions = { maxC.x - minC.x + 1, maxC.y - minC.y + 1, maxC.z - minC.z + 1 };
+    m_dimensions = bounds->GetSize();
 }
 
 } // namespace Core3D

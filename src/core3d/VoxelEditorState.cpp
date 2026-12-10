@@ -12,11 +12,7 @@ VoxelEditorStateSnapshot VoxelEditor3D::CaptureEditorStateSnapshot() const {
     snap.toolMode = m_toolMode;
     snap.selection = m_selection.CaptureSnapshot();
     snap.isSelectingBoxSecondCorner = m_isSelectingBoxSecondCorner;
-    snap.fill.step = m_fillStep;
-    snap.fill.cornerA = m_fillCornerA;
-    snap.fill.cornerB = m_fillCornerB;
-    snap.fill.shape = m_fillShape;
-    snap.fill.verticalUseXY = m_fillVerticalUseXY;
+    snap.fill = m_fillTool.state;
     return snap;
 }
 
@@ -28,11 +24,7 @@ void VoxelEditor3D::RestoreEditorStateSnapshot(const VoxelEditorStateSnapshot& s
     if (m_isSelectingBoxSecondCorner) {
         m_selectHoverEndCoord = m_selection.GetBoxAnchorA();
     }
-    m_fillStep = snapshot.fill.step;
-    m_fillCornerA = snapshot.fill.cornerA;
-    m_fillCornerB = snapshot.fill.cornerB;
-    m_fillShape = snapshot.fill.shape;
-    m_fillVerticalUseXY = snapshot.fill.verticalUseXY;
+    m_fillTool.state = snapshot.fill;
     if (snapshot.toolMode == VoxelToolMode::Paste && m_clipboard.IsEmpty()) {
         m_toolMode = VoxelToolMode::Place;
     }
@@ -69,7 +61,7 @@ const BlockDefinition* VoxelEditor3D::GetSelectedBlockDefinition() const {
     if (defs.empty()) {
         return nullptr;
     }
-    const size_t idx = std::min(m_selectedBlockIndex, defs.size() - 1);
+    const size_t idx = (std::min)(m_selectedBlockIndex, defs.size() - 1);
     return &defs[idx];
 }
 
@@ -84,6 +76,23 @@ bool VoxelEditor3D::CommitStateChange(
         mutateAfterState(afterState);
     }
     return ExecuteWithStateHistory(std::move(label), std::move(mapCmd), beforeState, afterState);
+}
+
+bool VoxelEditor3D::CommitMapMutations(
+    std::string label,
+    const std::vector<VoxelBlock>& addedOrReplaced,
+    const std::vector<VoxelCoord>& removedCoords,
+    const std::function<void(VoxelEditorStateSnapshot&)>& mutateAfterState) {
+
+    auto cmd = VoxelBatchCommand::CreateFromMutations(
+        label,
+        m_voxelMap,
+        addedOrReplaced,
+        removedCoords);
+    if (!cmd) {
+        return false;
+    }
+    return CommitStateChange(std::move(label), std::move(cmd), mutateAfterState);
 }
 
 void VoxelEditor3D::ModifySelectionSnapshot(
@@ -103,6 +112,22 @@ void VoxelEditor3D::ClearSelectionInSnapshot(VoxelEditorStateSnapshot& state) {
     state.isSelectingBoxSecondCorner = false;
 }
 
+void VoxelEditor3D::ReplaceSelectionInSnapshot(
+    VoxelEditorStateSnapshot& state,
+    const std::vector<VoxelBlock>& blocks,
+    const std::optional<VoxelBounds>& boxBounds) {
+
+    VoxelSelection nextSel;
+    for (const auto& b : blocks) {
+        nextSel.AddBlock(b.coord);
+    }
+    if (boxBounds) {
+        nextSel.SetBox(boxBounds->min, boxBounds->max);
+    }
+    state.selection = nextSel.CaptureSnapshot();
+    state.isSelectingBoxSecondCorner = false;
+}
+
 void VoxelEditor3D::ResetEditorSessionState() {
     m_history.Clear();
     ClearSelection(false);
@@ -110,15 +135,17 @@ void VoxelEditor3D::ResetEditorSessionState() {
     CancelTransientToolStates();
 }
 
+void VoxelEditor3D::ResetMoveDragState() {
+    m_moveTool.Reset();
+    m_previewCache.InvalidateMove();
+}
+
 void VoxelEditor3D::CancelTransientToolStates() {
-    m_isDraggingMove = false;
-    m_moveDragPlaneY = 0;
-    m_moveStartCoord = { 0, 0, 0 };
-    m_moveDelta = { 0, 0, 0 };
+    ResetMoveDragState();
     CloseRotateGizmo();
-    m_fillHoverPlaneCoord.reset();
-    m_fillHoverHeightY.reset();
+    m_fillTool.ClearHover();
     m_selectHoverEndCoord.reset();
+    m_previewCache.InvalidateAll();
 }
 
 void VoxelEditor3D::ResetCameraAndSelection() {
@@ -138,11 +165,9 @@ void VoxelEditor3D::SetToolMode(VoxelToolMode mode) {
         m_isSelectingBoxSecondCorner = false;
     }
     if (mode != VoxelToolMode::Fill &&
-        (m_fillStep == FillSelectionStep::SelectPlaneXZ ||
-         m_fillStep == FillSelectionStep::SelectHeightY)) {
-        m_fillStep = FillSelectionStep::Idle;
-        m_fillCornerA = { 0, 0, 0 };
-        m_fillCornerB = { 0, 0, 0 };
+        (m_fillTool.state.step == FillSelectionStep::SelectPlaneXZ ||
+         m_fillTool.state.step == FillSelectionStep::SelectHeightY)) {
+        m_fillTool.state.Reset();
     }
     m_toolMode = mode;
     if (mode == VoxelToolMode::Move && !m_selection.HasSelectedBlocks()) {
@@ -161,8 +186,27 @@ void VoxelEditor3D::SetToolMode(VoxelToolMode mode) {
 void VoxelEditor3D::SetSelectedBlockIndex(size_t idx) {
     const auto& defs = m_registry.GetAll();
     if (!defs.empty()) {
-        m_selectedBlockIndex = std::min(idx, defs.size() - 1);
+        m_selectedBlockIndex = (std::min)(idx, defs.size() - 1);
     }
 }
+
+bool VoxelEditor3D::ApplyHistoryStep(bool isUndo) {
+    const bool canRun = isUndo ? m_history.CanUndo() : m_history.CanRedo();
+    if (!canRun) {
+        m_statusMessage = isUndo ? "Undoできる操作がありません" : "Redoできる操作がありません";
+        return false;
+    }
+    const std::string label = isUndo ? m_history.GetUndoLabel() : m_history.GetRedoLabel();
+    const bool succeeded = isUndo ? m_history.Undo(m_voxelMap) : m_history.Redo(m_voxelMap);
+    if (succeeded) {
+        m_statusMessage = std::string(isUndo ? "Undo: " : "Redo: ") + label;
+        return true;
+    }
+    return false;
+}
+
+bool VoxelEditor3D::Undo() { return ApplyHistoryStep(true); }
+
+bool VoxelEditor3D::Redo() { return ApplyHistoryStep(false); }
 
 } // namespace Core3D

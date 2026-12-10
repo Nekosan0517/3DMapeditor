@@ -10,6 +10,8 @@
 
 namespace Core3D {
 
+struct VoxelBounds;
+
 // Compact 16x16x16 occupancy bitset (512 bytes) for O(1) chunk-local lookup and fast sparse iteration.
 struct VoxelChunkOccupancy {
     static constexpr int SIZE = 16;
@@ -61,6 +63,7 @@ public:
     using ChunkOccupancyMap = std::unordered_map<VoxelChunkCoord, VoxelChunkOccupancy, VoxelChunkCoordHash>;
 
     void Clear();
+    void Reserve(size_t expectedBlockCount);
 
     void SetBlock(const VoxelBlock& block);
     bool RemoveBlock(const VoxelCoord& coord);
@@ -68,18 +71,13 @@ public:
     const VoxelBlock* FindBlock(const VoxelCoord& coord) const;
     bool HasBlock(const VoxelCoord& coord) const;
 
-    // Orientation / rotation helpers for functional blocks.
-    bool SetBlockFacing(const VoxelCoord& coord, BlockFacing facing);
-    bool RotateBlockCW(const VoxelCoord& coord);
-    bool RotateBlockCCW(const VoxelCoord& coord);
-
     const BlockMap& GetBlockMap() const { return m_blocks; }
     const ChunkOccupancyMap& GetChunkOccupancyMap() const { return m_chunks; }
     const VoxelChunkOccupancy* FindChunkOccupancy(const VoxelChunkCoord& chunk) const;
-    bool HasChunk(const VoxelChunkCoord& chunk) const;
     bool TryGetCoordBounds(VoxelCoord& outMin, VoxelCoord& outMax) const;
 
-    std::vector<VoxelBlock> GetAllBlocks() const;
+    std::vector<VoxelCoord> GetAllCoords() const;
+    std::vector<VoxelCoord> GetCoordsInBounds(const VoxelBounds& bounds) const;
     size_t GetBlockCount() const { return m_blocks.size(); }
 
     float GetVoxelSize() const { return m_voxelSize; }
@@ -93,20 +91,6 @@ public:
     std::set<VoxelChunkCoord> ConsumeDirtyChunks();
 
 private:
-    // Side effect: mutates block in m_blocks, sets hasOrientation=true, and marks its chunk dirty.
-    template <typename Fn>
-    bool ModifyBlockOrientation(const VoxelCoord& coord, Fn&& mutate) {
-        auto it = m_blocks.find(coord);
-        if (it == m_blocks.end()) {
-            return false;
-        }
-        mutate(it->second);
-        it->second.hasOrientation = true;
-        MarkChunkDirty(coord, false);
-        ++m_mutationVersion;
-        return true;
-    }
-
     void MarkChunkDirty(const VoxelCoord& coord, bool includeBoundaryNeighbors);
 
     BlockMap m_blocks;

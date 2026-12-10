@@ -1,6 +1,7 @@
 #include "core3d/BlockRegistry.h"
 
 #include <algorithm>
+#include <set>
 
 namespace Core3D {
 
@@ -11,6 +12,7 @@ BlockRegistry::BlockRegistry() {
 void BlockRegistry::RegisterDefaults() {
     m_orderedList.clear();
     m_indexById.clear();
+    ++m_version;
 
     // Standard structural blocks
     Register({ "stone",   "石",   { 130, 135, 145 }, false, "", BlockSourceKind::Builtin, "", "" });
@@ -35,23 +37,11 @@ void BlockRegistry::Register(const BlockDefinition& def) {
 }
 
 void BlockRegistry::SyncUserBlocks(const std::vector<BlockDefinition>& userDefs) {
-    auto defsEqual = [](const BlockDefinition& a, const BlockDefinition& b) {
-        return a.id == b.id &&
-               a.displayName == b.displayName &&
-               a.color.r == b.color.r && a.color.g == b.color.g && a.color.b == b.color.b &&
-               a.hasOrientation == b.hasOrientation &&
-               a.defaultModelPath == b.defaultModelPath &&
-               a.sourceKind == b.sourceKind &&
-               a.category == b.category &&
-               a.sourceFilePath == b.sourceFilePath;
-    };
-
     size_t existingUserCount = 0;
     bool identical = true;
     for (const auto& def : m_orderedList) {
-        if (def.sourceKind == BlockSourceKind::UserVoxel ||
-            def.sourceKind == BlockSourceKind::UserModel) {
-            if (existingUserCount >= userDefs.size() || !defsEqual(def, userDefs[existingUserCount])) {
+        if (IsUserBlockSource(def.sourceKind)) {
+            if (existingUserCount >= userDefs.size() || def != userDefs[existingUserCount]) {
                 identical = false;
                 break;
             }
@@ -66,8 +56,7 @@ void BlockRegistry::SyncUserBlocks(const std::vector<BlockDefinition>& userDefs)
     std::vector<BlockDefinition> preserved;
     preserved.reserve(m_orderedList.size());
     for (const auto& def : m_orderedList) {
-        if (def.sourceKind != BlockSourceKind::UserVoxel &&
-            def.sourceKind != BlockSourceKind::UserModel) {
+        if (!IsUserBlockSource(def.sourceKind)) {
             preserved.push_back(def);
         }
     }
@@ -94,6 +83,16 @@ int BlockRegistry::FindIndex(const std::string& id) const {
         return -1;
     }
     return static_cast<int>(it->second);
+}
+
+std::vector<std::string> BlockRegistry::GetExistingCategories() const {
+    std::set<std::string> unique;
+    for (const auto& def : m_orderedList) {
+        if (IsUserBlockSource(def.sourceKind) && !def.category.empty()) {
+            unique.insert(def.category);
+        }
+    }
+    return std::vector<std::string>(unique.begin(), unique.end());
 }
 
 void BlockRegistry::RebuildIndex() {

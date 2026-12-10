@@ -12,10 +12,6 @@ namespace VoxelRotateGizmo {
 
 namespace {
 
-constexpr float kPi = 3.14159265359f;
-constexpr float kTwoPi = 6.28318530718f;
-constexpr float kHalfPi = 1.57079632679f;
-constexpr int kRingSegments = 48;
 constexpr float kHitThresholdPx = 22.0f;
 
 float WrapAnglePi(float angle) {
@@ -24,15 +20,12 @@ float WrapAnglePi(float angle) {
     return angle;
 }
 
-VECTOR RingPoint(const VECTOR& center, const VECTOR& u, const VECTOR& v, float radius, float angle) {
-    return VAdd(center, VAdd(VScale(u, radius * std::cos(angle)), VScale(v, radius * std::sin(angle))));
-}
-
 // Projects mouse into the ring's screen-space affine (U, V) ellipse basis.
 // Immune to perspective plane blow-ups and exact at any non-edge-on camera angle.
 bool ComputeScreenEllipseAngle(
     const VECTOR& center, const VECTOR& u, const VECTOR& v, float radius,
     int mouseX, int mouseY, bool& outIsEdgeOn, float& outAngle) {
+
     const VECTOR c2 = ConvWorldPosToScreenPos(center);
     const VECTOR u2p = ConvWorldPosToScreenPos(VAdd(center, VScale(u, radius)));
     const VECTOR v2p = ConvWorldPosToScreenPos(VAdd(center, VScale(v, radius)));
@@ -63,6 +56,7 @@ bool ComputeScreenEllipseAngle(
 
 float DistanceSqPointToSegment2D(
     float px, float py, float ax, float ay, float bx, float by, float& outT) {
+
     const float abx = bx - ax;
     const float aby = by - ay;
     const float lenSq = abx * abx + aby * aby;
@@ -81,22 +75,19 @@ float DistanceSqPointToSegment2D(
 
 } // namespace
 
-void GetAxisBasis(RotateAxis axis, VECTOR& outU, VECTOR& outV, VECTOR& outNormal) {
+void GetAxisBasis(RotateAxis axis, VECTOR& outU, VECTOR& outV) {
     switch (axis) {
         case RotateAxis::X:
             outU = VGet(0.0f, 1.0f, 0.0f);
             outV = VGet(0.0f, 0.0f, 1.0f);
-            outNormal = VGet(1.0f, 0.0f, 0.0f);
             return;
         case RotateAxis::Y:
             outU = VGet(0.0f, 0.0f, 1.0f);
             outV = VGet(1.0f, 0.0f, 0.0f);
-            outNormal = VGet(0.0f, 1.0f, 0.0f);
             return;
         case RotateAxis::Z:
             outU = VGet(1.0f, 0.0f, 0.0f);
             outV = VGet(0.0f, 1.0f, 0.0f);
-            outNormal = VGet(0.0f, 0.0f, 1.0f);
             return;
     }
 }
@@ -114,17 +105,18 @@ float ComputeRadius(const std::optional<VoxelBounds>& bounds, float voxelSize) {
 
 std::optional<RotateAxis> HitTest(
     const VECTOR& center, float radius, int mouseX, int mouseY, float* outHitAngle) {
+
     const float mx = static_cast<float>(mouseX);
     const float my = static_cast<float>(mouseY);
     std::optional<RotateAxis> bestAxis;
     float bestDistSq = kHitThresholdPx * kHitThresholdPx;
-    float bestDepth = std::numeric_limits<float>::max();
+    float bestDepth = (std::numeric_limits<float>::max)();
     float bestAngle = 0.0f;
 
     constexpr RotateAxis kAxes[3] = { RotateAxis::X, RotateAxis::Y, RotateAxis::Z };
     for (RotateAxis axis : kAxes) {
-        VECTOR u{}, v{}, n{};
-        GetAxisBasis(axis, u, v, n);
+        VECTOR u{}, v{};
+        GetAxisBasis(axis, u, v);
         VECTOR prevScreen = ConvWorldPosToScreenPos(RingPoint(center, u, v, radius, 0.0f));
 
         for (int i = 1; i <= kRingSegments; ++i) {
@@ -157,6 +149,7 @@ std::optional<RotateAxis> HitTest(
 void BeginDrag(
     RotateGizmoState& state, RotateAxis axis, const VECTOR& center, float radius,
     int mouseX, int mouseY, float hitAngle) {
+
     state.isDragging = true;
     state.dragAxis = axis;
     state.dragAccumulatedAngle = 0.0f;
@@ -164,8 +157,8 @@ void BeginDrag(
     state.dragStartMouseX = mouseX;
     state.dragStartMouseY = mouseY;
 
-    VECTOR u{}, v{}, n{};
-    GetAxisBasis(axis, u, v, n);
+    VECTOR u{}, v{};
+    GetAxisBasis(axis, u, v);
 
     bool isEdgeOn = false;
     float ellipseAngle = hitAngle;
@@ -185,7 +178,7 @@ void BeginDrag(
     state.displayBaseAngle = std::round(hitAngle / kHalfPi) * kHalfPi;
 
     const VECTOR p0 = RingPoint(center, u, v, radius, hitAngle);
-    const VECTOR tangent = VAdd(VScale(u, -std::sin(hitAngle)), VScale(v, std::cos(hitAngle)));
+    const VECTOR tangent = RingTangent(u, v, hitAngle);
     const VECTOR s0 = ConvWorldPosToScreenPos(p0);
     const VECTOR s1 = ConvWorldPosToScreenPos(VAdd(p0, VScale(tangent, radius * 0.25f)));
     const float tx = s1.x - s0.x;
@@ -205,6 +198,7 @@ void BeginDrag(
 
 int UpdateDrag(
     RotateGizmoState& state, const VECTOR& center, float radius, int mouseX, int mouseY) {
+
     if (!state.isDragging) {
         return 0;
     }
@@ -216,8 +210,8 @@ int UpdateDrag(
         state.dragAccumulatedAngle = (projected / state.screenPixelsPerQuarterTurn) * kHalfPi;
     }
     else {
-        VECTOR u{}, v{}, n{};
-        GetAxisBasis(state.dragAxis, u, v, n);
+        VECTOR u{}, v{};
+        GetAxisBasis(state.dragAxis, u, v);
         bool isEdgeOn = false;
         float angle = 0.0f;
         if (ComputeScreenEllipseAngle(center, u, v, radius, mouseX, mouseY, isEdgeOn, angle)) {

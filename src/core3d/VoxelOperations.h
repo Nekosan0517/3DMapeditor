@@ -1,6 +1,6 @@
 #pragma once
 
-#include "core3d/VoxelSelection.h"
+#include "core3d/VoxelBounds.h"
 #include "core3d/VoxelTypes.h"
 #include <cstdint>
 #include <vector>
@@ -46,6 +46,8 @@ public:
     bool IsEmpty() const { return m_blocks.empty(); }
     size_t GetBlockCount() const { return m_blocks.size(); }
     VoxelCoord GetDimensions() const { return m_dimensions; }
+    uint64_t GetVersion() const { return m_version; }
+    const std::vector<VoxelBlock>& GetBlocks() const { return m_blocks; }
 
     // Stores blocks normalized relative to their minimum (x, y, z) corner.
     void CopyFrom(const std::vector<VoxelBlock>& blocks);
@@ -62,6 +64,7 @@ private:
 
     std::vector<VoxelBlock> m_blocks;
     VoxelCoord m_dimensions{ 0, 0, 0 };
+    uint64_t m_version = 0;
 };
 
 } // namespace Core3D

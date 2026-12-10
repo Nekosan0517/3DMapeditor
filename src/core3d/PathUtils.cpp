@@ -4,85 +4,12 @@
 #include "core3d/PathUtils.h"
 
 #include <algorithm>
-#include <array>
 #include <cctype>
-#include <sstream>
-#include <vector>
 #include <windows.h>
 #include <shellapi.h>
 
 namespace Core3D {
 namespace PathUtils {
-
-namespace {
-
-bool IsWindowsReservedDeviceName(const std::string& segment) {
-    std::string upper;
-    upper.reserve(segment.size());
-    for (unsigned char c : segment) {
-        if (c == '.') {
-            break;
-        }
-        upper.push_back(static_cast<char>(std::toupper(c)));
-    }
-    static constexpr std::array<const char*, 22> kReserved = {
-        "CON", "PRN", "AUX", "NUL",
-        "COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7", "COM8", "COM9",
-        "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9"
-    };
-    return std::find(kReserved.begin(), kReserved.end(), upper) != kReserved.end();
-}
-
-bool ValidatePathSegment(const std::string& segment, const char* label, std::string* outReason) {
-    if (segment.empty()) {
-        if (outReason) {
-            *outReason = std::string(label) + "が空です";
-        }
-        return false;
-    }
-    if (segment == "." || segment == "..") {
-        if (outReason) {
-            *outReason = std::string(label) + "に '.' や '..' は使えません";
-        }
-        return false;
-    }
-    if (segment.back() == ' ' || segment.back() == '.') {
-        if (outReason) {
-            *outReason = std::string(label) + "の末尾にスペースやピリオドは使えません";
-        }
-        return false;
-    }
-    for (unsigned char c : segment) {
-        if (c < 0x20 || c == '\\' || c == '/' || c == ':' || c == '*' ||
-            c == '?' || c == '"' || c == '<' || c == '>' || c == '|') {
-            if (outReason) {
-                *outReason = std::string(label) + "に使用できない文字が含まれています (\\ / : * ? \" < > |)";
-            }
-            return false;
-        }
-    }
-    if (IsWindowsReservedDeviceName(segment)) {
-        if (outReason) {
-            *outReason = std::string(label) + "にWindows予約名は使えません";
-        }
-        return false;
-    }
-    return true;
-}
-
-std::string TrimAsciiSpaces(const std::string& text) {
-    size_t start = 0;
-    while (start < text.size() && (text[start] == ' ' || text[start] == '\t')) {
-        ++start;
-    }
-    size_t end = text.size();
-    while (end > start && (text[end - 1] == ' ' || text[end - 1] == '\t')) {
-        --end;
-    }
-    return text.substr(start, end - start);
-}
-
-} // namespace
 
 std::wstring Utf8ToWide(const std::string& utf8) {
     if (utf8.empty()) {
@@ -182,72 +109,44 @@ bool EndsWithCaseInsensitive(const std::string& value, const std::string& suffix
     return tail == ToLowerAscii(suffix);
 }
 
-std::string NormalizeBlockName(const std::string& name) {
-    return TrimAsciiSpaces(name);
+std::span<const char* const> GetSupportedModelExtensions() {
+    static constexpr const char* kSupported[] = {
+        ".fbx", ".gltf", ".glb", ".obj", ".dae", ".ply", ".stl", ".3ds"
+    };
+    return kSupported;
 }
 
-bool IsValidBlockName(const std::string& name, std::string* outReason) {
-    const std::string trimmed = TrimAsciiSpaces(name);
-    if (trimmed.empty()) {
-        if (outReason) {
-            *outReason = "ブロック名を入力してください";
+bool IsSupportedModelExtension(const std::filesystem::path& path) {
+    const std::string ext = ToLowerAscii(PathToUtf8(path.extension()));
+    for (const char* supported : GetSupportedModelExtensions()) {
+        if (ext == supported) {
+            return true;
         }
-        return false;
     }
-    return ValidatePathSegment(trimmed, "ブロック名", outReason);
+    return false;
 }
 
-bool IsValidSubfolderPath(const std::string& subfolder, std::string* outReason) {
-    const std::string trimmed = TrimAsciiSpaces(subfolder);
-    if (trimmed.empty()) {
-        return true;
-    }
-    std::string normalized = trimmed;
-    std::replace(normalized.begin(), normalized.end(), '\\', '/');
-    if (!normalized.empty() && normalized.front() == '/') {
-        if (outReason) {
-            *outReason = "フォルダ名は相対パスで指定してください";
+std::string BuildSupportedModelDialogFilter() {
+    std::string patterns;
+    for (const char* ext : GetSupportedModelExtensions()) {
+        if (!patterns.empty()) {
+            patterns += ';';
         }
-        return false;
+        patterns += '*';
+        patterns += ext;
     }
-
-    size_t pos = 0;
-    while (pos <= normalized.size()) {
-        size_t slash = normalized.find('/', pos);
-        const std::string segment = (slash == std::string::npos)
-            ? normalized.substr(pos)
-            : normalized.substr(pos, slash - pos);
-
-        if (segment.empty()) {
-            if (slash == std::string::npos) {
-                break; // trailing slash allowed and stripped on normalize
-            }
-            if (outReason) {
-                *outReason = "フォルダ名に空の階層があります";
-            }
-            return false;
-        }
-        if (!ValidatePathSegment(segment, "フォルダ名", outReason)) {
-            return false;
-        }
-        if (slash == std::string::npos) {
-            break;
-        }
-        pos = slash + 1;
-    }
-    return true;
-}
-
-std::string NormalizeSubfolderInput(const std::string& subfolder) {
-    std::string normalized = TrimAsciiSpaces(subfolder);
-    std::replace(normalized.begin(), normalized.end(), '\\', '/');
-    while (!normalized.empty() && normalized.front() == '/') {
-        normalized.erase(normalized.begin());
-    }
-    while (!normalized.empty() && normalized.back() == '/') {
-        normalized.pop_back();
-    }
-    return normalized;
+    std::string filter;
+    filter += "3Dモデル (";
+    filter += patterns;
+    filter += ')';
+    filter.push_back('\0');
+    filter += patterns;
+    filter.push_back('\0');
+    filter += "すべてのファイル (*.*)";
+    filter.push_back('\0');
+    filter += "*.*";
+    filter.push_back('\0');
+    return filter;
 }
 
 bool OpenFolderInExplorer(const std::filesystem::path& dir) {

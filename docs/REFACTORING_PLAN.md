@@ -1,135 +1,76 @@
-# 3DMapeditor リファクタリング計画
+# 3DMapeditor リファクタリング計画・完了記録
 
-> 4領域分割監査（App/UI・`VoxelEditor3D` 10-TU・Core Data/IO・Rendering/Mesh/Gizmo）に基づく段階的計画。
+> 状態: **全 Phase (0〜6) および事後デバッグ修正完了**（全 101 ファイル `<= 250行`・警告 0・Debug/Release リビルド検証済）。
 
-## 1. 方針・ゲート
+## 1. 方針・達成基準
 
-- **原則**: 挙動不変（既存バグ 2件のみ明示修正）、1ファイル1責務・目安 250行 / 上限 400行
-- **実行単位**: 1 Phase = 1 コミット。毎回 `.\scripts\verify.ps1 -FixIndex` 通過＋`Mapeditor.vcxproj` / `.filters` / `docs/INDEX.md` 同期
-- **手動スモーク**: マップ編集（配置/削除/選択/移動/3軸回転ギズモ/WASD回転/Fill/コピペ/Undo-Redo/JSON）、ブロック編集（タブ切替/解像度変更/上書き確認保存/既存編集/`user_blocks` 再帰スキャン）、描画（グリッド/矢印/ゴースト/外部モデル/面カリング）
+- **原則**: 挙動不変（検出バグのみ明示修正）、1ファイル1責務・目安 250行 / 厳格上限 400行
+- **ゲート**: `.\scripts\verify.ps1 -FixIndex` および `.\scripts\verify.ps1 -Configuration Release -Rebuild -FixIndex` 通過、`Mapeditor.vcxproj` / `.filters` / `docs/INDEX.md` / `docs/ARCHITECTURE.md` / `src/core3d/AGENTS.md` 同期
 
-## 2. 肥大化ホットスポット（250行超 15ファイル）
+## 2. 肥大化ホットスポット解消結果（当初 250行超 15ファイル）
 
-| ファイル (`src/core3d/`) | 現状 | 主因 | 対処 |
-|---|---:|---|---|
-| `VoxelEditorRotateOps.cpp` | 375L | ギズモ状態・入力・履歴・DxLib 描画混在 | P2, P3 |
-| `VoxelChunkMeshBuilder.cpp` | 368L | 6面定義・視覚解決・Solid/UserVoxel・矢印混在 | P2 |
-| `VoxelEditor3D.h` | 343L | 76 public / 46+ メンバの God Class | P0, P3 |
-| `VoxelTypes.h` | 335L | 純値型・回転・UI文字列・DxLib 行列混在 | P1 |
-| `VoxelEditorUICommon.cpp` | 334L | 汎用ウィジェット・共通セクション・HUD 混在 | P5 |
-| `UserBlockManager.cpp` | 329L | FS走査・キャッシュ無効化・登録同期・JSON IO 混在 | P4 |
-| `VoxelPreviewRenderer.cpp` | 324L | 動的バッチ・6面定義・ゴースト・矢印混在 | P2 |
-| `VoxelEditorActions.cpp` | 319L | 履歴バッチ定型反復・複数操作混在 | P3 |
-| `VoxelBlockMeshBuilder.cpp` | 309L | 161行の単一 `Build`・6面定義重複 | P2 |
-| `ModelLoader.cpp` | 307L | Assimp 読込・GPU RAII・DxLib 描画混在 | P2 |
-| `BlockEditorUI.cpp` | 298L | ワークスペースタブバーとブロック編集 UI 混在 | P5 |
-| `VoxelRaycast.cpp` | 279L | 119行の `RaycastVoxelMap`・軸分岐重複 | P2 |
-| `PathUtils.cpp` | 264L | OS/UTF-8 変換とブロック名検証・Explorer 起動混在 | P4 |
-| `VoxelRotateGizmoDraw.cpp` | 257L | リボン計算重複・毎フレーム `vector` 5個確保 | P2 |
-| `VoxelChunkMeshCache.cpp` | 250L | `GpuSubMesh` RAII・描画ループ 5系統 inline | P2 |
+| 対象ファイル (`src/core3d/`) | 改修前 | 改修後 | 主な分離先・施策 |
+|---|---:|---:|---|
+| `VoxelEditorRotateOps.cpp` | 375L | 247L | 描画を `VoxelEditorRender` / `ModelRenderer` へ移設、`VoxelBounds::FromBlocks` 置換 |
+| `VoxelChunkMeshBuilder.cpp` | 368L | 229L | `VoxelFaceTable` / `BlockVisualResolver` / `GpuMeshBuffer` 共通化 |
+| `VoxelEditor3D.h` | 343L | 243L | `VoxelEditorTypes.h`・`EditorInputState`・内部メソッド private 化 |
+| `VoxelTypes.h` | 335L | 214L | DxLib 非依存化、`VoxelBounds`・`VoxelTransform`・`VoxelOrientation` へ分離 |
+| `VoxelEditorUICommon.cpp` | 334L | 廃止 | `ImGuiWidgets` (214L) / `EditorPanelSections` (195L) / `EditorHudOverlay` (60L) に 3分割 |
+| `UserBlockManager.cpp` | 329L | 194L | `UserBlockScanner` (248L) 分離・単一パス差分更新化、`GetExistingCategories` 移設 |
+| `VoxelPreviewRenderer.cpp` | 324L | 209L | `VoxelFaceTable`・`DxRenderUtil::DynamicMeshBatch`・`BlockVisualResolver` 共通化 |
+| `VoxelEditorActions.cpp` | 319L | 250L | `CommitMapMutations` 導入、Undo/Redo を `VoxelEditorState.cpp` へ集約 |
+| `VoxelBlockMeshBuilder.cpp` | 309L | 217L | `BuildSliceMask` / `EmitGreedySliceQuads` 分割、`VoxelFaceTable` 適用 |
+| `ModelLoader.cpp` | 307L | 192L | `ModelData.h` / `ModelRenderer` 分離、60,000頂点超メッシュ自動分割 |
+| `BlockEditorUI.cpp` | 298L | 219L | タブバーを `WorkspaceUI` へ移設、`EditorWorkspace` 循環依存切断 |
+| `VoxelRaycast.cpp` | 279L | 196L | `VoxelRaycast.h` 分離、`InitDdaState` / `StepDda` 抽出 |
+| `PathUtils.cpp` | 264L | 163L | ブロック名・フォルダ検証を `BlockNameValidator` へ分離 |
+| `VoxelRotateGizmoDraw.cpp` | 257L | 195L | `RingPoint`/定数共有、`DynamicMeshBatch` で毎フレーム vector 確保廃止 |
+| `VoxelChunkMeshCache.cpp` | 250L | 162L | `GpuMeshBuffer` 統合、`DrawSubMeshList` 共通化、実描画統計反映 |
 
-## 3. 横断課題サマリ
+## 3. 完了フェーズ一覧
 
-- **責務・依存違反**:
-  - `VoxelTypes.h` / `VoxelSelection.h` の DxLib 依存が純データ/IO/履歴 TU へ伝播。`VoxelOrientation.h` / `VoxelOperations.h` が `VoxelBounds` のみのため `VoxelSelection.h`→`VoxelMap.h` へ依存
-  - `EditorWorkspace.cpp` ↔ `BlockEditorUI.h` 循環依存＋非 const 参照による直接書換
-  - `VoxelEditorRotateOps.cpp` 内の直接 DxLib 描画（`DrawTranslucentModel`, `RenderRotateGizmoOverlay`）
-  - `ModelLoader` の4責務混在（Assimp I/O / GPU RAII / ボクセル6面メタ / DxLib 描画）
-  - `VoxelRenderer3D.cpp` のファイル静的 GPU ハンドルと `VoxelPreviewRenderer.cpp` の静的バッファ 4個
-  - `VoxelEditorUI.cpp` の Win32 `\0` フィルタ文字列直書き、`VoxelEditor3D` の非 const 参照アクセサによる不変条件バイパス
-- **主要重複**:
-  1. 6面キューブ定義 3重 (`FaceQuadSpec` / `CubeFaceSpec` / `BatchFaceSpec`)
-  2. GPU バッファ RAII 2重 (`GpuSubMesh` / `MeshData3D`)
-  3. 動的ポリゴンバッチ・`VERTEX3D` 生成 3重 (`FlushDynamicPolygons` / `FlushTris` / `DrawGridPlaneQuad`)
-  4. 回転実装 2重 (`VoxelTypes.h` / `VoxelOrientation.cpp` / `VoxelClipboard::RotateY`)
-  5. 履歴バッチ定型 11箇所 (`CreateFromMutations` + `CommitStateChange`)
-  6. ブロック視覚解決 3重 (`VoxelChunkMeshBuilder` / `VoxelPreviewRenderer` / `VoxelEditorRotateOps`)
-  7. AABB 算出 4重 (`VoxelSelection` / `VoxelOperations` / `VoxelEditorRotateOps` / `VoxelMap`)
-  8. UTF-8⇔Wide 2重 (`FileDialog.cpp` / `PathUtils.cpp`)、JSON I/O 2重 (`MapJsonSerializer` / `VoxelBlockAsset`)、対応3D拡張子 3重・不一致
-  9. ギズモ `RingPoint`/定数、向き矢印寸法、ImGui 右パネル/ハイライトボタン/`ToImVec4`/`user_blocks` 操作 UI
-- **既知バグ・不整合**:
-  - **[Bug]** `VoxelGridRenderer::DrawBoundedGrid:130` の `SetUseLighting(FALSE)` を `DrawGridPlaneQuad:48` が `TRUE` へ戻し、以降の枠線・矢印にライト状態リーク
-  - **[Bug]** `VoxelTypes.h:179-204` (`RotateBlockClockwise/CCW`) が水平面の `quarterTurn` ロールを欠落
-  - **[不整合]** `RotateBlockAt` / `RotateSelectedBlocks` が `CommitStateChange` を通さず状態スナップショット復元欠落
-  - **[不整合]** 解像度サニタイズ `{8,16,32}` (`EditorWorkspaceBlockOps`) vs `4..64` (`VoxelBlockAsset`)
+- **[済] Phase 0（デッドコード除去・即時修正）**:
+  - 未使用シンボル削除（`VoxelEditor3D::RenderUI`, `SceneObject3D`/`SaveScene3D`/`LoadScene3D`, 履歴バイパス系 `VoxelMap::SetBlockFacing`/`RotateBlockCW`/`CCW`, `DrawSelectedHighlight`, 書込専用フィールド群, 未使用 include/getter 等）
+  - C++20 `= default` 比較演算子化（`BlocksEqual` / `OptionalBlocksEqual` / `defsEqual` 削除）
+  - `VoxelGridRenderer::DrawBoundedGrid` のライティング状態リーク修正、`m_rotateHoveredOnWasd` 改名、`Win.cpp` 初期化戻り値検証
+- **[済] Phase 1（Core Data デカップリング・回転/幾何/IO 統一）**:
+  - `VoxelBounds.h/.cpp`・`VoxelTransform.h`・`JsonFileIO.h/.cpp`・`VoxelRaycast.h` 新設、`VoxelTypes.h` の DxLib 依存除去
+  - `GetVoxelWorldMatrix` を `OrientationToBasis` ベースへ統合、`VoxelClipboard::RotateY` 等を `VoxelOrientation` 経由へ統一（24姿勢ロール欠落解消）
+  - `FileDialog.cpp` UTF-8 変換を `PathUtils` へ統合、対応 3D 拡張子 8種を単一正典化、`VoxelMap::GetAllCoords()` 追加
+- **[済] Phase 2（描画基盤共通化・`ModelLoader`/ビルダー分割）**:
+  - `VoxelFaceTable.h`・`GpuMeshBuffer.h/.cpp`・`DxRenderUtil.h/.cpp`・`ModelData.h`・`ModelRenderer.h/.cpp`・`BlockVisualResolver.h/.cpp` 新設
+  - 6面定義 3重・GPU バッファ RAII 2重・動的ポリゴンバッチ 3重・ブロック視覚解決 3重・向き矢印定数を単一化
+  - `VoxelRenderer3D` 静的 GPU リソースの RAII `RenderResources` 化、`VoxelMapRenderOptions` + `VoxelGridOptions` 分離
+- **[済] Phase 3（`VoxelEditor3D` 重複圧縮・境界分離・状態分解）**:
+  - `EditorInputState.h/.cpp`・`VoxelEditorTypes.h`・`VoxelEditorClipboard.cpp` 新設
+  - `CommitMapMutations` で 11箇所のバッチ履歴定型を統合、`RotateBlockAt`/`RotateSelectedBlocks` を状態履歴経由へ統一、`TrimBlocksToEditBounds` の履歴整合担保
+  - `ActiveLayerY` / `PlacementFacing` / `PlacementTurn` を不変条件付きセッタ化、内部専用メソッド 15件を private 化
+- **[済] Phase 4（`UserBlockManager`・`PathUtils`・`EditorWorkspace` 再編）**:
+  - `BlockNameValidator.h/.cpp`・`UserBlockScanner.h/.cpp`・`BlockEditorSession.h/.cpp` 新設（`EditorWorkspaceBlockOps.cpp` 廃止）
+  - 単一パス差分スキャン＋`SaveVoxelBlock` 時の単一ファイル差分更新、`BlockRegistry::GetExistingCategories()` 移設、解像度クランプを `4..64` に統一
+- **[済] Phase 5（UI 層・App 層分割と循環依存解消）**:
+  - `WorkspaceUI.h/.cpp` 新設で `EditorWorkspace`↔`BlockEditorUI` 循環依存を切断
+  - `ImGuiWidgets` / `EditorPanelSections` / `EditorHudOverlay` に 3分割、`BlockRegistry::GetGeneration()` によるカテゴリ一覧キャッシュ導入
+  - `FileDialogKind` enum で Win32 フィルタ形式を `src/app/FileDialog.cpp` へ隔離、`src/app/GpuSelector.h/.cpp` (`ComPtr` RAII) 抽出、`GetWindowsDirectoryW` 基準の日本語フォント探索化
+- **[済] Phase 6（ドキュメント・プロジェクト同期）**:
+  - `Mapeditor.vcxproj` / `.filters` / `docs/INDEX.md` / `docs/ARCHITECTURE.md` / `src/core3d/AGENTS.md` / `scripts/generate_index.ps1` 同期完了
 
-## 4. 段階的リファクタリング手順
+## 4. 事後デバッグ監査・修正記録
 
-### Phase 0: デッドコード除去・軽微クリーンアップ・即時バグ修正
-挙動リスク極小で不要コードと即時バグを先行除去。
+### A. マウス・キーボード・モーダル操作系汚染対策（5件修正済）
+1. **ドラッグ中の ImGui 接触フリーズ解消**: `EditorInputState` で左・右・中 3ボタンを対称管理し、`!allowMouseInput` 抑止を新規押下 (`down && !prevDown`) 限定に変更。`CanStartLeftAction()` と `CanContinueLeftDrag()` を分離し、MoveTool / RotateGizmo ドラッグ中に HUD・パネルへ触れても停止せず滑らかに継続
+2. **Win32 `FileDialog::Show()` 後の入力リーク遮断**: `VoxelEditor3D::SyncInputAfterModal()` / `EditorWorkspace::SyncActiveInputAfterModal()` を新設し、`Win.cpp` のダイアログコールバック復帰直後に常時同期（ダブルクリック配置・`Esc`/`Enter` 誤爆・ホイール蓄積を完全抑止、キャンセル時は選択/Fill 状態維持）
+3. **タブ切替・モーダル閉鎖時の 1フレームカメラリーク解消**: `SyncCurrentInputState()` で実ボタン状態を正確に同期し、`CanUseRightMouse` の継続条件を `allowMouseInput || (prevRight && m_rightDown)` に厳格化＋`Camera3D::ResetInputAnchor()` 追加
+4. **カメラ 3操作の独立ゲート化**: `Camera3D::Update(allowOrbit, allowPan, allowWheel)` へ分離し、右ドラッグ中のホイール誤爆・中ドラッグ途切れ/ImGui からのパン誤爆を解消（ホイールは毎フレーム消費して蓄積防止）
+5. **状態競合・誤爆防止**: `ToggleRotateGizmo()` で `ResetMoveDragState()` を明示呼出、`VoxelEditorShortcuts` で `Alt` 押下時ショートカット誤爆を遮断、未使用 `SuppressLeftUntilRelease()` 削除
 
-- **未使用シンボル削除**:
-  - `VoxelEditor3D`: `RenderUI`（`VoxelEditorRender.cpp` の `VoxelEditorUI.h` 逆依存解消）、未使用 getter 5件 (`IsDraggingRotateGizmo`, `IsColorPaintMode`, `GetEditBounds`, `HasFillCornerA`, `HasFillCornerB`)、未使用引数 (`UpdateKeyStates`, `RenderScene`)、未使用 include (`DxLib.h`, `<algorithm>`, `<filesystem>`)
-  - `MapJsonSerializer`: `SceneObject3D` / `SaveScene3D` / `LoadScene3D`
-  - `VoxelMap`: 履歴バイパスかつ未使用の `SetBlockFacing` / `RotateBlockCW` / `RotateBlockCCW` / `ModifyBlockOrientation`、`HasChunk`
-  - `VoxelSelection` / `VoxelHistory` / `UserBlockManager`: `HasCompleteBox` / `GetBoxAnchorB` / `IsSelected`（`GetSelectedCoords` private化）、`VoxelBatchCommand::IsEmpty`、`DoesVoxelBlockExist`
-  - `Rendering` 系: `VoxelRenderer3D::DrawSelectedHighlight`（`DrawOrientationIndicator` 内部化）、`ModelLoader::GetSupportedExtensions`、`ModelCache::Size`、`Camera3D::GetDistance/GetYaw/GetPitch`、書込専用フィールド (`GpuSubMesh::vertexCount`, `MeshData3D::name/diffuseTexturePath`, `ModelData3D::sourcePath/totalVertices`, `VoxelRenderStats::rebuiltChunksThisFrame`)、常時 true 引数 `drawInterior`、`GetAxisBasis` 未使用 `outNormal`、`VoxelRotateGizmo.h` 未使用 `Camera3D.h` include
-  - `Workspace/App/UI`: `EditorWorkspace.h` 未使用 `<vector>` と未使用 getter 5件、`FileDialog.h` 未使用フィルタ定数、`VoxelEditorUI::RenderHudOverlay` 1行ラッパ
-- **C++20 `= default` 化**: `VoxelBlock`, `BlockDefinition`, `ColorRGB`, `VoxelSelectionSnapshot`, `BlockOrientationBasis`, `VoxelFillStateSnapshot`, `VoxelEditorStateSnapshot` → `BlocksEqual`, `OptionalBlocksEqual`, `defsEqual` 削除
-- **即時修正**:
-  - `VoxelGridRenderer::DrawBoundedGrid` のライティング状態リーク修正
-  - `m_rotateHoveredOnR` → `m_rotateHoveredOnWasd` リネーム
-  - `VoxelEditorBulkOps`: `RegisterModelBlock` を `SyncSelectedBlockById` 置換、`CutSelection` 二重 `CollectSelectedBlocks` 解消
-  - `Win.cpp`: `ImGuiManager::Init()` 戻り値確認、`VoxelRenderer3D.h` 明示 include、コメント修正
-
-### Phase 1: Core Data 層デカップリング・回転/幾何/IO 統一
-`VoxelTypes.h` から DxLib を分離し、回転・AABB・JSON/パス処理を単一正典化。
-
-- **`VoxelTypes.h` (335L) 分割**:
-  - `VoxelTypes.h`: 純値型・enum・ハッシュ統合（`VoxelCoordHash`/`VoxelChunkCoordHash` 共通化、DxLib 非依存化）
-  - `VoxelBounds.h/.cpp` 新設: `VoxelSelection` から分離し `Expand`/`FromCoords`/`FromBlocks` 提供（4箇所の AABB ループ統一、`VoxelOrientation`/`VoxelOperations` の `VoxelSelection` 依存切断）
-  - `VoxelTransform.h` 新設: `VoxelToWorldCenter`, `MakeVoxelWorldAABB`, `GetVoxelWorldMatrix`, `BoundsToWorldAABB` を隔離
-- **回転統一**:
-  - `GetVoxelWorldMatrix` を `OrientationToBasis` ベースへ統合
-  - `VoxelClipboard::RotateY`・`StepBlockOrientation`・`RotateBlockClockwise/CCW` を `VoxelOrientation` 経由へ統一（24姿勢ロール欠落解消）、`DegreesToQuarterTurn` と `NormalizeQuarterSteps` 統合
-- **IO・補助統一**:
-  - `src/app/FileDialog.cpp` の `Utf8ToWide`/`WideToUtf8` 削除 → `PathUtils` 再利用
-  - `JsonFileIO.h/.cpp` 新設: `MapJsonSerializer` と `VoxelBlockAsset` の JSON 読込/書込・エラー処理を統合
-  - 対応 3D 拡張子リストを 1 箇所へ集約、`IsUserBlockSource(BlockSourceKind)` 追加、`VoxelMap::GetAllCoords()` 追加（全ブロックディープコピー回避）
-  - `Camera3D.h` から `VoxelRaycast.h` を分離（`Camera3D.h` の `VoxelMap.h` 依存切断）
-
-### Phase 2: 描画基盤共通化・`ModelLoader` / メッシュビルダー分割
-3重のジオメトリ/描画重複を解消し、300L 超の描画・メッシュ TU を 250L 前後へ圧縮。
-
-- **共通描画プリミティブ新設**:
-  - `VoxelFaceTable.h`: 6面キューブ定義集約（`FaceQuadSpec`/`CubeFaceSpec`/`BatchFaceSpec` 置換）
-  - `GpuMeshBuffer.h/.cpp`: `GpuSubMesh` と `MeshData3D` の GPU バッファ RAII 統合
-  - `DxRenderUtil.h/.cpp`: `ScopedRenderState` / `ScopedWorldTransform`、`MakeVertex3D`、再利用バッファ付き `DynamicMeshBatch`（`FlushDynamicPolygons`/`FlushTris`/`DrawGridPlaneQuad` 統一＋毎フレーム確保解消）
-- **`ModelLoader` (307L) 分割**:
-  - `ModelData.h`（CPU メッシュ＋`GpuMeshBuffer`）、`ModelLoader.h/.cpp`（Assimp I/O 専念＋`ReadAssimpSceneWithFallback`/`ConvertAssimpMesh` 分割）、`ModelRenderer.h/.cpp`（統一 `DrawMesh`＋実統計返却＋`DrawTranslucentModel` 収容）
-- **ビルダー・レンダラ整理**:
-  - ブロック視覚解決 (`ResolveBlockVisual`/`Color`/`ModelPath`) と向き矢印寸法定数を共有化
-  - `VoxelChunkMeshBuilder.cpp` (368L→<240L)、`VoxelBlockMeshBuilder.cpp` (309L→<230L: `BuildSliceMask`/`EmitGreedySliceQuads` 分割)、`VoxelChunkMeshCache.cpp` (250L→<170L: `DrawSubMeshList` 共通化)、`VoxelRaycast.cpp` (279L→<210L: `InitDdaState`/`StepDda` 分割)
-  - `VoxelRenderer3D`: 静的 GPU リソース・バッファを RAII `RenderResources` 化、`VoxelRenderOptions` を `VoxelMapRenderOptions` + `VoxelGridOptions` に分離
-  - `VoxelRotateGizmo`: `RingPoint`/定数/`ComputeBillboardSide` 共有、`RotateGizmoState` からエディタ固有状態 (`overlayActive`, `isPlacementTarget`, `placementAnchor`) 分離
-
-### Phase 3: `VoxelEditor3D` (10 TU) 重複圧縮・境界分離・状態分解
-God Class を整理し、全 TU を 250L 以下へ安定化。
-
-- **履歴・編集操作共通化**:
-  - `CommitMapMutations` 導入（11箇所のバッチ履歴定型統一）、`RotateBlockAt`/`RotateSelectedBlocks` を `CommitStateChange` 経由へ統一、`TrimBlocksToEditBounds` の履歴整合担保
-  - `ReplaceSelectionInSnapshot` / `CancelRotateGizmoDrag` / `ResetMoveDragState` / `HandleBlockSelectClick` / `VoxelFillStateSnapshot::Reset` 抽出、`CancelTransientToolStates` でプレビューキャッシュ破棄
-  - `VoxelEditorShortcuts.cpp`: Paste 回転分岐重複削除＋`HandleCtrlShortcuts`/`HandleEscapeCancel`/`ApplyOrientationStep` 分割
-- **描画・入力境界分離**:
-  - `VoxelEditorRotateOps.cpp` (375L→<250L): `RenderRotateGizmoOverlay`/`DrawTranslucentModel` 移設＋`ComputeBlocksBounds` を `VoxelBounds::FromBlocks` 置換
-  - `VoxelEditorRender.cpp`: `RenderScene` (203L) を `RenderEditGrids`/`RenderToolPreview`/`RenderSelectionBounds` 分割、`DrawSimpleHoverPreview` を `VoxelRenderer3D` 側へ
-  - `EditorInputState` 抽出: 3 TU に散在する DxLib 生入力呼び出しと二重 `GetMouseInput` をフレーム先頭1回に集約
-- **状態分解・カプセル化**:
-  - `VoxelEditor3D.h` (343L→<240L): `FillToolState`/`MoveToolState`/`EditorPreviewCache`/`RotateGizmoOverlayState` に構造体化
-  - 非 const 参照アクセサ (`ActiveLayerY`, `PlacementFacing`, `PlacementTurn`) を不変条件付きセッタへ置換、内部専用メソッドを `private` 化
-  - `VoxelEditorBulkOps.cpp`: クリップボード操作と JSON/デモ/モデル登録を分離
-
-### Phase 4: `UserBlockManager`・`PathUtils`・`EditorWorkspace` 再編
-- **`UserBlockManager.cpp` (329L)**: FS 走査・変更検知 (`UserBlockScanner`) と `ModelCache`/`BlockRegistry` 同期を分離、`PollAndSync` (158L) の二重相対パス計算を 1 パス化、`SaveVoxelBlock` 後の全件再パースを差分更新化、`BuildPreviewRelativeSavePath` 委譲、`GetExistingCategories` を `BlockRegistry` へ移設
-- **`PathUtils.cpp` (264L)**: OS/UTF-8 パス変換 (`PathUtils`) とブロック名/サブフォルダ検証 (`BlockNameValidator`) に分離
-- **`EditorWorkspace` / `BlockOps` (391L計)**: `BlockEditorSession` 抽出、`GetActiveEditor()`/`ClearPendingOverwrite()`/`SyncUserBlocksInternal` 重複統合、`"voxel_paint"` 定数化、解像度サニタイズ仕様 (`{8,16,32}` vs `4..64`) の明示統一
-
-### Phase 5: UI 層・App 層の分割と循環依存解消
-- **循環依存切断**: `WorkspaceUI.h/.cpp` 新設、`RenderWorkspaceTabBar` と `EditorWorkspace::RenderUI` を移設（単方向依存化）
-- **`VoxelEditorUICommon.cpp` (334L) 分割**: `ImGuiWidgets`（`DrawRightToolsPanel`/`DrawHighlightButton`/`ToImVec4` 共通化）、`EditorPanelSections`、`EditorHudOverlay`（`HudOverlayConfig` 注入で `isBlockEditorMode` 分岐廃止）
-- **`VoxelEditorUI` (242L) & `BlockEditorUI` (298L)**: `DrawPlacementOrientationSection` 抽出、向きコンボを `FacingToDisplayName` 統一、重複 `user_blocks` UI と表示チェックボックス整理、毎フレーム `std::map` 再構築のキャッシュ化
-- **App 層境界**: Win32 フィルタ文字列を `FileDialogKind` enum で抽象化、`Win.cpp` から DXGI GPU 選択を `src/app/GpuSelector.h/.cpp` (`ComPtr`/RAII) へ分離、`ImGuiManager` のフォント探索を `GetWindowsDirectoryW` 基準へ改善・`IsInitialized()` ガード集約
-
-### Phase 6: 構成・ドキュメント最終同期
-- `Mapeditor.vcxproj` / `.filters` / `docs/INDEX.md` の網羅確認、`docs/ARCHITECTURE.md` の依存図と TU 数表記ずれ（8/9 TU 表記 vs 実態）更新
-- `.\scripts\verify.ps1 -Configuration Release -Rebuild -FixIndex` 通過確認
+### B. 大規模データ・GPU・JSON 堅牢性対策（9件修正済）
+1. **JSON 破損クラッシュ防止・ストリーム書出・色保存**: `MapJsonSerializer` / `VoxelBlockAsset` の抽出処理を `try/catch` + `is_object()` 保護、`JsonFileIO` を `std::setw` ストリーム書出化（巨大 `dump` 文字列確保廃止）、`VoxelMap::Reserve()` 追加、`useCustomColor`/`customColor` 往復保存対応
+2. **広域マップでの MoveTool ドラッグ修正**: 原点基準 `RaycastEditPlane` を選択開始座標基準 `RaycastHorizontalPlaneAtOrigin`（最小半径 1024）へ変更
+3. **NTFS 大文字小文字差異・強制再スキャン・低負荷走査**: `SaveVoxelBlock` 後に `std::filesystem::canonical` 正規化、`reloadUnchanged` 時に全モデルの `ModelCache` 無効化、`Scan` の相対パス算出を syscall ゼロの `lexically_relative` 化
+4. **65,535頂点超外部モデルの安全分割**: `ModelLoader::AppendAssimpMesh` で 60,000頂点単位の複数 `MeshData3D` バッチへ自動分割
+5. **自作ブロック回転プレビューの `voxelSize` スケール整合**: `DrawTranslucentModelIfLoaded` に `UserVoxel` スケール行列を適用
+6. **`HollowBox`/`WallsOnly`/`FloorAndCeiling` の `O(表面積)` 化**: 全 3D 体積ループを廃止し境界面直接列挙へ変更、`VoxelClipboard::GetVersion()` 追加
+7. **60FPS アイドル選択・プレビューキャッシュ最適化**: `VoxelSelection` に遅延キャッシュ `GetSelectedBounds()`・`O(1)` バージョン照合 `PruneMissingBlocks`・`RestoreSnapshot` の `reserve()`・チャンク限定 `GetCoordsInBounds` を実装。`ClearFillRegion` もチャンク限定化、RotateGizmo / Paste プレビューの毎フレーム再計算を `EditorPreviewCache` / ゼロコピー描画化
+8. **履歴メモリ上限保護**: `VoxelHistory` に `DEFAULT_MAX_TOTAL_CHANGES = 500000` 上限を導入し大量一括編集時のメモリ肥大を防止
+9. **UI コールバック遅延実行**: `DrawCategorizedBlockGroups` で編集ボタン押下 ID をループ後に実行し、レジストリ更新時のダングリング参照を防止

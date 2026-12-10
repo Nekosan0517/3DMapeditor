@@ -1,6 +1,7 @@
 #pragma once
 
 #include "core3d/BlockRegistry.h"
+#include "core3d/DxRenderUtil.h"
 #include "core3d/ModelCache.h"
 #include "core3d/VoxelChunkMeshCache.h"
 #include "core3d/VoxelMap.h"
@@ -10,9 +11,7 @@
 
 namespace Core3D {
 
-struct VoxelRenderOptions {
-    int gridHalfExtent = 16;
-    bool showGrid = true;
+struct VoxelMapRenderOptions {
     bool showWireframe = true;
     bool showOrientationIndicators = true;
 };
@@ -35,7 +34,7 @@ public:
         const BlockRegistry& registry,
         ModelCache& modelCache,
         VoxelChunkRenderCache& chunkCache,
-        const VoxelRenderOptions& options);
+        const VoxelMapRenderOptions& options);
 
     static void DrawHoverPreview(
         const VoxelCoord& coord,
@@ -45,7 +44,10 @@ public:
         float voxelSize,
         HoverPreviewMode mode = HoverPreviewMode::Normal);
 
-    static void DrawSelectedHighlight(const VoxelCoord& coord, float voxelSize);
+    static void DrawSimpleHoverPreview(
+        const VoxelCoord& coord,
+        float voxelSize,
+        HoverPreviewMode mode = HoverPreviewMode::Normal);
 
     static void DrawSelectedBlocks(
         const std::unordered_set<VoxelCoord, VoxelCoordHash>& coords,
@@ -64,12 +66,8 @@ public:
         bool isPastePreview,
         const VoxelCoord& coordOffset = {});
 
-    static void DrawOrientationIndicator(
-        const VoxelCoord& coord,
-        BlockFacing facing,
-        BlockQuarterTurn quarterTurn,
-        float voxelSize,
-        unsigned int arrowColor);
+    // Shared persistent dynamic batch freed cleanly by Shutdown().
+    static DynamicMeshBatch& GetScratchBatch();
 
 private:
     static int GetWireframeTextureHandle();

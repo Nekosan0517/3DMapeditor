@@ -63,7 +63,11 @@ void Camera3D::UpdateFocusTransition(float dt) {
     m_target = VAdd(m_target, VScale(diff, alpha));
 }
 
-void Camera3D::Update(bool allowInput) {
+void Camera3D::ResetInputAnchor() {
+    m_hasPrevMouse = false;
+}
+
+void Camera3D::Update(bool allowOrbit, bool allowPan, bool allowWheel) {
     const auto now = std::chrono::steady_clock::now();
     float dt = 1.0f / 60.0f;
     if (m_hasLastUpdateTime) {
@@ -83,45 +87,42 @@ void Camera3D::Update(bool allowInput) {
         m_hasPrevMouse = true;
     }
 
-    int dx = mouseX - m_prevMouseX;
-    int dy = mouseY - m_prevMouseY;
+    const int dx = mouseX - m_prevMouseX;
+    const int dy = mouseY - m_prevMouseY;
     m_prevMouseX = mouseX;
     m_prevMouseY = mouseY;
 
-    if (!allowInput) {
-        // Consume wheel delta while hovering UI so it does not leak later.
-        GetMouseWheelRotVol();
-        UpdateFocusTransition(dt);
-        return;
-    }
+    // Always consume wheel delta so scrolling over UI never leaks into the viewport later.
+    const int wheel = GetMouseWheelRotVol();
 
-    int mouseButtons = GetMouseInput();
+    if (allowOrbit || allowPan) {
+        const int mouseButtons = GetMouseInput();
 
-    // Right drag: orbit rotation (yaw inverted horizontally for natural camera feel)
-    if ((mouseButtons & MOUSE_INPUT_RIGHT) != 0) {
-        m_yaw -= static_cast<float>(dx) * kOrbitSensitivity;
-        m_pitch += static_cast<float>(dy) * kOrbitSensitivity;
-        m_pitch = std::clamp(m_pitch, kMinPitch, kMaxPitch);
-    }
+        // Right drag: orbit rotation (yaw inverted horizontally for natural camera feel)
+        if (allowOrbit && (mouseButtons & MOUSE_INPUT_RIGHT) != 0) {
+            m_yaw -= static_cast<float>(dx) * kOrbitSensitivity;
+            m_pitch += static_cast<float>(dy) * kOrbitSensitivity;
+            m_pitch = std::clamp(m_pitch, kMinPitch, kMaxPitch);
+        }
 
-    // Middle drag: pan target along camera right & up axes
-    if ((mouseButtons & MOUSE_INPUT_MIDDLE) != 0) {
-        m_focusTarget.reset();
-        VECTOR pos = GetPosition();
-        VECTOR forward = VNorm(VSub(m_target, pos));
-        VECTOR worldUp = VGet(0.0f, 1.0f, 0.0f);
-        VECTOR right = VNorm(VCross(worldUp, forward));
-        VECTOR up = VNorm(VCross(forward, right));
+        // Middle drag: pan target along camera right & up axes
+        if (allowPan && (mouseButtons & MOUSE_INPUT_MIDDLE) != 0) {
+            m_focusTarget.reset();
+            VECTOR pos = GetPosition();
+            VECTOR forward = VNorm(VSub(m_target, pos));
+            VECTOR worldUp = VGet(0.0f, 1.0f, 0.0f);
+            VECTOR right = VNorm(VCross(worldUp, forward));
+            VECTOR up = VNorm(VCross(forward, right));
 
-        float panScale = m_distance * kPanSensitivity;
-        m_target = VAdd(m_target, VScale(right, -static_cast<float>(dx) * panScale));
-        m_target = VAdd(m_target, VScale(up, static_cast<float>(dy) * panScale));
+            float panScale = m_distance * kPanSensitivity;
+            m_target = VAdd(m_target, VScale(right, -static_cast<float>(dx) * panScale));
+            m_target = VAdd(m_target, VScale(up, static_cast<float>(dy) * panScale));
+        }
     }
 
     // Mouse wheel: zoom
-    int wheel = GetMouseWheelRotVol();
-    if (wheel != 0) {
-        float scale = std::pow(kZoomFactor, static_cast<float>(wheel));
+    if (allowWheel && wheel != 0) {
+        const float scale = std::pow(kZoomFactor, static_cast<float>(wheel));
         m_distance = std::clamp(m_distance * scale, kMinDistance, kMaxDistance);
     }
 

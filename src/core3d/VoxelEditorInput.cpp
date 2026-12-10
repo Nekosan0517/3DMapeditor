@@ -3,18 +3,18 @@
 #endif
 #include "core3d/VoxelEditor3D.h"
 
-#include "DxLib.h"
+#include <algorithm>
 #include <string>
 
 namespace Core3D {
 
 void VoxelEditor3D::HandleMouseActions() {
-    if (!IsLeftMouseJustPressed()) {
+    if (!m_input.IsLeftMouseJustPressed()) {
         return;
     }
 
     // Alt+Click in color paint mode picks color (eyedropper).
-    if (m_colorPaintMode && m_isAltHeld) {
+    if (m_colorPaintMode && m_input.IsAltHeld()) {
         PickColorFromHoveredOrSelected();
         return;
     }
@@ -25,10 +25,10 @@ void VoxelEditor3D::HandleMouseActions() {
     }
 
     switch (m_toolMode) {
-        case VoxelToolMode::Place:       HandlePlaceToolClick();       break;
-        case VoxelToolMode::Select:      HandleSelectToolClick();      break;
+        case VoxelToolMode::Place:       HandlePlaceToolClick(); break;
+        case VoxelToolMode::Select:      HandleBlockSelectClick(""); break;
         case VoxelToolMode::RangeSelect: HandleRangeSelectToolClick(); break;
-        case VoxelToolMode::Fill:        HandleFillToolClick();        break;
+        case VoxelToolMode::Fill:        HandleFillToolClick(); break;
         case VoxelToolMode::Move: {
             m_selection.PruneMissingBlocks(m_voxelMap);
             if (!m_selection.HasSelectedBlocks()) {
@@ -39,20 +39,20 @@ void VoxelEditor3D::HandleMouseActions() {
             if (!cursor) {
                 break;
             }
-            m_isDraggingMove = true;
-            m_moveStartCoord = *cursor;
-            m_moveDragPlaneY = cursor->y;
-            m_moveDelta = { 0, 0, 0 };
+            m_moveTool.isDragging = true;
+            m_moveTool.startCoord = *cursor;
+            m_moveTool.dragPlaneY = cursor->y;
+            m_moveTool.delta = { 0, 0, 0 };
             m_statusMessage = "移動ドラッグ中... (左クリックを離して確定 / ↑↓で高さ変更)";
             break;
         }
-        case VoxelToolMode::Rotate: HandleRotateToolClick(); break;
-        case VoxelToolMode::Paste:  HandlePasteToolClick();  break;
+        case VoxelToolMode::Rotate: HandleBlockSelectClick(" (リングをドラッグで90°回転)"); break;
+        case VoxelToolMode::Paste:  HandlePasteToolClick(); break;
     }
 }
 
 void VoxelEditor3D::HandlePlaceToolClick() {
-    if (m_isShiftHeld) {
+    if (m_input.IsShiftHeld()) {
         if (m_hoverHit && RemoveBlockAt(m_hoverHit->hitCoord)) {
             m_statusMessage = "ブロックを削除しました";
         }
@@ -64,17 +64,20 @@ void VoxelEditor3D::HandlePlaceToolClick() {
     }
 }
 
-void VoxelEditor3D::HandleSelectToolClick() {
+void VoxelEditor3D::HandleBlockSelectClick(const char* selectSuffix) {
     if (m_hoverHit) {
-        if (m_isShiftHeld) {
+        if (m_input.IsShiftHeld()) {
             ToggleBlockSelectionAt(m_hoverHit->hitCoord);
         }
         else {
             SelectBlockAt(m_hoverHit->hitCoord);
             m_statusMessage = FormatCoord(m_hoverHit->hitCoord) + " を選択";
+            if (selectSuffix && selectSuffix[0] != '\0') {
+                m_statusMessage += selectSuffix;
+            }
         }
     }
-    else if (!m_isShiftHeld) {
+    else if (!m_input.IsShiftHeld() && !m_selection.IsEmpty()) {
         ClearSelection();
         m_statusMessage = "選択を解除しました";
     }
@@ -89,7 +92,7 @@ void VoxelEditor3D::HandleRangeSelectToolClick() {
         return;
     }
 
-    if (m_isShiftHeld) {
+    if (m_input.IsShiftHeld()) {
         if (m_hoverHit) {
             ToggleBlockSelectionAt(m_hoverHit->hitCoord);
         }
@@ -132,39 +135,32 @@ void VoxelEditor3D::HandleRangeSelectToolClick() {
     }
 }
 
-void VoxelEditor3D::UpdateMoveToolDrag(bool canUseLeftMouse, bool leftDown) {
-    if (!m_isDraggingMove) {
+void VoxelEditor3D::UpdateMoveToolDrag() {
+    if (!m_moveTool.isDragging) {
         return;
     }
 
-    if (!canUseLeftMouse) {
-        if (!leftDown) {
-            m_isDraggingMove = false;
-            m_moveDelta = { 0, 0, 0 };
+    if (m_input.IsLeftMouseDown()) {
+        if (!m_input.CanContinueLeftDrag()) {
+            ResetMoveDragState();
             m_statusMessage = "移動をキャンセルしました";
+            return;
         }
-        return;
-    }
 
-    if (leftDown) {
-        int mx = 0;
-        int my = 0;
-        GetMousePoint(&mx, &my);
-        Ray3D ray = m_camera.ScreenToRay(mx, my);
-        if (auto planeCoord = RaycastEditPlane(
+        const Ray3D ray = m_camera.ScreenToRay(m_input.GetMouseX(), m_input.GetMouseY());
+        if (auto planeCoord = RaycastHorizontalPlaneAtOrigin(
                 ray,
-                m_moveDragPlaneY,
+                { m_moveTool.startCoord.x, m_moveTool.dragPlaneY, m_moveTool.startCoord.z },
                 m_voxelMap.GetVoxelSize(),
-                m_renderOptions.gridHalfExtent)) {
-            m_moveDelta = ClampMoveDeltaToEditBounds(*planeCoord - m_moveStartCoord);
+                (std::max)(m_gridOptions.gridHalfExtent, 1024))) {
+            m_moveTool.delta = ClampMoveDeltaToEditBounds(*planeCoord - m_moveTool.startCoord);
         }
         return;
     }
 
     // Left mouse released: commit move if delta is non-zero.
-    m_isDraggingMove = false;
-    VoxelCoord delta = m_moveDelta;
-    m_moveDelta = { 0, 0, 0 };
+    const VoxelCoord delta = m_moveTool.delta;
+    ResetMoveDragState();
     if (!delta.IsZero()) {
         MoveSelectedBlocks(delta);
     }
@@ -174,7 +170,8 @@ void VoxelEditor3D::UpdateMoveToolDrag(bool canUseLeftMouse, bool leftDown) {
 }
 
 void VoxelEditor3D::HandleFillToolClick() {
-    if (m_fillStep == FillSelectionStep::Idle || m_fillStep == FillSelectionStep::Ready) {
+    if (m_fillTool.state.step == FillSelectionStep::Idle ||
+        m_fillTool.state.step == FillSelectionStep::Ready) {
         auto cursor = GetCurrentGridCursorCoord(false);
         if (!cursor) {
             return;
@@ -189,8 +186,8 @@ void VoxelEditor3D::HandleFillToolClick() {
         return;
     }
 
-    if (m_fillStep == FillSelectionStep::SelectPlaneXZ) {
-        const VoxelCoord planeEnd = m_fillHoverPlaneCoord.value_or(m_fillCornerA);
+    if (m_fillTool.state.step == FillSelectionStep::SelectPlaneXZ) {
+        const VoxelCoord planeEnd = m_fillTool.hoverPlaneCoord.value_or(m_fillTool.state.cornerA);
         const bool useXY = ShouldUseXYVerticalPlane(m_camera);
         CommitStateChange("一括配置: XZ範囲設定", nullptr, [&](VoxelEditorStateSnapshot& state) {
             state.toolMode = VoxelToolMode::Fill;
@@ -198,25 +195,25 @@ void VoxelEditor3D::HandleFillToolClick() {
             state.fill.cornerB = { planeEnd.x, state.fill.cornerA.y, planeEnd.z };
             state.fill.verticalUseXY = useXY;
         });
-        const auto bounds = VoxelBounds::FromCorners(m_fillCornerA, m_fillCornerB);
+        const auto bounds = VoxelBounds::FromCorners(m_fillTool.state.cornerA, m_fillTool.state.cornerB);
         const auto sz = bounds.GetSize();
         m_statusMessage = "一括配置 [2/3] 平面 " + std::to_string(sz.x) + "x" + std::to_string(sz.z) +
             " - 上下に動かして高さYをクリック";
         return;
     }
 
-    if (m_fillStep == FillSelectionStep::SelectHeightY) {
-        const int targetY = m_fillHoverHeightY.value_or(m_fillCornerA.y);
+    if (m_fillTool.state.step == FillSelectionStep::SelectHeightY) {
+        const int targetY = m_fillTool.hoverHeightY.value_or(m_fillTool.state.cornerA.y);
         CommitStateChange("一括配置: 高さY設定", nullptr, [&](VoxelEditorStateSnapshot& state) {
             state.toolMode = VoxelToolMode::Fill;
             state.fill.step = FillSelectionStep::Ready;
             state.fill.cornerB = { state.fill.cornerB.x, targetY, state.fill.cornerB.z };
         });
-        if (m_fillAutoApplyOnConfirm) {
+        if (m_fillTool.autoApplyOnConfirm) {
             ApplyFill();
         }
         else {
-            const auto bounds = VoxelBounds::FromCorners(m_fillCornerA, m_fillCornerB);
+            const auto bounds = VoxelBounds::FromCorners(m_fillTool.state.cornerA, m_fillTool.state.cornerB);
             m_statusMessage = "一括配置 [3/3] 準備完了 (" + FormatDimensions(bounds.GetSize()) +
                 ") - Enter または 一括配置 で実行";
         }

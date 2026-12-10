@@ -15,7 +15,7 @@ struct VoxelBlockCell {
 // User-authored sub-voxel model that compiles into a single 1x1x1 map block.
 struct VoxelBlockAsset {
     std::string name;
-    int resolution = 16; // Supported: 8, 16, 32
+    int resolution = 16; // Valid range: [kMinResolution, kMaxResolution] (UI presets: 8, 16, 32)
     bool hasOrientation = true;
     std::vector<VoxelBlockCell> voxels;
 };

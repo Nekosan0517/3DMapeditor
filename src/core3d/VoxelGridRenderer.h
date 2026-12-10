@@ -1,9 +1,14 @@
 #pragma once
 
-#include "core3d/VoxelSelection.h"
+#include "core3d/VoxelBounds.h"
 #include "core3d/VoxelTypes.h"
 
 namespace Core3D {
+
+struct VoxelGridOptions {
+    int gridHalfExtent = 16;
+    bool showGrid = true;
+};
 
 // Stateless 3D renderer for active-layer, bounded block-editor, and multi-step Fill editing grids.
 class VoxelGridRenderer {

@@ -3,6 +3,8 @@
 #endif
 #include "core3d/VoxelEditor3D.h"
 
+#include "core3d/VoxelOrientation.h"
+#include "core3d/VoxelTransform.h"
 #include <algorithm>
 #include <string>
 #include <vector>
@@ -14,7 +16,7 @@ void VoxelEditor3D::ResetCameraToDefault() {
         const auto size = m_editBounds->GetSize();
         const int maxDim = (std::max)({ size.x, size.y, size.z });
         const float dist = (std::max)(12.0f, static_cast<float>(maxDim) * 1.85f * m_voxelMap.GetVoxelSize());
-        m_camera.ResetTo(m_editBounds->GetWorldCenter(m_voxelMap.GetVoxelSize()), dist);
+        m_camera.ResetTo(BoundsToWorldCenter(*m_editBounds, m_voxelMap.GetVoxelSize()), dist);
     }
     else {
         m_camera.Reset();
@@ -23,12 +25,13 @@ void VoxelEditor3D::ResetCameraToDefault() {
 
 void VoxelEditor3D::OnActivated() {
     CancelTransientToolStates();
-    m_suppressLeftUntilRelease = true;
-    m_suppressRightUntilRelease = true;
-    m_prevLeftMouse = true;
-    m_prevRightMouse = true;
-    UpdateKeyStates(false);
-    m_prevKeys = m_currKeys;
+    m_input.SyncOnActivated();
+    m_camera.ResetInputAnchor();
+}
+
+void VoxelEditor3D::SyncInputAfterModal() {
+    m_input.SyncAfterModal();
+    m_camera.ResetInputAnchor();
 }
 
 std::string VoxelEditor3D::GetSelectedBlockId() const {
@@ -50,6 +53,20 @@ void VoxelEditor3D::SyncSelectedBlockById(const std::string& preferredBlockId) {
         }
     }
     m_selectedBlockIndex = (std::min)(m_selectedBlockIndex, defs.size() - 1);
+}
+
+void VoxelEditor3D::SetPlacementFacing(BlockFacing facing) {
+    m_placementFacing = facing;
+    if (IsHorizontalFacing(facing)) {
+        m_lastHorizontalPlacementFacing = facing;
+    }
+}
+
+void VoxelEditor3D::RotatePlacementAroundWorldAxis(RotateAxis axis, int quarterSteps) {
+    RotateBlockAroundWorldAxis(m_placementFacing, m_placementTurn, axis, quarterSteps);
+    if (IsHorizontalFacing(m_placementFacing)) {
+        m_lastHorizontalPlacementFacing = m_placementFacing;
+    }
 }
 
 void VoxelEditor3D::SetColorPaintMode(bool enabled) {
@@ -93,7 +110,7 @@ void VoxelEditor3D::SetEditBounds(std::optional<VoxelBounds> bounds) {
     if (m_editBounds) {
         const auto sz = m_editBounds->GetSize();
         const int maxDim = (std::max)({ sz.x, sz.y, sz.z });
-        m_renderOptions.gridHalfExtent = (std::max)(16, maxDim + 2);
+        m_gridOptions.gridHalfExtent = (std::max)(16, maxDim + 2);
         m_activeLayerY = ClampLayerY(m_activeLayerY);
     }
 }
@@ -157,15 +174,20 @@ size_t VoxelEditor3D::TrimBlocksToEditBounds() {
         return 0;
     }
     std::vector<VoxelCoord> outside;
-    for (const auto& block : m_voxelMap.GetAllBlocks()) {
-        if (!m_editBounds->Contains(block.coord)) {
-            outside.push_back(block.coord);
+    for (const auto& coord : m_voxelMap.GetAllCoords()) {
+        if (!m_editBounds->Contains(coord)) {
+            outside.push_back(coord);
         }
     }
+    if (outside.empty()) {
+        m_selection.PruneMissingBlocks(m_voxelMap);
+        return 0;
+    }
+    // Intentionally bypass undo history and reset session state when shrinking bounds so Undo cannot restore out-of-bounds blocks.
     for (const auto& coord : outside) {
         m_voxelMap.RemoveBlock(coord);
     }
-    m_selection.PruneMissingBlocks(m_voxelMap);
+    ResetEditorSessionState();
     return outside.size();
 }
 

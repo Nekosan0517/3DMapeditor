@@ -3,7 +3,9 @@
 #endif
 #include "core3d/VoxelEditorUI.h"
 
-#include "core3d/VoxelEditorUICommon.h"
+#include "core3d/EditorPanelSections.h"
+#include "core3d/ImGuiWidgets.h"
+#include <cstdint>
 #include <imgui.h>
 #include <string>
 #include <vector>
@@ -13,24 +15,91 @@ namespace VoxelEditorUI {
 
 namespace {
 
+constexpr int kBlockFacingCount = 6;
+constexpr ImVec4 kGizmoActiveColor(0.22f, 0.58f, 0.42f, 1.0f);
+
+struct MapPaletteCache {
+    const BlockRegistry* registry = nullptr;
+    uint64_t generation = 0;
+    std::vector<size_t> builtinIndices;
+    std::vector<size_t> userIndices;
+    std::vector<size_t> externalIndices;
+    ImGuiWidgets::CategorizedBlockCache userGroups;
+};
+
+void SyncPaletteCache(const BlockRegistry& registry, MapPaletteCache& cache) {
+    const uint64_t generation = registry.GetGeneration();
+    if (cache.registry == &registry && cache.generation == generation) {
+        return;
+    }
+
+    cache.builtinIndices.clear();
+    cache.userIndices.clear();
+    cache.externalIndices.clear();
+
+    const auto& defs = registry.GetAll();
+    for (size_t i = 0; i < defs.size(); ++i) {
+        if (IsUserBlockSource(defs[i].sourceKind)) {
+            cache.userIndices.push_back(i);
+        }
+        else if (defs[i].sourceKind == BlockSourceKind::Builtin) {
+            cache.builtinIndices.push_back(i);
+        }
+        else {
+            cache.externalIndices.push_back(i);
+        }
+    }
+
+    cache.registry = &registry;
+    cache.generation = generation;
+}
+
 void DrawPaletteRow(
-    VoxelEditor3D& editor,
-    size_t defIndex,
-    const BlockDefinition& def,
-    size_t selectedIdx,
-    const MapEditorUICallbacks& callbacks) {
+    VoxelEditor3D& editor, size_t defIndex, const BlockDefinition& def,
+    size_t selectedIdx, const MapEditorUICallbacks& callbacks, std::string* pendingEditId = nullptr) {
 
-    const bool canEdit =
-        (def.sourceKind == BlockSourceKind::UserVoxel) &&
+    const bool canEdit = (def.sourceKind == BlockSourceKind::UserVoxel) &&
         static_cast<bool>(callbacks.onEditUserVoxelBlock);
-
-    VoxelEditorUICommon::DrawBlockDefinitionRow(
-        static_cast<int>(defIndex),
-        def,
-        defIndex == selectedIdx,
+    std::function<void()> onAction;
+    if (canEdit) {
+        onAction = pendingEditId
+            ? std::function<void()>([pendingEditId, &def]() { *pendingEditId = def.id; })
+            : std::function<void()>([&callbacks, &def]() { callbacks.onEditUserVoxelBlock(def.id); });
+    }
+    ImGuiWidgets::DrawBlockDefinitionRow(
+        static_cast<int>(defIndex), def, defIndex == selectedIdx,
         [&]() { editor.SetSelectedBlockIndex(defIndex); },
-        canEdit ? "編集" : nullptr,
-        canEdit ? std::function<void()>([&]() { callbacks.onEditUserVoxelBlock(def.id); }) : nullptr);
+        canEdit ? "編集" : nullptr, onAction);
+}
+
+void DrawPlacementOrientationSection(VoxelEditor3D& editor) {
+    auto facingNameGetter = [](void*, int idx) -> const char* {
+        return FacingToDisplayName(static_cast<BlockFacing>(idx));
+    };
+    int facingIdx = static_cast<int>(editor.GetPlacementFacing());
+    if (ImGui::Combo("向き", &facingIdx, facingNameGetter, nullptr, kBlockFacingCount)) {
+        editor.SetPlacementFacing(static_cast<BlockFacing>(facingIdx));
+    }
+
+    ImGui::Text("回転角: %d°", QuarterTurnToDegrees(editor.GetPlacementTurn()));
+    if (ImGui::Button("X +90°")) {
+        editor.RotatePlacementAroundWorldAxis(RotateAxis::X, 1);
+    }
+    ImGui::SameLine();
+    if (ImGui::Button("Y +90°")) {
+        editor.RotatePlacementAroundWorldAxis(RotateAxis::Y, 1);
+    }
+    ImGui::SameLine();
+    if (ImGui::Button("Z +90°")) {
+        editor.RotatePlacementAroundWorldAxis(RotateAxis::Z, 1);
+    }
+
+    const bool gizmoOpen = editor.IsRotateGizmoVisible();
+    const char* gizmoLabel = gizmoOpen ? "3軸回転ギズモを閉じる (R)" : "3軸回転ギズモを表示 (R)";
+    if (ImGuiWidgets::DrawHighlightButton(gizmoLabel, gizmoOpen, kGizmoActiveColor)) {
+        editor.ToggleRotateGizmo();
+    }
+    ImGui::Checkbox("選択時(未選択) WASD で指したブロックを回転", &editor.RotateHoveredOnWasd());
 }
 
 void DrawPaletteSection(
@@ -42,24 +111,15 @@ void DrawPaletteSection(
         return;
     }
 
-    const auto& defs = editor.GetRegistry().GetAll();
+    static MapPaletteCache s_cache;
+    const BlockRegistry& registry = editor.GetRegistry();
+    SyncPaletteCache(registry, s_cache);
+
+    const auto& defs = registry.GetAll();
     const size_t selectedIdx = editor.GetSelectedBlockIndex();
 
-    std::vector<size_t> builtinIndices;
-    std::vector<size_t> userIndices;
-    std::vector<size_t> externalIndices;
-
-    for (size_t i = 0; i < defs.size(); ++i) {
-        switch (defs[i].sourceKind) {
-            case BlockSourceKind::Builtin:       builtinIndices.push_back(i);  break;
-            case BlockSourceKind::ExternalModel: externalIndices.push_back(i); break;
-            case BlockSourceKind::UserVoxel:
-            case BlockSourceKind::UserModel:     userIndices.push_back(i);     break;
-        }
-    }
-
     if (ImGui::TreeNodeEx("標準ブロック", ImGuiTreeNodeFlags_DefaultOpen)) {
-        for (size_t idx : builtinIndices) {
+        for (size_t idx : s_cache.builtinIndices) {
             DrawPaletteRow(editor, idx, defs[idx], selectedIdx, callbacks);
         }
         ImGui::TreePop();
@@ -71,36 +131,26 @@ void DrawPaletteSection(
         if (callbacks.onCreateNewUserBlock && ImGui::SmallButton("新規作成")) {
             callbacks.onCreateNewUserBlock();
         }
-        if (callbacks.onRescanUserBlocks) {
-            ImGui::SameLine();
-            if (ImGui::SmallButton("再スキャン")) {
-                callbacks.onRescanUserBlocks();
-            }
-        }
-        if (callbacks.onOpenUserBlocksFolder) {
-            ImGui::SameLine();
-            if (ImGui::SmallButton("フォルダを開く")) {
-                callbacks.onOpenUserBlocksFolder();
-            }
-        }
 
-        if (userIndices.empty()) {
+        if (s_cache.userIndices.empty()) {
             ImGui::TextDisabled("未登録（ブロック編集タブで作成 or user_blocks へ配置）");
         }
         else {
-            VoxelEditorUICommon::DrawCategorizedBlockGroups(
-                defs,
-                userIndices,
-                [&](size_t idx, const BlockDefinition& def) {
-                    DrawPaletteRow(editor, idx, def, selectedIdx, callbacks);
-                });
+            ImGuiWidgets::DrawCategorizedBlockGroups(
+                registry,
+                s_cache.userIndices,
+                s_cache.userGroups,
+                [&](size_t idx, const BlockDefinition& def, std::string& pendingActionId) {
+                    DrawPaletteRow(editor, idx, def, selectedIdx, callbacks, &pendingActionId);
+                },
+                callbacks.onEditUserVoxelBlock);
         }
         ImGui::TreePop();
     }
 
-    if (!externalIndices.empty()) {
+    if (!s_cache.externalIndices.empty()) {
         if (ImGui::TreeNodeEx("外部モデル（直接参照）", ImGuiTreeNodeFlags_DefaultOpen)) {
-            for (size_t idx : externalIndices) {
+            for (size_t idx : s_cache.externalIndices) {
                 DrawPaletteRow(editor, idx, defs[idx], selectedIdx, callbacks);
             }
             ImGui::TreePop();
@@ -108,46 +158,14 @@ void DrawPaletteSection(
     }
 
     if (ImGui::Button("3Dモデルを直接登録...") && openFileDialog) {
-        std::string path = openFileDialog(
-            false,
-            "3Dモデル (*.fbx;*.gltf;*.glb;*.obj;*.dae)\0*.fbx;*.gltf;*.glb;*.obj;*.dae\0すべてのファイル (*.*)\0*.*\0",
-            "",
-            "glb");
-        if (!path.empty()) {
+        std::string path;
+        if (openFileDialog(false, FileDialogKind::Model3D, path) && !path.empty()) {
             editor.RegisterModelBlock(path);
         }
     }
 
     ImGui::Separator();
-
-    const char* facingNames[] = { "北 (+Z)", "東 (+X)", "南 (-Z)", "西 (-X)", "上 (+Y)", "下 (-Y)" };
-    int facingIdx = static_cast<int>(editor.PlacementFacing());
-    if (ImGui::Combo("向き", &facingIdx, facingNames, 6)) {
-        editor.PlacementFacing() = static_cast<BlockFacing>(facingIdx);
-    }
-    ImGui::Text("回転角: %d°", QuarterTurnToDegrees(editor.PlacementTurn()));
-    if (ImGui::Button("X +90°")) {
-        RotateBlockAroundWorldAxis(editor.PlacementFacing(), editor.PlacementTurn(), RotateAxis::X, 1);
-    }
-    ImGui::SameLine();
-    if (ImGui::Button("Y +90°")) {
-        RotateBlockAroundWorldAxis(editor.PlacementFacing(), editor.PlacementTurn(), RotateAxis::Y, 1);
-    }
-    ImGui::SameLine();
-    if (ImGui::Button("Z +90°")) {
-        RotateBlockAroundWorldAxis(editor.PlacementFacing(), editor.PlacementTurn(), RotateAxis::Z, 1);
-    }
-    const bool gizmoOpen = editor.IsRotateGizmoVisible();
-    if (gizmoOpen) {
-        ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.22f, 0.58f, 0.42f, 1.0f));
-    }
-    if (ImGui::Button(gizmoOpen ? "3軸回転ギズモを閉じる (R)" : "3軸回転ギズモを表示 (R)")) {
-        editor.ToggleRotateGizmo();
-    }
-    if (gizmoOpen) {
-        ImGui::PopStyleColor();
-    }
-    ImGui::Checkbox("選択時(未選択) WASD で指したブロックを回転", &editor.RotateHoveredOnR());
+    DrawPlacementOrientationSection(editor);
 }
 
 void DrawGridAndIoSection(
@@ -158,33 +176,24 @@ void DrawGridAndIoSection(
         return;
     }
 
-    auto& opts = editor.GetRenderOptions();
-    ImGui::InputInt("編集レイヤー Y", &editor.ActiveLayerY());
-    ImGui::Checkbox("グリッド", &opts.showGrid);
-    ImGui::SameLine();
-    ImGui::Checkbox("枠線表示", &opts.showWireframe);
-    ImGui::Checkbox("向き矢印を表示", &opts.showOrientationIndicators);
+    int layerY = editor.GetActiveLayerY();
+    if (ImGui::InputInt("編集レイヤー Y", &layerY)) {
+        editor.SetActiveLayerY(layerY);
+    }
+    EditorPanelSections::DrawCommonDisplayToggles(editor, true);
 
     ImGui::Separator();
 
     if (ImGui::Button("JSON保存") && openFileDialog) {
-        std::string path = openFileDialog(
-            true,
-            "JSONファイル (*.json)\0*.json\0すべてのファイル (*.*)\0*.*\0",
-            "voxel_map.json",
-            "json");
-        if (!path.empty()) {
+        std::string path;
+        if (openFileDialog(true, FileDialogKind::Json, path) && !path.empty()) {
             editor.SaveToJson(path);
         }
     }
     ImGui::SameLine();
     if (ImGui::Button("JSON読込") && openFileDialog) {
-        std::string path = openFileDialog(
-            false,
-            "JSONファイル (*.json)\0*.json\0すべてのファイル (*.*)\0*.*\0",
-            "voxel_map.json",
-            "json");
-        if (!path.empty()) {
+        std::string path;
+        if (openFileDialog(false, FileDialogKind::Json, path) && !path.empty()) {
             editor.LoadFromJson(path);
         }
     }
@@ -200,10 +209,6 @@ void DrawGridAndIoSection(
 
 } // namespace
 
-void RenderHudOverlay(const VoxelEditor3D& editor, float topOffsetY) {
-    VoxelEditorUICommon::RenderHudOverlay(editor, topOffsetY, false);
-}
-
 void RenderToolsWindow(
     VoxelEditor3D& editor,
     int screenWidth,
@@ -212,23 +217,22 @@ void RenderToolsWindow(
     const MapEditorUICallbacks& callbacks,
     float topOffsetY) {
 
-    const float panelHeight = static_cast<float>(screenHeight) - topOffsetY - 10.0f;
-    VoxelEditorUICommon::DrawEditorPanel(
+    ImGuiWidgets::DrawRightToolsPanel(
         "3Dマップ編集ツール",
-        ImVec2(static_cast<float>(screenWidth - 390), topOffsetY),
-        ImVec2(380.0f, panelHeight > 400.0f ? panelHeight : 640.0f),
-        ImGuiWindowFlags_None,
+        screenWidth,
+        screenHeight,
+        topOffsetY,
         [&]() {
-            VoxelEditorUICommon::DrawCameraAndStatusHeader(editor);
+            EditorPanelSections::DrawCameraAndStatusHeader(editor);
             ImGui::Separator();
 
-            VoxelEditorUICommon::DrawToolAndHistorySection(editor);
+            EditorPanelSections::DrawToolAndHistorySection(editor);
             ImGui::Separator();
 
-            VoxelEditorUICommon::DrawSelectionAndClipboardSection(editor);
+            EditorPanelSections::DrawSelectionAndClipboardSection(editor);
             ImGui::Separator();
 
-            VoxelEditorUICommon::DrawBulkFillSection(editor);
+            EditorPanelSections::DrawBulkFillSection(editor);
             ImGui::Separator();
 
             DrawPaletteSection(editor, openFileDialog, callbacks);

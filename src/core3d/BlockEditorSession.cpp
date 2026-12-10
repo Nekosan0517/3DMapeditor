@@ -1,9 +1,15 @@
 #ifndef NOMINMAX
 #define NOMINMAX
 #endif
-#include "core3d/EditorWorkspace.h"
+#include "core3d/BlockEditorSession.h"
 
+#include "core3d/BlockNameValidator.h"
+#include "core3d/BlockRegistry.h"
+#include "core3d/ModelCache.h"
 #include "core3d/PathUtils.h"
+#include "core3d/UserBlockManager.h"
+#include "core3d/VoxelBounds.h"
+#include "core3d/VoxelEditor3D.h"
 #include <algorithm>
 #include <filesystem>
 
@@ -19,43 +25,62 @@ bool AreSameExistingFile(const std::filesystem::path& a, const std::filesystem::
     return std::filesystem::equivalent(a, b, ec);
 }
 
-int SanitizeResolution(int resolution) {
-    if (resolution <= 8) {
-        return 8;
-    }
-    if (resolution <= 16) {
-        return 16;
-    }
-    return 32;
+VoxelBounds MakeResolutionBounds(int resolution) {
+    return VoxelBounds{ { 0, 0, 0 }, { resolution - 1, resolution - 1, resolution - 1 } };
 }
 
 } // namespace
 
-void EditorWorkspace::StartNewBlock(int resolution) {
-    m_blockResolution = SanitizeResolution(resolution);
-    m_blockName = "新しいブロック";
-    m_blockHasOrientation = true;
-    m_editingSourceBlockId.clear();
-    m_editingSourcePathUtf8.clear();
+BlockEditorSession::BlockEditorSession(
+    VoxelEditor3D& blockEditor,
+    VoxelEditor3D& mapEditor,
+    BlockRegistry& registry,
+    ModelCache& modelCache,
+    UserBlockManager& userBlocks)
+    : m_blockEditor(blockEditor),
+      m_mapEditor(mapEditor),
+      m_registry(registry),
+      m_modelCache(modelCache),
+      m_userBlocks(userBlocks) {
+}
+
+int BlockEditorSession::SanitizeResolution(int resolution) {
+    return std::clamp(resolution, VoxelBlockAssetIO::kMinResolution, VoxelBlockAssetIO::kMaxResolution);
+}
+
+std::string BlockEditorSession::FormatResolutionLabel(int resolution) {
+    const std::string s = std::to_string(resolution);
+    return s + "x" + s + "x" + s;
+}
+
+void BlockEditorSession::ClearPendingOverwrite() {
     m_pendingOverwriteConfirm = false;
     m_pendingOverwriteTargetUtf8.clear();
+}
+
+void BlockEditorSession::StartNewBlock(int resolution) {
+    m_resolution = SanitizeResolution(resolution);
+    m_blockName = "新しいブロック";
+    m_hasOrientation = true;
+    m_editingSourceBlockId.clear();
+    m_editingSourcePathUtf8.clear();
+    ClearPendingOverwrite();
 
     m_blockEditor.GetMap().Clear();
-    ApplyBlockEditorResolutionBounds(m_blockResolution);
+    ApplyResolutionBounds(m_resolution);
     m_blockEditor.SetActiveLayerY(0);
     m_blockEditor.ResetEditorSessionState();
     m_blockEditor.ResetCameraToDefault();
-    m_blockEditor.SetStatusMessage("新規ブロック作成 (" + std::to_string(m_blockResolution) + "x" +
-        std::to_string(m_blockResolution) + "x" + std::to_string(m_blockResolution) + ")");
+    m_blockEditor.SetStatusMessage("新規ブロック作成 (" + FormatResolutionLabel(m_resolution) + ")");
 }
 
-void EditorWorkspace::ChangeBlockResolution(int newResolution) {
+void BlockEditorSession::ChangeResolution(int newResolution) {
     const int sanitized = SanitizeResolution(newResolution);
-    if (sanitized == m_blockResolution) {
+    if (sanitized == m_resolution) {
         return;
     }
-    m_blockResolution = sanitized;
-    ApplyBlockEditorResolutionBounds(m_blockResolution);
+    m_resolution = sanitized;
+    ApplyResolutionBounds(m_resolution);
     const size_t trimmed = m_blockEditor.TrimBlocksToEditBounds();
     if (trimmed > 0) {
         // Clear history when out-of-bounds voxels were truncated to avoid restoring invalid coordinates.
@@ -63,15 +88,14 @@ void EditorWorkspace::ChangeBlockResolution(int newResolution) {
     }
     m_blockEditor.ResetCameraToDefault();
 
-    std::string msg = "解像度を " + std::to_string(m_blockResolution) + "x" +
-        std::to_string(m_blockResolution) + "x" + std::to_string(m_blockResolution) + " に変更";
+    std::string msg = "解像度を " + FormatResolutionLabel(m_resolution) + " に変更";
     if (trimmed > 0) {
         msg += "（範囲外 " + std::to_string(trimmed) + " 個を削除）";
     }
     m_blockEditor.SetStatusMessage(msg);
 }
 
-bool EditorWorkspace::OpenUserBlockInEditor(const std::string& blockId) {
+bool BlockEditorSession::OpenUserBlock(const std::string& blockId) {
     const BlockDefinition* def = m_registry.Find(blockId);
     if (!def || def->sourceKind != BlockSourceKind::UserVoxel || def->sourceFilePath.empty()) {
         m_mapEditor.SetStatusMessage("編集対象のユーザーブロックが見つかりません");
@@ -86,49 +110,45 @@ bool EditorWorkspace::OpenUserBlockInEditor(const std::string& blockId) {
         return false;
     }
 
-    m_blockResolution = SanitizeResolution(asset.resolution);
+    m_resolution = SanitizeResolution(asset.resolution);
     m_blockName = asset.name;
     m_blockCategory = category;
-    m_blockHasOrientation = asset.hasOrientation;
+    m_hasOrientation = asset.hasOrientation;
     m_editingSourceBlockId = def->id;
     m_editingSourcePathUtf8 = def->sourceFilePath;
-    m_pendingOverwriteConfirm = false;
-    m_pendingOverwriteTargetUtf8.clear();
+    ClearPendingOverwrite();
 
+    const VoxelBounds bounds = MakeResolutionBounds(m_resolution);
     auto& map = m_blockEditor.GetMap();
     map.Clear();
     for (const auto& cell : asset.voxels) {
-        if (cell.coord.x < 0 || cell.coord.x >= m_blockResolution ||
-            cell.coord.y < 0 || cell.coord.y >= m_blockResolution ||
-            cell.coord.z < 0 || cell.coord.z >= m_blockResolution) {
+        if (!bounds.Contains(cell.coord)) {
             continue;
         }
         VoxelBlock b;
         b.coord = cell.coord;
-        b.blockId = "voxel_paint";
+        b.blockId = kPaintVoxelBlockId;
         b.useCustomColor = true;
         b.customColor = cell.color;
         map.SetBlock(b);
     }
 
-    ApplyBlockEditorResolutionBounds(m_blockResolution);
+    ApplyResolutionBounds(m_resolution);
     m_blockEditor.SetActiveLayerY(0);
     m_blockEditor.ResetEditorSessionState();
     m_blockEditor.ResetCameraToDefault();
     m_blockEditor.SetStatusMessage("ブロック読込完了: " + m_blockName +
         " (" + std::to_string(map.GetBlockCount()) + " ボクセル)");
-
-    SwitchTab(WorkspaceTab::BlockEditor);
     return true;
 }
 
-bool EditorWorkspace::RequestSaveCurrentBlock() {
+bool BlockEditorSession::RequestSave() {
     if (m_blockEditor.GetMap().GetBlockCount() == 0) {
         m_blockEditor.SetStatusMessage("登録失敗: ボクセルを1個以上配置してください");
         return false;
     }
 
-    const std::string normalizedName = PathUtils::NormalizeBlockName(m_blockName);
+    const std::string normalizedName = BlockNameValidator::NormalizeBlockName(m_blockName);
     std::filesystem::path targetPath;
     std::string err;
     if (!m_userBlocks.ResolveVoxelBlockPath(m_blockCategory, normalizedName, targetPath, &err)) {
@@ -147,53 +167,39 @@ bool EditorWorkspace::RequestSaveCurrentBlock() {
         return false;
     }
 
-    return ExecuteSaveCurrentBlock();
+    return ExecuteSave();
 }
 
-bool EditorWorkspace::ConfirmOverwriteSave() {
-    m_pendingOverwriteConfirm = false;
-    m_pendingOverwriteTargetUtf8.clear();
+bool BlockEditorSession::ConfirmOverwriteSave() {
+    ClearPendingOverwrite();
     m_blockEditor.OnActivated();
-    return ExecuteSaveCurrentBlock();
+    return ExecuteSave();
 }
 
-void EditorWorkspace::CancelOverwriteSave() {
-    m_pendingOverwriteConfirm = false;
-    m_pendingOverwriteTargetUtf8.clear();
+void BlockEditorSession::CancelOverwriteSave() {
+    ClearPendingOverwrite();
     m_blockEditor.OnActivated();
     m_blockEditor.SetStatusMessage("上書き保存をキャンセルしました");
 }
 
-std::string EditorWorkspace::BuildPreviewRelativeSavePath() const {
-    const std::string normalizedCategory = PathUtils::NormalizeSubfolderInput(m_blockCategory);
-    const std::string normalizedName = PathUtils::NormalizeBlockName(m_blockName);
-    std::string rel = "user_blocks/";
-    if (!normalizedCategory.empty()) {
-        rel += normalizedCategory + "/";
-    }
-    rel += normalizedName + VoxelBlockAssetIO::kExtension;
-    return rel;
+std::string BlockEditorSession::BuildPreviewRelativeSavePath() const {
+    return m_userBlocks.BuildPreviewRelativeSavePath(m_blockCategory, m_blockName);
 }
 
-bool EditorWorkspace::ExecuteSaveCurrentBlock() {
-    const VoxelBlockAsset asset = BuildAssetFromBlockEditor();
+bool BlockEditorSession::ExecuteSave() {
+    const VoxelBlockAsset asset = BuildAssetFromEditor();
     std::string savedBlockId;
     std::string savedPathUtf8;
     std::string err;
 
     if (!m_userBlocks.SaveVoxelBlock(
-            m_blockCategory,
-            asset,
-            m_registry,
-            m_modelCache,
-            &savedBlockId,
-            &savedPathUtf8,
-            &err)) {
+            m_blockCategory, asset, m_registry, m_modelCache,
+            &savedBlockId, &savedPathUtf8, &err)) {
         m_blockEditor.SetStatusMessage("登録失敗: " + err);
         return false;
     }
 
-    m_blockCategory = PathUtils::NormalizeSubfolderInput(m_blockCategory);
+    m_blockCategory = BlockNameValidator::NormalizeSubfolderInput(m_blockCategory);
     m_editingSourceBlockId = savedBlockId;
     m_editingSourcePathUtf8 = savedPathUtf8;
 
@@ -205,37 +211,33 @@ bool EditorWorkspace::ExecuteSaveCurrentBlock() {
     return true;
 }
 
-VoxelBlockAsset EditorWorkspace::BuildAssetFromBlockEditor() const {
+VoxelBlockAsset BlockEditorSession::BuildAssetFromEditor() const {
     VoxelBlockAsset asset;
-    asset.name = PathUtils::NormalizeBlockName(m_blockName);
-    asset.resolution = m_blockResolution;
-    asset.hasOrientation = m_blockHasOrientation;
+    asset.name = BlockNameValidator::NormalizeBlockName(m_blockName);
+    asset.resolution = m_resolution;
+    asset.hasOrientation = m_hasOrientation;
 
+    const VoxelBounds bounds = MakeResolutionBounds(m_resolution);
     const auto& blockMap = m_blockEditor.GetMap().GetBlockMap();
     asset.voxels.reserve(blockMap.size());
     for (const auto& [coord, b] : blockMap) {
-        if (coord.x < 0 || coord.x >= m_blockResolution ||
-            coord.y < 0 || coord.y >= m_blockResolution ||
-            coord.z < 0 || coord.z >= m_blockResolution) {
+        if (!bounds.Contains(coord)) {
             continue;
         }
         VoxelBlockCell cell;
         cell.coord = coord;
-        cell.color = b.useCustomColor ? b.customColor : ColorRGB{ 200, 200, 200 };
+        cell.color = b.useCustomColor ? b.customColor : kDefaultPaintColor;
         asset.voxels.push_back(cell);
     }
 
     std::sort(asset.voxels.begin(), asset.voxels.end(), [](const VoxelBlockCell& a, const VoxelBlockCell& b) {
-        if (a.coord.y != b.coord.y) return a.coord.y < b.coord.y;
-        if (a.coord.z != b.coord.z) return a.coord.z < b.coord.z;
-        return a.coord.x < b.coord.x;
+        return a.coord < b.coord;
     });
     return asset;
 }
 
-void EditorWorkspace::ApplyBlockEditorResolutionBounds(int resolution) {
-    const VoxelBounds bounds{ { 0, 0, 0 }, { resolution - 1, resolution - 1, resolution - 1 } };
-    m_blockEditor.SetEditBounds(bounds);
+void BlockEditorSession::ApplyResolutionBounds(int resolution) {
+    m_blockEditor.SetEditBounds(MakeResolutionBounds(resolution));
 }
 
 } // namespace Core3D

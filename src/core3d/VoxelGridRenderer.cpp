@@ -4,48 +4,29 @@
 #include "core3d/VoxelGridRenderer.h"
 
 #include "DxLib.h"
+#include "core3d/DxRenderUtil.h"
+#include "core3d/VoxelRenderer3D.h"
+#include "core3d/VoxelTransform.h"
 
 namespace Core3D {
 
 namespace {
 
 void DrawGridPlaneQuad(
-    const VECTOR& p0,
-    const VECTOR& p1,
-    const VECTOR& p2,
-    const VECTOR& p3,
-    int r,
-    int g,
-    int b,
-    int alpha) {
+    const VECTOR& p0, const VECTOR& p1, const VECTOR& p2, const VECTOR& p3,
+    int r, int g, int b, int alpha) {
 
     const COLOR_U8 dif = GetColorU8(r, g, b, 255);
     const COLOR_U8 spc = GetColorU8(0, 0, 0, 0);
     const VECTOR norm = VGet(0.0f, 1.0f, 0.0f);
 
-    auto makeVert = [&](const VECTOR& pos) {
-        VERTEX3D v{};
-        v.pos = pos;
-        v.norm = norm;
-        v.dif = dif;
-        v.spc = spc;
-        return v;
-    };
+    ScopedBackCulling noCull(false);
+    ScopedZWrite noZWrite(false);
 
-    VERTEX3D verts[6] = {
-        makeVert(p0), makeVert(p1), makeVert(p2),
-        makeVert(p0), makeVert(p2), makeVert(p3)
-    };
-
-    SetUseLighting(FALSE);
-    SetUseBackCulling(FALSE);
-    SetWriteZBuffer3D(FALSE);
-    SetDrawBlendMode(DX_BLENDMODE_ALPHA, alpha);
-    DrawPolygon3D(verts, 2, DX_NONE_GRAPH, TRUE);
-    SetDrawBlendMode(DX_BLENDMODE_NOBLEND, 0);
-    SetWriteZBuffer3D(TRUE);
-    SetUseBackCulling(TRUE);
-    SetUseLighting(TRUE);
+    DynamicMeshBatch& batch = VoxelRenderer3D::GetScratchBatch();
+    batch.Clear();
+    batch.AppendQuad(p0, p1, p2, p3, dif, norm, spc);
+    batch.FlushTriangles(DX_NONE_GRAPH, TRUE, alpha);
 }
 
 void DrawOriginAxes(float ox, float oy, float oz, float voxelSize, bool accent) {
@@ -60,19 +41,9 @@ void DrawOriginAxes(float ox, float oy, float oz, float voxelSize, bool accent) 
 }
 
 void DrawHorizontalGrid(
-    int centerX,
-    int centerZ,
-    int planeGridY,
-    float yBias,
-    float voxelSize,
-    int extent,
-    int quadR,
-    int quadG,
-    int quadB,
-    int quadAlpha,
-    unsigned int minorColor,
-    unsigned int majorColor,
-    bool accentAxes) {
+    int centerX, int centerZ, int planeGridY, float yBias, float voxelSize, int extent,
+    int quadR, int quadG, int quadB, int quadAlpha,
+    unsigned int minorColor, unsigned int majorColor, bool accentAxes) {
 
     const float planeY = (static_cast<float>(planeGridY) - 0.5f) * voxelSize;
     const float minX = (static_cast<float>(centerX - extent) - 0.5f) * voxelSize;
@@ -80,18 +51,16 @@ void DrawHorizontalGrid(
     const float minZ = (static_cast<float>(centerZ - extent) - 0.5f) * voxelSize;
     const float maxZ = (static_cast<float>(centerZ + extent) + 0.5f) * voxelSize;
 
+    ScopedLighting noLight(false);
     DrawGridPlaneQuad(
-        VGet(minX, planeY, minZ),
-        VGet(maxX, planeY, minZ),
-        VGet(maxX, planeY, maxZ),
-        VGet(minX, planeY, maxZ),
+        VGet(minX, planeY, minZ), VGet(maxX, planeY, minZ),
+        VGet(maxX, planeY, maxZ), VGet(minX, planeY, maxZ),
         quadR, quadG, quadB, quadAlpha);
 
     for (int i = -extent; i <= extent + 1; ++i) {
         const unsigned int col = (i % 5 == 0) ? majorColor : minorColor;
         const float xPos = (static_cast<float>(centerX + i) - 0.5f) * voxelSize;
         const float zPos = (static_cast<float>(centerZ + i) - 0.5f) * voxelSize;
-
         DrawLine3D(VGet(minX, planeY, zPos), VGet(maxX, planeY, zPos), col);
         DrawLine3D(VGet(xPos, planeY, minZ), VGet(xPos, planeY, maxZ), col);
     }
@@ -100,8 +69,7 @@ void DrawHorizontalGrid(
         static_cast<float>(centerX) * voxelSize,
         planeY + yBias,
         static_cast<float>(centerZ) * voxelSize,
-        voxelSize,
-        accentAxes);
+        voxelSize, accentAxes);
 }
 
 } // namespace
@@ -109,33 +77,25 @@ void DrawHorizontalGrid(
 void VoxelGridRenderer::DrawGrid(int activeLayerY, float voxelSize, int gridHalfExtent) {
     DrawHorizontalGrid(
         0, 0, activeLayerY, 0.01f, voxelSize, gridHalfExtent,
-        120, 125, 135, 48,
-        GetColor(65, 68, 75), GetColor(105, 112, 125),
-        false);
+        120, 125, 135, 48, GetColor(65, 68, 75), GetColor(105, 112, 125), false);
 }
 
 void VoxelGridRenderer::DrawBoundedGrid(
-    const VoxelBounds& bounds,
-    int activeLayerY,
-    float voxelSize,
-    bool drawGridPlane) {
+    const VoxelBounds& bounds, int activeLayerY, float voxelSize, bool drawGridPlane) {
 
-    const float minX = (static_cast<float>(bounds.min.x) - 0.5f) * voxelSize;
-    const float maxX = (static_cast<float>(bounds.max.x) + 0.5f) * voxelSize;
-    const float minY = (static_cast<float>(bounds.min.y) - 0.5f) * voxelSize;
-    const float maxY = (static_cast<float>(bounds.max.y) + 0.5f) * voxelSize;
-    const float minZ = (static_cast<float>(bounds.min.z) - 0.5f) * voxelSize;
-    const float maxZ = (static_cast<float>(bounds.max.z) + 0.5f) * voxelSize;
+    VECTOR boxMin{}, boxMax{};
+    BoundsToWorldAABB(bounds, voxelSize, voxelSize * 0.5f, boxMin, boxMax);
+    const float minX = boxMin.x, maxX = boxMax.x;
+    const float minY = boxMin.y, maxY = boxMax.y;
+    const float minZ = boxMin.z, maxZ = boxMax.z;
 
-    SetUseLighting(FALSE);
+    ScopedLighting noLight(false);
 
     if (drawGridPlane) {
         const float planeY = (static_cast<float>(activeLayerY) - 0.5f) * voxelSize;
         DrawGridPlaneQuad(
-            VGet(minX, planeY, minZ),
-            VGet(maxX, planeY, minZ),
-            VGet(maxX, planeY, maxZ),
-            VGet(minX, planeY, maxZ),
+            VGet(minX, planeY, minZ), VGet(maxX, planeY, minZ),
+            VGet(maxX, planeY, maxZ), VGet(minX, planeY, maxZ),
             110, 125, 145, 44);
 
         const unsigned int minorColor = GetColor(68, 74, 86);
@@ -171,24 +131,17 @@ void VoxelGridRenderer::DrawBoundedGrid(
     DrawLine3D(VGet(midX, minY, arrowTipZ), VGet(midX + arrowHalfW, minY, arrowTipZ - arrowLen * 0.45f), frontColor);
 
     DrawOriginAxes(minX, minY + 0.01f, minZ, voxelSize, true);
-    SetUseLighting(TRUE);
 }
 
 void VoxelGridRenderer::DrawFillOriginGrid(const VoxelCoord& origin, float voxelSize, int gridHalfExtent) {
     DrawHorizontalGrid(
         origin.x, origin.z, origin.y, 0.015f, voxelSize, gridHalfExtent,
-        95, 130, 145, 52,
-        GetColor(55, 92, 108), GetColor(90, 170, 200),
-        true);
+        95, 130, 145, 52, GetColor(55, 92, 108), GetColor(90, 170, 200), true);
 }
 
 void VoxelGridRenderer::DrawFillVerticalGrid(
-    const VoxelCoord& origin,
-    const VoxelCoord& planeEnd,
-    int currentY,
-    bool useXYPlane,
-    float voxelSize,
-    int gridHalfExtent) {
+    const VoxelCoord& origin, const VoxelCoord& planeEnd, int currentY,
+    bool useXYPlane, float voxelSize, int gridHalfExtent) {
 
     const int hExtent = (gridHalfExtent < 8) ? gridHalfExtent : 8;
     const int vExtent = gridHalfExtent;
@@ -219,11 +172,9 @@ void VoxelGridRenderer::DrawFillVerticalGrid(
         return useXYPlane ? VGet(h, y, fixedCoord) : VGet(fixedCoord, y, h);
     };
 
+    ScopedLighting noLight(false);
     DrawGridPlaneQuad(
-        makePt(minH, minY),
-        makePt(maxH, minY),
-        makePt(maxH, maxY),
-        makePt(minH, maxY),
+        makePt(minH, minY), makePt(maxH, minY), makePt(maxH, maxY), makePt(minH, maxY),
         95, 140, 130, 56);
 
     for (int i = -hExtent; i <= hExtent + 1; ++i) {

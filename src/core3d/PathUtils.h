@@ -1,6 +1,7 @@
 #pragma once
 
 #include <filesystem>
+#include <span>
 #include <string>
 
 namespace Core3D {
@@ -25,15 +26,11 @@ std::string NormalizeRelativeSlashPath(const std::filesystem::path& relPath);
 std::string ToLowerAscii(std::string text);
 bool EndsWithCaseInsensitive(const std::string& value, const std::string& suffix);
 
-// Validates a user-entered block name for use as a Windows filename stem (Japanese UTF-8 allowed).
-std::string NormalizeBlockName(const std::string& name);
-bool IsValidBlockName(const std::string& name, std::string* outReason = nullptr);
-
-// Validates a user-entered relative subfolder path (empty is allowed; '/' or '\' segments supported).
-bool IsValidSubfolderPath(const std::string& subfolder, std::string* outReason = nullptr);
-
-// Splits and normalizes a valid subfolder path into canonical '/' separated UTF-8 (no leading/trailing slash).
-std::string NormalizeSubfolderInput(const std::string& subfolder);
+// Canonical list of supported external 3D model extensions (lowercase with leading '.').
+std::span<const char* const> GetSupportedModelExtensions();
+bool IsSupportedModelExtension(const std::filesystem::path& path);
+// Builds a Win32 file-dialog filter string (embedded NULs; c_str() supplies the final NUL).
+std::string BuildSupportedModelDialogFilter();
 
 // Opens the specified directory in Windows Explorer.
 bool OpenFolderInExplorer(const std::filesystem::path& dir);

@@ -1,16 +1,16 @@
 #pragma once
+
+#include <cstdint>
 #include <string>
 
-// Win32 のファイル選択ダイアログ (GetOpenFileNameA / GetSaveFileNameA) の薄いラッパー。
-// キャンセル時は空文字列を返す。
+namespace Core3D {
+enum class FileDialogKind : uint8_t;
+}
+
+// Win32 のファイル選択ダイアログ (GetOpenFileNameW / GetSaveFileNameW) ラッパー。
+// 確定時は outPath に UTF-8 パスを格納して true、キャンセル時は false を返す。
 namespace FileDialog {
 
-constexpr const char* kJsonFilter  = "JSON Files (*.json)\0*.json\0All Files (*.*)\0*.*\0";
-constexpr const char* kModelFilter = "3D Models (*.fbx;*.gltf;*.glb;*.obj;*.dae)\0*.fbx;*.gltf;*.glb;*.obj;*.dae\0All Files (*.*)\0*.*\0";
-
-std::string Show(bool isSave,
-                 const char* filter = kJsonFilter,
-                 const char* defaultName = "voxel_map.json",
-                 const char* defaultExt = "json");
+bool Show(bool isSave, Core3D::FileDialogKind kind, std::string& outPath);
 
 } // namespace FileDialog

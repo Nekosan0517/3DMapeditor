@@ -2,6 +2,7 @@
 
 #include "DxLib.h"
 #include "core3d/BlockRegistry.h"
+#include "core3d/GpuMeshBuffer.h"
 #include "core3d/ModelCache.h"
 #include "core3d/VoxelMap.h"
 #include <cstdint>
@@ -14,27 +15,8 @@ namespace Core3D {
 struct VoxelRenderStats {
     size_t totalChunks = 0;
     size_t visibleChunks = 0;
-    size_t rebuiltChunksThisFrame = 0;
     size_t drawnTriangles = 0;
     size_t drawCalls = 0;
-};
-
-struct GpuSubMesh {
-    int vertexBufHandle = -1;
-    int indexBufHandle = -1;
-    int vertexCount = 0;
-    int triangleCount = 0;
-
-    GpuSubMesh() = default;
-    ~GpuSubMesh();
-    GpuSubMesh(const GpuSubMesh&) = delete;
-    GpuSubMesh& operator=(const GpuSubMesh&) = delete;
-    GpuSubMesh(GpuSubMesh&& other) noexcept;
-    GpuSubMesh& operator=(GpuSubMesh&& other) noexcept;
-
-    void Release();
-    bool Upload(const std::vector<VERTEX3D>& vertices, const std::vector<unsigned short>& indices);
-    bool IsValid() const { return vertexBufHandle != -1 && indexBufHandle != -1 && triangleCount > 0; }
 };
 
 struct ChunkModelInstance {
@@ -46,16 +28,15 @@ struct ChunkUserVoxelInstance {
     std::shared_ptr<const ModelData3D> model;
     MATRIX world{};
     uint8_t visibleLocalFaceMask = 0x3Fu;
-    bool drawInterior = true;
 };
 
 struct ChunkRenderData {
     VECTOR worldMin{};
     VECTOR worldMax{};
-    std::vector<GpuSubMesh> solidMeshes;
-    std::vector<GpuSubMesh> userVoxelMeshes;
+    std::vector<GpuMeshBuffer> solidMeshes;
+    std::vector<GpuMeshBuffer> userVoxelMeshes;
     std::vector<ChunkUserVoxelInstance> userVoxelInstances;
-    std::vector<GpuSubMesh> orientationMeshes;
+    std::vector<GpuMeshBuffer> orientationMeshes;
     std::vector<ChunkModelInstance> externalModels;
 };
 

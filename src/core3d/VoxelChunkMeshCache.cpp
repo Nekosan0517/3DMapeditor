@@ -3,76 +3,29 @@
 #endif
 #include "core3d/VoxelChunkMeshCache.h"
 
+#include "core3d/DxRenderUtil.h"
+#include "core3d/ModelRenderer.h"
 #include "core3d/VoxelChunkMeshBuilder.h"
+#include <optional>
 
 namespace Core3D {
 
-GpuSubMesh::~GpuSubMesh() {
-    Release();
-}
+namespace {
 
-GpuSubMesh::GpuSubMesh(GpuSubMesh&& other) noexcept
-    : vertexBufHandle(other.vertexBufHandle),
-      indexBufHandle(other.indexBufHandle),
-      vertexCount(other.vertexCount),
-      triangleCount(other.triangleCount) {
-    other.vertexBufHandle = -1;
-    other.indexBufHandle = -1;
-    other.vertexCount = 0;
-    other.triangleCount = 0;
-}
+void DrawSubMeshList(
+    const std::vector<GpuMeshBuffer>& meshes,
+    int graphHandle,
+    VoxelRenderStats& outStats) {
 
-GpuSubMesh& GpuSubMesh::operator=(GpuSubMesh&& other) noexcept {
-    if (this != &other) {
-        Release();
-        vertexBufHandle = other.vertexBufHandle;
-        indexBufHandle = other.indexBufHandle;
-        vertexCount = other.vertexCount;
-        triangleCount = other.triangleCount;
-        other.vertexBufHandle = -1;
-        other.indexBufHandle = -1;
-        other.vertexCount = 0;
-        other.triangleCount = 0;
-    }
-    return *this;
-}
-
-void GpuSubMesh::Release() {
-    if (DxLib_IsInit() == TRUE) {
-        if (vertexBufHandle != -1) {
-            DeleteVertexBuffer(vertexBufHandle);
-        }
-        if (indexBufHandle != -1) {
-            DeleteIndexBuffer(indexBufHandle);
+    for (const auto& sub : meshes) {
+        if (sub.Draw(graphHandle, FALSE)) {
+            outStats.drawnTriangles += static_cast<size_t>(sub.GetTriangleCount());
+            ++outStats.drawCalls;
         }
     }
-    vertexBufHandle = -1;
-    indexBufHandle = -1;
-    vertexCount = 0;
-    triangleCount = 0;
 }
 
-bool GpuSubMesh::Upload(const std::vector<VERTEX3D>& vertices, const std::vector<unsigned short>& indices) {
-    Release();
-    if (vertices.empty() || indices.size() < 3) {
-        return false;
-    }
-
-    const int vNum = static_cast<int>(vertices.size());
-    const int iNum = static_cast<int>(indices.size());
-    vertexBufHandle = CreateVertexBuffer(vNum, DX_VERTEX_TYPE_NORMAL_3D);
-    indexBufHandle = CreateIndexBuffer(iNum, DX_INDEX_TYPE_16BIT);
-    if (vertexBufHandle == -1 || indexBufHandle == -1) {
-        Release();
-        return false;
-    }
-
-    SetVertexBufferData(0, vertices.data(), vNum, vertexBufHandle);
-    SetIndexBufferData(0, indices.data(), iNum, indexBufHandle);
-    vertexCount = vNum;
-    triangleCount = iNum / 3;
-    return true;
-}
+} // namespace
 
 VoxelChunkRenderCache::~VoxelChunkRenderCache() {
     Release();
@@ -158,39 +111,16 @@ void VoxelChunkRenderCache::Draw(
     outStats.visibleChunks = visible.size();
 
     for (const ChunkRenderData* chunk : visible) {
-        for (const auto& sub : chunk->solidMeshes) {
-            if (!sub.IsValid()) {
-                continue;
-            }
-            DrawPolygonIndexed3D_UseVertexBuffer(
-                sub.vertexBufHandle,
-                sub.indexBufHandle,
-                solidGraphHandle,
-                FALSE);
-            outStats.drawnTriangles += static_cast<size_t>(sub.triangleCount);
-            ++outStats.drawCalls;
-        }
-
-        for (const auto& sub : chunk->userVoxelMeshes) {
-            if (!sub.IsValid()) {
-                continue;
-            }
-            DrawPolygonIndexed3D_UseVertexBuffer(
-                sub.vertexBufHandle,
-                sub.indexBufHandle,
-                DX_NONE_GRAPH,
-                FALSE);
-            outStats.drawnTriangles += static_cast<size_t>(sub.triangleCount);
-            ++outStats.drawCalls;
-        }
+        DrawSubMeshList(chunk->solidMeshes, solidGraphHandle, outStats);
+        DrawSubMeshList(chunk->userVoxelMeshes, DX_NONE_GRAPH, outStats);
 
         for (const auto& inst : chunk->externalModels) {
             if (!inst.model) {
                 continue;
             }
-            ModelLoader::DrawTransformed(*inst.model, inst.world);
-            outStats.drawnTriangles += inst.model->totalTriangles;
-            outStats.drawCalls += inst.model->meshes.size();
+            const ModelDrawStats drawn = ModelRenderer::DrawTransformed(*inst.model, inst.world);
+            outStats.drawnTriangles += drawn.triangles;
+            outStats.drawCalls += drawn.drawCalls;
         }
     }
 
@@ -202,13 +132,10 @@ void VoxelChunkRenderCache::Draw(
             }
             SetTransformToWorld(&inst.world);
             worldTransformDirty = true;
-            outStats.drawnTriangles += ModelLoader::DrawWithFaceMask(
-                *inst.model,
-                inst.visibleLocalFaceMask,
-                inst.drawInterior,
-                outStats.drawCalls,
-                DX_NONE_GRAPH,
-                FALSE);
+            const ModelDrawStats drawn = ModelRenderer::DrawWithFaceMask(
+                *inst.model, inst.visibleLocalFaceMask, DX_NONE_GRAPH, FALSE);
+            outStats.drawnTriangles += drawn.triangles;
+            outStats.drawCalls += drawn.drawCalls;
         }
     }
     if (worldTransformDirty) {
@@ -217,32 +144,17 @@ void VoxelChunkRenderCache::Draw(
     }
 
     if (showOrientationIndicators) {
-        bool toggledState = false;
+        std::optional<ScopedLighting> lightingGuard;
+        std::optional<ScopedBackCulling> cullingGuard;
         for (const ChunkRenderData* chunk : visible) {
             if (chunk->orientationMeshes.empty()) {
                 continue;
             }
-            if (!toggledState) {
-                SetUseLighting(FALSE);
-                SetUseBackCulling(FALSE);
-                toggledState = true;
+            if (!lightingGuard) {
+                lightingGuard.emplace(false);
+                cullingGuard.emplace(false);
             }
-            for (const auto& sub : chunk->orientationMeshes) {
-                if (!sub.IsValid()) {
-                    continue;
-                }
-                DrawPolygonIndexed3D_UseVertexBuffer(
-                    sub.vertexBufHandle,
-                    sub.indexBufHandle,
-                    DX_NONE_GRAPH,
-                    FALSE);
-                outStats.drawnTriangles += static_cast<size_t>(sub.triangleCount);
-                ++outStats.drawCalls;
-            }
-        }
-        if (toggledState) {
-            SetUseBackCulling(TRUE);
-            SetUseLighting(TRUE);
+            DrawSubMeshList(chunk->orientationMeshes, DX_NONE_GRAPH, outStats);
         }
     }
 }

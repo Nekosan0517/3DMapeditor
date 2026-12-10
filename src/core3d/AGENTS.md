@@ -6,17 +6,22 @@
 - **サイズ原則**: 新規・既存問わず 400行厳守（250行超を目安に責務分離）
 - **`VoxelEditor3D` / `EditorWorkspace` 実装配置**:
   - ワークスペース統括・タブ切替・自動スキャン連携: `EditorWorkspace.cpp`
-  - ブロック編集セッション・保存・上書き確認・読込: `EditorWorkspaceBlockOps.cpp`
-  - 統括・更新・ホバー・入力状態: `VoxelEditor3D.cpp`
-  - 状態スナップショット・履歴統合・ツール状態遷移: `VoxelEditorState.cpp`
+  - ブロック編集セッション・解像度境界・保存・上書き確認・読込: `BlockEditorSession.h` / `.cpp`
+  - 統括・更新・ホバー・ツール状態型: `VoxelEditor3D.cpp`, `VoxelEditorTypes.h`
+  - 入力スナップショット・エッジ検知・抑止: `EditorInputState.h` / `.cpp`
+  - 状態スナップショット・履歴統合（Undo/Redo・`CommitMapMutations`）・ツール状態遷移: `VoxelEditorState.cpp`
   - 編集制約・カラーモード・スポイト・アクティブ化: `VoxelEditorMode.cpp`
-  - 描画統括（3Dパス・UI呼出）: `VoxelEditorRender.cpp`
+  - 描画統括（3Dパス・プレビュー・回転ギズモ描画）: `VoxelEditorRender.cpp`
   - キーボードショートカット: `VoxelEditorShortcuts.cpp`
   - マウス操作・ツールクリック・ドラッグ: `VoxelEditorInput.cpp`
-  - 基本編集・選択・Undo/Redo: `VoxelEditorActions.cpp`
+  - 基本編集（配置・削除・回転・移動・選択・フォーカス）: `VoxelEditorActions.cpp`
   - 回転モード・3軸90°回転ギズモ操作: `VoxelEditorRotateOps.cpp`
   - Fill 範囲・形状操作: `VoxelEditorFillOps.cpp`
-  - コピペ・デモ・JSON・モデル登録: `VoxelEditorBulkOps.cpp`
-  - ImGui 共通コンポーネント: `VoxelEditorUICommon.cpp`
+  - クリップボード操作（コピー・切取・貼付）: `VoxelEditorClipboard.cpp`
+  - シーン操作（デモ・全消去・JSON・モデル登録）: `VoxelEditorBulkOps.cpp`
+  - ワークスペース UI 統括・モード切替タブバー: `WorkspaceUI.h` / `.cpp`
+  - 汎用 ImGui ウィジェット・キャッシュ付カテゴリ一覧: `ImGuiWidgets.h` / `.cpp`
+  - 共通ツールパネルセクション: `EditorPanelSections.h` / `.cpp`
+  - モード非依存 HUD オーバーレイ: `EditorHudOverlay.h` / `.cpp`
   - マップ編集 ImGui パネル: `VoxelEditorUI.cpp`
-  - タブバー・ブロック編集 ImGui パネル: `BlockEditorUI.cpp`
+  - ブロック編集 ImGui パネル・上書き確認: `BlockEditorUI.cpp`

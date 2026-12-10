@@ -3,10 +3,10 @@
 #endif
 #include "core3d/VoxelBlockAsset.h"
 
+#include "core3d/JsonFileIO.h"
 #include "core3d/PathUtils.h"
 #include <algorithm>
 #include <cstdint>
-#include <fstream>
 #include <nlohmann/json.hpp>
 
 namespace Core3D {
@@ -33,18 +33,6 @@ bool SaveToJson(
     const VoxelBlockAsset& asset,
     std::string* outError) {
 
-    std::error_code ec;
-    const auto parent = filePath.parent_path();
-    if (!parent.empty() && !std::filesystem::exists(parent, ec)) {
-        std::filesystem::create_directories(parent, ec);
-        if (ec) {
-            if (outError) {
-                *outError = "フォルダの作成に失敗しました";
-            }
-            return false;
-        }
-    }
-
     json root;
     root["format"] = "3d-voxel-block";
     root["version"] = 1;
@@ -65,22 +53,7 @@ bool SaveToJson(
     }
     root["voxels"] = std::move(voxelArray);
 
-    std::ofstream ofs(filePath, std::ios::binary | std::ios::trunc);
-    if (!ofs.is_open()) {
-        if (outError) {
-            *outError = "ブロックファイルを開けませんでした";
-        }
-        return false;
-    }
-
-    ofs << root.dump();
-    if (!ofs.good()) {
-        if (outError) {
-            *outError = "ブロックファイルの書き込みに失敗しました";
-        }
-        return false;
-    }
-    return true;
+    return JsonFileIO::WriteJsonFile(filePath, root, { -1, true }, outError);
 }
 
 bool LoadFromJson(
@@ -88,23 +61,12 @@ bool LoadFromJson(
     VoxelBlockAsset& outAsset,
     std::string* outError) {
 
-    std::ifstream ifs(filePath, std::ios::binary);
-    if (!ifs.is_open()) {
-        if (outError) {
-            *outError = "ブロックファイルを開けませんでした";
-        }
+    json root;
+    if (!JsonFileIO::ReadJsonFile(filePath, root, "voxels", outError)) {
         return false;
     }
 
     try {
-        json root = json::parse(ifs);
-        if (!root.is_object() || !root.contains("voxels") || !root["voxels"].is_array()) {
-            if (outError) {
-                *outError = "ブロックJSONの形式が不正です";
-            }
-            return false;
-        }
-
         VoxelBlockAsset parsed;
         parsed.name = root.value("name", std::string{});
         if (parsed.name.empty()) {
@@ -137,9 +99,9 @@ bool LoadFromJson(
         outAsset = std::move(parsed);
         return true;
     }
-    catch (const json::exception&) {
+    catch (const nlohmann::json::exception& e) {
         if (outError) {
-            *outError = "ブロックJSONの解析に失敗しました";
+            *outError = std::string("ブロックJSONの形式が不正です: ") + e.what();
         }
         return false;
     }
