@@ -116,7 +116,7 @@ void EditorWorkspace::SwitchTab(WorkspaceTab tab) {
 
 void EditorWorkspace::ForceRescanUserBlocks() {
     const std::string prevSelectedId = m_mapEditor.GetSelectedBlockId();
-    const auto scan = m_userBlocks.PollAndSync(m_registry, m_modelCache, true);
+    const auto scan = m_userBlocks.PollAndSync(m_registry, m_modelCache, true, true);
     m_mapEditor.SyncSelectedBlockById(prevSelectedId);
 
     const std::string msg = "ユーザーブロック再スキャン完了 (自作: " +

@@ -35,6 +35,33 @@ void BlockRegistry::Register(const BlockDefinition& def) {
 }
 
 void BlockRegistry::SyncUserBlocks(const std::vector<BlockDefinition>& userDefs) {
+    auto defsEqual = [](const BlockDefinition& a, const BlockDefinition& b) {
+        return a.id == b.id &&
+               a.displayName == b.displayName &&
+               a.color.r == b.color.r && a.color.g == b.color.g && a.color.b == b.color.b &&
+               a.hasOrientation == b.hasOrientation &&
+               a.defaultModelPath == b.defaultModelPath &&
+               a.sourceKind == b.sourceKind &&
+               a.category == b.category &&
+               a.sourceFilePath == b.sourceFilePath;
+    };
+
+    size_t existingUserCount = 0;
+    bool identical = true;
+    for (const auto& def : m_orderedList) {
+        if (def.sourceKind == BlockSourceKind::UserVoxel ||
+            def.sourceKind == BlockSourceKind::UserModel) {
+            if (existingUserCount >= userDefs.size() || !defsEqual(def, userDefs[existingUserCount])) {
+                identical = false;
+                break;
+            }
+            ++existingUserCount;
+        }
+    }
+    if (identical && existingUserCount == userDefs.size()) {
+        return;
+    }
+
     ++m_version;
     std::vector<BlockDefinition> preserved;
     preserved.reserve(m_orderedList.size());

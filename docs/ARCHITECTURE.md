@@ -40,7 +40,7 @@ flowchart TD
 - **インクルードパス**: `src/` のみ登録（ファイル名単体 `#include` はビルドエラー）
 - **編集履歴原則**: `VoxelMap` 変更は `VoxelBatchCommand` + `VoxelHistory::Execute()` 経由必須
 
-- **大量ブロック描画・レイキャスト最適化**: `VoxelMap` の 16×16×16 ビットセット空間索引と `ConsumeDirtyChunks()` を用い、`VoxelChunkMeshBuilder` / `VoxelChunkRenderCache` で面カリング＋`UserVoxel` 統合＋向き矢印統合済みの GPU 常駐頂点/インデックスバッファを構築（枠線テクスチャで追加ドローコール 0、チャンク単位フラスタムカリング、外部モデルも GPU バッファ遅延常駐、`VoxelRaycast.cpp` で 3D DDA 化）
+- **大量ブロック描画・レイキャスト最適化**: `VoxelMap` の 16×16×16 ビットセット空間索引と `ConsumeDirtyChunks()` を用い、`VoxelChunkMeshBuilder` / `VoxelChunkRenderCache` で面カリング＋向き矢印統合済みの GPU 常駐頂点/インデックスバッファを構築（枠線テクスチャで追加ドローコール 0、チャンク単位フラスタムカリング、`VoxelRaycast.cpp` で 3D DDA 化）。自作ブロック (`UserVoxel`) は `VoxelBlockMeshBuilder` で 2D Greedy Meshing＋外周 6 面不透明マスク／7 パート分割し、24 姿勢対応のブロック間面カリングと共有 GPU バッファ描画（低ポリのみチャンク統合）を適用。起動時は `Win.cpp` で DXGI (`IDXGIFactory6` 優先＋VRAM フォールバック) と Optimus/PowerXpress ヒントにより高性能 GPU を自動選択
 
 ## 拡張ポイント
 

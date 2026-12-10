@@ -60,7 +60,8 @@ std::string UserBlockManager::ExtractCategoryFromRelativePath(const std::filesys
 UserBlockScanResult UserBlockManager::PollAndSync(
     BlockRegistry& registry,
     ModelCache& modelCache,
-    bool force) {
+    bool force,
+    bool reloadUnchanged) {
 
     UserBlockScanResult result;
     result.voxelBlockCount = m_lastVoxelCount;
@@ -132,7 +133,7 @@ UserBlockScanResult UserBlockManager::PollAndSync(
         }
     }
 
-    if (!changed && !force) {
+    if (!changed && !reloadUnchanged) {
         return result;
     }
 
@@ -208,7 +209,7 @@ UserBlockScanResult UserBlockManager::PollAndSync(
     m_lastVoxelCount = voxelCount;
     m_lastModelCount = modelCount;
 
-    result.changed = changed || force;
+    result.changed = changed;
     result.voxelBlockCount = voxelCount;
     result.modelBlockCount = modelCount;
     result.skippedCount = skippedCount;

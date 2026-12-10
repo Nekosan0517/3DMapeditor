@@ -26,7 +26,7 @@
 | クリップボード・埋尽 (`VoxelClipboard`, `VoxelFillShape`) | `VoxelOperations.h` / `.cpp` | `VoxelSelection.h` | [`voxel_core`](index/voxel_core.md) |
 | ブロック定義・色・ユーザーブロック同期 (`BlockRegistry`) | `BlockRegistry.h` / `.cpp` | `VoxelTypes.h`, `UserBlockManager.h` | [`voxel_core`](index/voxel_core.md) |
 | ユーザーブロック資産 JSON 入出力 (`*.vblock.json`) | `VoxelBlockAsset.h` / `.cpp` | `PathUtils.h`, `VoxelTypes.h` | [`voxel_core`](index/voxel_core.md) |
-| ユーザーブロック面カリングメッシュ生成 (`VoxelBlockMeshBuilder`) | `VoxelBlockMeshBuilder.h` / `.cpp` | `VoxelBlockAsset.h`, `ModelLoader.h` | [`voxel_core`](index/voxel_core.md) |
+| ユーザーブロック Greedy メッシュ・外周6面分割生成 (`VoxelBlockMeshBuilder`) | `VoxelBlockMeshBuilder.h` / `.cpp` | `VoxelBlockAsset.h`, `ModelLoader.h` | [`voxel_core`](index/voxel_core.md) |
 | ユーザーブロックフォルダ管理・再帰自動スキャン (`UserBlockManager`) | `UserBlockManager.h` / `.cpp` | `BlockRegistry.h`, `ModelCache.h`, `VoxelBlockAsset.h` | [`voxel_core`](index/voxel_core.md) |
 | UTF-8 パス変換・実行ディレクトリ取得・名前検証・エクスプローラ起動 | `PathUtils.h` / `.cpp` | `UserBlockManager.cpp`, `ModelLoader.cpp`, `MapJsonSerializer.cpp` | [`voxel_core`](index/voxel_core.md) |
 | 座標・色・向き (`BlockFacing`)・90度回転・ワールド行列 | `VoxelTypes.h` | `VoxelMap.h` | [`voxel_core`](index/voxel_core.md) |
@@ -43,7 +43,7 @@
 ### `src/app/`・ビルド
 | 対象 | 主ファイル | 関連 | 索引 |
 |---|---|---|---|
-| エントリーポイント・メインループ・DxLib/ImGui 初期化 | `src/app/Win.cpp` | `Config.h`, `VoxelEditor3D.h` | [`rendering_app`](index/rendering_app.md) |
+| エントリーポイント・高性能GPU自動選択・メインループ・DxLib/ImGui 初期化 | `src/app/Win.cpp` | `Config.h`, `VoxelEditor3D.h` | [`rendering_app`](index/rendering_app.md) |
 | ウィンドウ定数 | `src/app/Config.h` | `Win.cpp` | [`rendering_app`](index/rendering_app.md) |
 | Win32 ファイル選択ダイアログ | `src/app/FileDialog.h` / `.cpp` | `Win.cpp` | [`rendering_app`](index/rendering_app.md) |
 | ビルド設定・依存 | `3DMapeditor.sln`, `Mapeditor.vcxproj`, `Mapeditor.vcxproj.filters`, `vcpkg.json` | `docs/ARCHITECTURE.md` | — |

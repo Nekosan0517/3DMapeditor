@@ -42,11 +42,19 @@ struct ChunkModelInstance {
     MATRIX world{};
 };
 
+struct ChunkUserVoxelInstance {
+    std::shared_ptr<const ModelData3D> model;
+    MATRIX world{};
+    uint8_t visibleLocalFaceMask = 0x3Fu;
+    bool drawInterior = true;
+};
+
 struct ChunkRenderData {
     VECTOR worldMin{};
     VECTOR worldMax{};
     std::vector<GpuSubMesh> solidMeshes;
     std::vector<GpuSubMesh> userVoxelMeshes;
+    std::vector<ChunkUserVoxelInstance> userVoxelInstances;
     std::vector<GpuSubMesh> orientationMeshes;
     std::vector<ChunkModelInstance> externalModels;
 };

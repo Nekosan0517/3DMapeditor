@@ -148,9 +148,11 @@ MeshData3D::MeshData3D(MeshData3D&& other) noexcept
       vertices(std::move(other.vertices)),
       indices(std::move(other.indices)),
       diffuseTexturePath(std::move(other.diffuseTexturePath)),
+      faceGroup(other.faceGroup),
       gpuVertexBuf(other.gpuVertexBuf),
       gpuIndexBuf(other.gpuIndexBuf),
       gpuUploadAttempted(other.gpuUploadAttempted) {
+    other.faceGroup = -1;
     other.gpuVertexBuf = -1;
     other.gpuIndexBuf = -1;
     other.gpuUploadAttempted = false;
@@ -163,9 +165,11 @@ MeshData3D& MeshData3D::operator=(MeshData3D&& other) noexcept {
         vertices = std::move(other.vertices);
         indices = std::move(other.indices);
         diffuseTexturePath = std::move(other.diffuseTexturePath);
+        faceGroup = other.faceGroup;
         gpuVertexBuf = other.gpuVertexBuf;
         gpuIndexBuf = other.gpuIndexBuf;
         gpuUploadAttempted = other.gpuUploadAttempted;
+        other.faceGroup = -1;
         other.gpuVertexBuf = -1;
         other.gpuIndexBuf = -1;
         other.gpuUploadAttempted = false;
@@ -212,7 +216,8 @@ bool MeshData3D::EnsureGpuBuffers() const {
 }
 
 void ModelLoader::Draw(const ModelData3D& model, int graphHandle) {
-    for (const auto& mesh : model.meshes) {
+    const auto& drawList = !model.fullMeshes.empty() ? model.fullMeshes : model.meshes;
+    for (const auto& mesh : drawList) {
         if (mesh.vertices.empty() || mesh.indices.size() < 3) {
             continue;
         }
@@ -240,6 +245,56 @@ void ModelLoader::DrawTransformed(const ModelData3D& model, const MATRIX& worldM
     Draw(model, graphHandle);
     MATRIX ident = MGetIdent();
     SetTransformToWorld(&ident);
+}
+
+size_t ModelLoader::DrawWithFaceMask(
+    const ModelData3D& model,
+    uint8_t visibleLocalFaceMask,
+    bool drawInterior,
+    size_t& outDrawCalls,
+    int graphHandle,
+    int transFlag) {
+
+    const bool allVisible = (visibleLocalFaceMask == 0x3Fu) && drawInterior;
+    const auto& drawList = (allVisible && !model.fullMeshes.empty()) ? model.fullMeshes : model.meshes;
+    size_t drawnTris = 0;
+
+    for (const auto& mesh : drawList) {
+        if (mesh.vertices.empty() || mesh.indices.size() < 3) {
+            continue;
+        }
+        if (!allVisible) {
+            if (mesh.faceGroup >= 0) {
+                if ((visibleLocalFaceMask & (1u << mesh.faceGroup)) == 0) {
+                    continue;
+                }
+            }
+            else if (!drawInterior) {
+                continue;
+            }
+        }
+
+        const int triCount = static_cast<int>(mesh.indices.size() / 3);
+        if (mesh.EnsureGpuBuffers()) {
+            DrawPolygonIndexed3D_UseVertexBuffer(
+                mesh.gpuVertexBuf,
+                mesh.gpuIndexBuf,
+                graphHandle,
+                transFlag);
+        }
+        else {
+            DrawPolygonIndexed3D(
+                mesh.vertices.data(),
+                static_cast<int>(mesh.vertices.size()),
+                mesh.indices.data(),
+                triCount,
+                graphHandle,
+                transFlag);
+        }
+        drawnTris += static_cast<size_t>(triCount);
+        ++outDrawCalls;
+    }
+    return drawnTris;
 }
 
 std::string ModelLoader::GetSupportedExtensions() {

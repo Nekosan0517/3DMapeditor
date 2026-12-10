@@ -125,9 +125,11 @@ void VoxelChunkRenderCache::RebuildChunk(
     const BlockRegistry& registry,
     ModelCache& modelCache) {
 
+    // Free old GPU buffers before allocating replacements to halve peak RAM/VRAM usage.
+    m_chunks.erase(chunkCoord);
+
     ChunkRenderData data;
     if (!VoxelChunkMeshBuilder::BuildChunk(chunkCoord, map, registry, modelCache, data)) {
-        m_chunks.erase(chunkCoord);
         return;
     }
     m_chunks[chunkCoord] = std::move(data);
@@ -190,6 +192,28 @@ void VoxelChunkRenderCache::Draw(
             outStats.drawnTriangles += inst.model->totalTriangles;
             outStats.drawCalls += inst.model->meshes.size();
         }
+    }
+
+    bool worldTransformDirty = false;
+    for (const ChunkRenderData* chunk : visible) {
+        for (const auto& inst : chunk->userVoxelInstances) {
+            if (!inst.model) {
+                continue;
+            }
+            SetTransformToWorld(&inst.world);
+            worldTransformDirty = true;
+            outStats.drawnTriangles += ModelLoader::DrawWithFaceMask(
+                *inst.model,
+                inst.visibleLocalFaceMask,
+                inst.drawInterior,
+                outStats.drawCalls,
+                DX_NONE_GRAPH,
+                FALSE);
+        }
+    }
+    if (worldTransformDirty) {
+        MATRIX ident = MGetIdent();
+        SetTransformToWorld(&ident);
     }
 
     if (showOrientationIndicators) {

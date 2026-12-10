@@ -1,6 +1,7 @@
 #pragma once
 
 #include "DxLib.h"
+#include <cstdint>
 #include <optional>
 #include <string>
 #include <vector>
@@ -12,8 +13,10 @@ struct MeshData3D {
     std::vector<VERTEX3D> vertices;
     std::vector<unsigned short> indices;
     std::string diffuseTexturePath;
+    // Outer boundary face group for voxel models: 0..5 = -Z,+Z,-X,+X,+Y,-Y; -1 = interior / unpartitioned.
+    int8_t faceGroup = -1;
 
-    // Lazily uploaded GPU buffers for external model rendering (freed automatically before DxLib_End).
+    // Lazily uploaded GPU buffers for shared model rendering (freed automatically before DxLib_End).
     mutable int gpuVertexBuf = -1;
     mutable int gpuIndexBuf = -1;
     mutable bool gpuUploadAttempted = false;
@@ -32,8 +35,13 @@ struct MeshData3D {
 struct ModelData3D {
     std::string sourcePath;
     std::vector<MeshData3D> meshes;
+    // Optional merged GPU-friendly meshes used when all 6 faces of a partitioned voxel model are visible.
+    std::vector<MeshData3D> fullMeshes;
     size_t totalVertices = 0;
     size_t totalTriangles = 0;
+    // Local-space 6-bit mask of fully opaque outer boundary planes (-Z,+Z,-X,+X,+Y,-Y).
+    uint8_t opaqueFaceMask = 0;
+    bool isVoxelFacePartitioned = false;
 };
 
 // Generic 3D model loader powered by Assimp (.fbx, .gltf, .glb, .obj, .dae, etc.).
@@ -46,6 +54,16 @@ public:
 
     // Draws loaded meshes with a world transform matrix (position + facing/quarter-turn rotation).
     static void DrawTransformed(const ModelData3D& model, const MATRIX& worldMatrix, int graphHandle = DX_NONE_GRAPH);
+
+    // Draws face-partitioned voxel meshes matching visibleLocalFaceMask/drawInterior using the current world matrix.
+    // Returns drawn triangle count and increments outDrawCalls by issued draw calls.
+    static size_t DrawWithFaceMask(
+        const ModelData3D& model,
+        uint8_t visibleLocalFaceMask,
+        bool drawInterior,
+        size_t& outDrawCalls,
+        int graphHandle = DX_NONE_GRAPH,
+        int transFlag = FALSE);
 
     // Returns Assimp supported extension list string.
     static std::string GetSupportedExtensions();

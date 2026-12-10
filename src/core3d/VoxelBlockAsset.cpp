@@ -73,7 +73,7 @@ bool SaveToJson(
         return false;
     }
 
-    ofs << root.dump(2);
+    ofs << root.dump();
     if (!ofs.good()) {
         if (outError) {
             *outError = "ブロックファイルの書き込みに失敗しました";

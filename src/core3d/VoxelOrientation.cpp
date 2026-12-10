@@ -3,6 +3,9 @@
 #endif
 #include "core3d/VoxelOrientation.h"
 
+#include <algorithm>
+#include <array>
+
 namespace Core3D {
 
 namespace {
@@ -156,6 +159,76 @@ std::vector<VoxelBlock> RotateBlocksAroundBoundsCenter(
         result.push_back(std::move(rotated));
     }
     return result;
+}
+
+namespace {
+
+uint8_t DirectionToFaceIndex(const VoxelCoord& d) {
+    if (d.z < 0) return 0; // -Z
+    if (d.z > 0) return 1; // +Z
+    if (d.x < 0) return 2; // -X
+    if (d.x > 0) return 3; // +X
+    if (d.y > 0) return 4; // +Y
+    return 5;              // -Y
+}
+
+const std::array<uint8_t, 6>& GetLocalToWorldFaceMap(BlockFacing facing, BlockQuarterTurn turn) {
+    static const std::array<std::array<uint8_t, 6>, 24> kTable = []() {
+        std::array<std::array<uint8_t, 6>, 24> tbl{};
+        for (uint8_t f = 0; f < 6; ++f) {
+            for (uint8_t t = 0; t < 4; ++t) {
+                const BlockOrientationBasis b = OrientationToBasis(
+                    static_cast<BlockFacing>(f), static_cast<BlockQuarterTurn>(t));
+                const VoxelCoord right{
+                    b.up.y * b.forward.z - b.up.z * b.forward.y,
+                    b.up.z * b.forward.x - b.up.x * b.forward.z,
+                    b.up.x * b.forward.y - b.up.y * b.forward.x
+                };
+                tbl[static_cast<size_t>(f) * 4 + t] = {
+                    DirectionToFaceIndex({ -b.forward.x, -b.forward.y, -b.forward.z }),
+                    DirectionToFaceIndex(b.forward),
+                    DirectionToFaceIndex({ -right.x, -right.y, -right.z }),
+                    DirectionToFaceIndex(right),
+                    DirectionToFaceIndex(b.up),
+                    DirectionToFaceIndex({ -b.up.x, -b.up.y, -b.up.z })
+                };
+            }
+        }
+        return tbl;
+    }();
+    const size_t fIdx = (std::min)(static_cast<size_t>(facing), static_cast<size_t>(5));
+    const size_t tIdx = static_cast<size_t>(turn) & 3u;
+    return kTable[fIdx * 4 + tIdx];
+}
+
+} // namespace
+
+uint8_t RotateFaceMaskToWorld(uint8_t localMask, BlockFacing facing, BlockQuarterTurn turn) {
+    if (localMask == 0u || localMask == 0x3Fu) {
+        return localMask;
+    }
+    const auto& faceMap = GetLocalToWorldFaceMap(facing, turn);
+    uint8_t worldMask = 0u;
+    for (uint8_t lf = 0; lf < 6; ++lf) {
+        if ((localMask & (1u << lf)) != 0) {
+            worldMask |= static_cast<uint8_t>(1u << faceMap[lf]);
+        }
+    }
+    return worldMask;
+}
+
+uint8_t ProjectWorldFaceMaskToLocal(uint8_t worldMask, BlockFacing facing, BlockQuarterTurn turn) {
+    if (worldMask == 0u || worldMask == 0x3Fu) {
+        return worldMask;
+    }
+    const auto& faceMap = GetLocalToWorldFaceMap(facing, turn);
+    uint8_t localMask = 0u;
+    for (uint8_t lf = 0; lf < 6; ++lf) {
+        if ((worldMask & (1u << faceMap[lf])) != 0) {
+            localMask |= static_cast<uint8_t>(1u << lf);
+        }
+    }
+    return localMask;
 }
 
 } // namespace Core3D

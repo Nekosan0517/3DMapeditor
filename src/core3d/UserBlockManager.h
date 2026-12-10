@@ -29,8 +29,12 @@ public:
     std::string GetRootDirectoryUtf8() const;
 
     // Periodically checks user_blocks/ for added/modified/deleted assets and syncs BlockRegistry & ModelCache.
-    // Set force=true to scan immediately regardless of polling interval.
-    UserBlockScanResult PollAndSync(BlockRegistry& registry, ModelCache& modelCache, bool force = false);
+    // Set force=true to bypass the polling interval; set reloadUnchanged=true to re-parse even if timestamps match.
+    UserBlockScanResult PollAndSync(
+        BlockRegistry& registry,
+        ModelCache& modelCache,
+        bool force = false,
+        bool reloadUnchanged = false);
 
     // Validates category & blockName and resolves target .vblock.json path inside user_blocks/.
     bool ResolveVoxelBlockPath(
