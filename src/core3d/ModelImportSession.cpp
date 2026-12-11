@@ -110,6 +110,8 @@ bool ModelImportSession::OpenForNewModel(
 
     m_active = true;
     m_cancelRequested = false;
+    m_gizmo.Reset();
+    m_gizmo.mode = ModelGizmoMode::Translate;
     ResetCamera();
     SyncInputAfterModal();
     return true;
@@ -143,6 +145,8 @@ bool ModelImportSession::OpenForExistingBlock(
 
     m_active = true;
     m_cancelRequested = false;
+    m_gizmo.Reset();
+    m_gizmo.mode = ModelGizmoMode::Translate;
     ResetCamera();
     SyncInputAfterModal();
     return true;
@@ -157,6 +161,7 @@ void ModelImportSession::Close() {
     m_editingBlockId.clear();
     m_cancelRequested = false;
     m_transformCacheValid = false;
+    m_gizmo.Reset();
 }
 
 void ModelImportSession::SyncTransformCache() const {
@@ -193,8 +198,46 @@ void ModelImportSession::ResetCamera() {
 
 void ModelImportSession::SyncInputAfterModal() {
     m_camera.ResetInputAnchor();
+    const int mouseInput = GetMouseInput();
+    m_prevLeftMouseDown = ((mouseInput & MOUSE_INPUT_LEFT) != 0);
+    m_prevRightMouseDown = ((mouseInput & MOUSE_INPUT_RIGHT) != 0);
     m_prevEscapeDown = (CheckHitKey(KEY_INPUT_ESCAPE) != 0);
     m_prevRDown = (CheckHitKey(KEY_INPUT_R) != 0);
+    m_prevWDown = (CheckHitKey(KEY_INPUT_W) != 0);
+    m_prevEDown = (CheckHitKey(KEY_INPUT_E) != 0);
+    m_prevQDown = (CheckHitKey(KEY_INPUT_Q) != 0);
+}
+
+void ModelImportSession::SetGizmoMode(ModelGizmoMode mode) {
+    if (m_gizmo.isDragging) m_gizmo.CancelDrag();
+    m_gizmo.mode = mode;
+    m_gizmo.hoveredHandle = ModelGizmoHandle::None;
+}
+
+VECTOR ModelImportSession::ComputeGizmoPivot() const {
+    if (m_gizmo.isDragging) {
+        return (m_gizmo.mode == ModelGizmoMode::Translate)
+            ? VAdd(m_gizmo.dragStartPivot, m_gizmo.dragCurrentDelta)
+            : m_gizmo.dragStartPivot;
+    }
+    VECTOR tMin{}, tMax{};
+    if (GetCachedTransformedBounds(tMin, tMax)) {
+        return VScale(VAdd(tMin, tMax), 0.5f);
+    }
+    return VGet(m_transform.offsetX, m_transform.offsetY, m_transform.offsetZ);
+}
+
+float ModelImportSession::ComputeCurrentGizmoScale() const {
+    if (m_gizmo.isDragging) return m_dragGizmoScale;
+    VECTOR tMin{}, tMax{};
+    const bool hasBounds = GetCachedTransformedBounds(tMin, tMax);
+    return ModelTransformGizmo::ComputeGizmoScale(tMin, tMax, hasBounds);
+}
+
+VECTOR ModelImportSession::GetModelSourceCenter() const {
+    return (m_model && m_model->hasBounds)
+        ? VScale(VAdd(m_model->boundsMin, m_model->boundsMax), 0.5f)
+        : VGet(0.0f, 0.0f, 0.0f);
 }
 
 void ModelImportSession::ApplyAutoFit(bool alignBottom, float targetExtent) {
@@ -234,24 +277,71 @@ void ModelImportSession::AlignToSlot(int slotX, int slotY, int slotZ) {
 }
 
 void ModelImportSession::Update(bool allowMouseInput, bool allowKeyboardInput) {
-    if (!m_active) {
-        return;
-    }
+    if (!m_active) return;
 
-    m_camera.Update(allowMouseInput, allowMouseInput, allowMouseInput);
+    const bool allowCamera = allowMouseInput && !m_gizmo.isDragging;
+    m_camera.Update(allowCamera, allowCamera, allowCamera);
+    m_camera.ApplyToDxLib();
 
+    int mouseX = 0, mouseY = 0;
+    GetMousePoint(&mouseX, &mouseY);
+    const int mouseInput = GetMouseInput();
+    const bool leftDown = ((mouseInput & MOUSE_INPUT_LEFT) != 0);
+    const bool rightDown = ((mouseInput & MOUSE_INPUT_RIGHT) != 0);
     const bool escDown = (CheckHitKey(KEY_INPUT_ESCAPE) != 0);
     const bool rDown = (CheckHitKey(KEY_INPUT_R) != 0);
-    if (allowKeyboardInput) {
-        if (escDown && !m_prevEscapeDown) {
-            m_cancelRequested = true;
+    const bool wDown = (CheckHitKey(KEY_INPUT_W) != 0);
+    const bool eDown = (CheckHitKey(KEY_INPUT_E) != 0);
+    const bool qDown = (CheckHitKey(KEY_INPUT_Q) != 0);
+
+    bool consumedEscape = false;
+    if (m_gizmo.isDragging) {
+        const bool cancelByRight = (rightDown && !m_prevRightMouseDown);
+        const bool cancelByEsc = (allowKeyboardInput && escDown && !m_prevEscapeDown);
+        if (cancelByRight || cancelByEsc) {
+            m_transform = m_gizmo.dragStartTransform;
+            m_gizmo.CancelDrag();
+            consumedEscape = cancelByEsc;
         }
-        if (rDown && !m_prevRDown) {
-            ResetCamera();
+        else if (!leftDown) {
+            m_gizmo.CancelDrag();
+        }
+        else {
+            ModelTransformGizmo::UpdateDrag(m_gizmo, m_dragGizmoScale, m_camera, mouseX, mouseY, m_transform);
         }
     }
+    else if (allowMouseInput && m_gizmo.mode != ModelGizmoMode::None) {
+        const VECTOR pivot = ComputeGizmoPivot();
+        const float gizmoScale = ComputeCurrentGizmoScale();
+        float hitAngle = 0.0f;
+        m_gizmo.hoveredHandle = ModelTransformGizmo::HitTest(
+            m_gizmo.mode, pivot, gizmoScale, mouseX, mouseY, &hitAngle);
+        if (leftDown && !m_prevLeftMouseDown && m_gizmo.hoveredHandle != ModelGizmoHandle::None) {
+            m_dragGizmoScale = gizmoScale;
+            ModelTransformGizmo::BeginDrag(
+                m_gizmo, m_gizmo.hoveredHandle, m_transform, pivot, GetModelSourceCenter(),
+                m_dragGizmoScale, m_camera, mouseX, mouseY, hitAngle);
+        }
+    }
+    else {
+        m_gizmo.hoveredHandle = ModelGizmoHandle::None;
+    }
+
+    if (allowKeyboardInput && !m_gizmo.isDragging) {
+        if (escDown && !m_prevEscapeDown && !consumedEscape) m_cancelRequested = true;
+        if (rDown && !m_prevRDown) ResetCamera();
+        if (wDown && !m_prevWDown) SetGizmoMode(ModelGizmoMode::Translate);
+        if (eDown && !m_prevEDown) SetGizmoMode(ModelGizmoMode::Rotate);
+        if (qDown && !m_prevQDown) SetGizmoMode(ModelGizmoMode::None);
+    }
+
+    m_prevLeftMouseDown = leftDown;
+    m_prevRightMouseDown = rightDown;
     m_prevEscapeDown = escDown;
     m_prevRDown = rDown;
+    m_prevWDown = wDown;
+    m_prevEDown = eDown;
+    m_prevQDown = qDown;
 }
 
 void ModelImportSession::RenderScene() const {
@@ -285,6 +375,10 @@ void ModelImportSession::RenderScene() const {
     }
     if (m_showAxesAndFront) {
         DrawAxesAndFrontArrow();
+    }
+    if (m_gizmo.mode != ModelGizmoMode::None) {
+        ModelTransformGizmo::Draw(
+            ComputeGizmoPivot(), ComputeCurrentGizmoScale(), m_camera.GetPosition(), m_gizmo);
     }
 
     VoxelRenderer3D::End3DPass();

@@ -127,6 +127,9 @@
     <ClCompile Include="src\core3d\ModelLoader.cpp" />
     <ClCompile Include="src\core3d\ModelPlacement.cpp" />
     <ClCompile Include="src\core3d\ModelRenderer.cpp" />
+    <ClCompile Include="src\core3d\ModelTransformGizmo.cpp" />
+    <ClCompile Include="src\core3d\ModelTransformGizmoDraw.cpp" />
+    <ClCompile Include="src\core3d\ModelTransformGizmoRotate.cpp" />
     <ClCompile Include="src\core3d\PathUtils.cpp" />
     <ClCompile Include="src\core3d\UserBlockManager.cpp" />
     <ClCompile Include="src\core3d\UserBlockScanner.cpp" />
@@ -191,6 +194,7 @@
     <ClInclude Include="src\core3d\ModelLoader.h" />
     <ClInclude Include="src\core3d\ModelPlacement.h" />
     <ClInclude Include="src\core3d\ModelRenderer.h" />
+    <ClInclude Include="src\core3d\ModelTransformGizmo.h" />
     <ClInclude Include="src\core3d\PathUtils.h" />
     <ClInclude Include="src\core3d\UserBlockManager.h" />
     <ClInclude Include="src\core3d\UserBlockScanner.h" />

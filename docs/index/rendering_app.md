@@ -53,14 +53,14 @@ class ModelCache:12
 ### `src/core3d/ModelData.h` (60L)
 struct MeshData3D:11, struct LocalLightEmitter:31, struct ModelData3D:37
 
-### `src/core3d/ModelImportSession.cpp` (293L) [ModelImportSession::]
-DrawPreviewGrid(anon):20, DrawAdjacentBlockGuides(anon):43, DrawUnitBlockFrame(anon):51, DrawAxesAndFrontArrow(anon):63, ModelImportSession:80, OpenForNewModel:84, OpenForExistingBlock:118, Close:151, SyncTransformCache:162, GetCachedLocalMatrix:175, GetCachedTransformedBounds:180, ResetCamera:190, SyncInputAfterModal:194, ApplyAutoFit:200, FitMaxDimensionTo:208, ResetToOriginal:225, AlignToSlot:229, Update:236, RenderScene:257
+### `src/core3d/ModelImportSession.cpp` (387L) [ModelImportSession::]
+DrawPreviewGrid(anon):20, DrawAdjacentBlockGuides(anon):43, DrawUnitBlockFrame(anon):51, DrawAxesAndFrontArrow(anon):63, ModelImportSession:80, OpenForNewModel:84, OpenForExistingBlock:120, Close:155, SyncTransformCache:167, GetCachedLocalMatrix:180, GetCachedTransformedBounds:185, ResetCamera:195, SyncInputAfterModal:199, SetGizmoMode:211, ComputeGizmoPivot:217, ComputeCurrentGizmoScale:230, GetModelSourceCenter:237, ApplyAutoFit:243, FitMaxDimensionTo:251, ResetToOriginal:268, AlignToSlot:272, Update:279, RenderScene:347
 
-### `src/core3d/ModelImportSession.h` (104L)
-class ModelImportSession:15 (pub:16, priv:73)
+### `src/core3d/ModelImportSession.h` (121L)
+class ModelImportSession:16 (pub:17, priv:79)
 
-### `src/core3d/ModelImportUI.cpp` (298L)
-RenderPreviewHud(anon):22, DrawModelInfoSection(anon):44, DrawQuickFitSection(anon):92, DrawScaleSection(anon):108, DrawPositionSection(anon):152, DrawRotationSection(anon):198, DrawPreviewDisplaySection(anon):236, Core3D::ModelImportUI::Render:253
+### `src/core3d/ModelImportUI.cpp` (345L)
+DrawGizmoModeButtons(anon):24, RenderPreviewHud(anon):41, DrawModelInfoSection(anon):83, DrawQuickFitSection(anon):131, DrawScaleSection(anon):147, DrawPositionSection(anon):191, DrawRotationSection(anon):242, DrawPreviewDisplaySection(anon):280, Core3D::ModelImportUI::Render:297
 
 ### `src/core3d/ModelImportUI.h` (24L)
 struct ModelImportUICallbacks:8, ns ModelImportUI:13, Render:15
@@ -82,6 +82,18 @@ DrawMesh(anon):13, Draw:37, DrawTransformed:50, DrawWithFaceMask:60, DrawTranslu
 
 ### `src/core3d/ModelRenderer.h` (44L)
 struct ModelDrawStats:10, class ModelRenderer:16
+
+### `src/core3d/ModelTransformGizmo.cpp` (364L) [Core3D::ModelTransformGizmo::]
+PointInTriangle2D(anon):18, GetPlaneAxes(anon):29, IsPlaneHandle(anon):50, ClosestParamOnAxis(anon):56, IntersectRayPlane(anon):74, HitTestTranslate(anon):87, Detail::DistanceSqPointToSegment2D:155, ComputeGizmoScale:176, GetAxisVector:185, GetRotateAxisBasis:194, HitTest:212, BeginDrag:225, UpdateDrag:287, HandleToDisplayName:351
+
+### `src/core3d/ModelTransformGizmo.h` (151L)
+enum ModelGizmoMode:11, enum ModelGizmoHandle:17, struct ModelTransformGizmoState:27, ns ModelTransformGizmo:74, ComputeGizmoScale:86, GetAxisVector:89, GetRotateAxisBasis:92, HitTest:95, BeginDrag:104, UpdateDrag:118, Draw:127, HandleToDisplayName:134, ns Detail:136, DistanceSqPointToSegment2D:137, HitTestRotate:139, BeginRotateDrag:141, UpdateRotateDrag:144
+
+### `src/core3d/ModelTransformGizmoDraw.cpp` (335L)
+SafeNorm(anon):16, RingPoint(anon):21, RingTangent(anon):25, ComputeBillboardSide(anon):29, AppendRibbonSegment(anon):41, AppendBillboardDiamond(anon):52, AppendArrowCone(anon):67, HandleColorU8(anon):91, DrawPlanePatch(anon):113, DrawTranslateGizmo(anon):142, DrawRibbonRing(anon):204, DrawContinuousRotateArc(anon):224, DrawRotateGizmo(anon):262, Core3D::ModelTransformGizmo::Draw:309
+
+### `src/core3d/ModelTransformGizmoRotate.cpp` (231L) [Core3D::ModelTransformGizmo::Detail::]
+WrapAnglePi(anon):18, RingPoint(anon):24, RingTangent(anon):28, ComputeScreenEllipseAngle(anon):32, BuildRotationMatrixXYZ(anon):64, BuildSingleAxisRotation(anon):72, DecomposeRotationMatrixXYZ(anon):82, HitTestRotate:102, BeginRotateDrag:143, UpdateRotateDrag:188
 
 ### `src/core3d/VoxelChunkMeshBuilder.cpp` (350L)
 PaddedIndex(anon):24, struct CpuMeshAccumulator:28, ComputeVisibleWorldFaceMaskFromGrid(anon):47, EmitSolidCube(anon):62, AppendTransformedMeshListMasked(anon):88, CountVisibleVertices(anon):116, EmitUserVoxelMeshList(anon):124, EmitModelOrUserVoxel(anon):142, AppendArrowPrism(anon):183, AppendOrientationArrow(anon):192, Core3D::VoxelChunkMeshBuilder::BuildChunk:226

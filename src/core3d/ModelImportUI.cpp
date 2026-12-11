@@ -18,10 +18,29 @@ namespace {
 constexpr ImVec4 kConfirmBtnColor(0.18f, 0.58f, 0.36f, 1.0f);
 constexpr ImVec4 kCancelBtnColor(0.55f, 0.24f, 0.24f, 1.0f);
 constexpr ImVec4 kWarnColor(1.0f, 0.78f, 0.30f, 1.0f);
+constexpr ImVec4 kGizmoActiveColor(0.20f, 0.52f, 0.78f, 1.0f);
+constexpr ImVec4 kGizmoStatusColor(0.45f, 0.92f, 1.0f, 1.0f);
 
-void RenderPreviewHud(const ModelImportSession& session, float topOffsetY) {
+void DrawGizmoModeButtons(ModelImportSession& session, float btnWidth, const char* idSuffix) {
+    ImGui::PushID(idSuffix);
+    const ModelGizmoMode mode = session.GetGizmoMode();
+    if (ImGuiWidgets::DrawHighlightButton("移動 (W)", mode == ModelGizmoMode::Translate, kGizmoActiveColor, ImVec2(btnWidth, 0.0f))) {
+        session.SetGizmoMode(ModelGizmoMode::Translate);
+    }
+    ImGui::SameLine();
+    if (ImGuiWidgets::DrawHighlightButton("回転 (E)", mode == ModelGizmoMode::Rotate, kGizmoActiveColor, ImVec2(btnWidth, 0.0f))) {
+        session.SetGizmoMode(ModelGizmoMode::Rotate);
+    }
+    ImGui::SameLine();
+    if (ImGuiWidgets::DrawHighlightButton("非表示 (Q)", mode == ModelGizmoMode::None, kGizmoActiveColor, ImVec2(btnWidth, 0.0f))) {
+        session.SetGizmoMode(ModelGizmoMode::None);
+    }
+    ImGui::PopID();
+}
+
+void RenderPreviewHud(ModelImportSession& session, float topOffsetY) {
     ImGui::SetNextWindowPos(ImVec2(10.0f, topOffsetY), ImGuiCond_Always);
-    ImGui::SetNextWindowBgAlpha(0.75f);
+    ImGui::SetNextWindowBgAlpha(0.78f);
     const ImGuiWindowFlags flags =
         ImGuiWindowFlags_NoDecoration |
         ImGuiWindowFlags_AlwaysAutoResize |
@@ -34,9 +53,29 @@ void RenderPreviewHud(const ModelImportSession& session, float topOffsetY) {
             ? "3Dモデル配置・サイズ調整プレビュー"
             : "3Dモデル読込プレビュー（1ブロック配置設定）";
         ImGui::Text("%s", title);
+        ImGui::SameLine(0.0f, 16.0f);
+        DrawGizmoModeButtons(session, 82.0f, "HudGizmo");
         ImGui::Separator();
-        ImGui::Text("カメラ: 右ドラッグ 回転 | 中ドラッグ 移動 | ホイール 拡大縮小 | R 視点リセット");
-        ImGui::Text("水色枠 = 1ブロック (1.0 x 1.0 x 1.0) | 黄矢印 = 正面 (+Z) | Esc キャンセル");
+        ImGui::Text("ギズモ: 左ドラッグ 無限段階調整 | 右クリック/Esc ドラッグ戻し | W 移動 / E 回転 / Q 非表示");
+        ImGui::Text("カメラ: 右ドラッグ 回転 | 中ドラッグ 移動 | ホイール 拡大縮小 | R 視点リセット | Esc 閉じる");
+
+        const auto& gizmo = session.GetGizmoState();
+        if (gizmo.isDragging) {
+            const char* hName = ModelTransformGizmo::HandleToDisplayName(gizmo.dragHandle);
+            if (gizmo.mode == ModelGizmoMode::Translate) {
+                ImGui::TextColored(kGizmoStatusColor, "平行移動中 [%s]: dX %+.3f  dY %+.3f  dZ %+.3f",
+                    hName, gizmo.dragCurrentDelta.x, gizmo.dragCurrentDelta.y, gizmo.dragCurrentDelta.z);
+            }
+            else if (gizmo.mode == ModelGizmoMode::Rotate) {
+                const float deg = gizmo.dragAccumulatedRad * ModelTransformGizmo::kRadToDeg;
+                ImGui::TextColored(kGizmoStatusColor, "自由回転中 [%s]: %+.2f°（無限段階）", hName, deg);
+            }
+        }
+        else if (gizmo.hoveredHandle != ModelGizmoHandle::None) {
+            const char* hName = ModelTransformGizmo::HandleToDisplayName(gizmo.hoveredHandle);
+            const char* act = (gizmo.mode == ModelGizmoMode::Rotate) ? "無限段階回転" : "平行移動";
+            ImGui::TextColored(kWarnColor, "対象: %s（左ドラッグで%s）", hName, act);
+        }
     }
     ImGui::End();
 }
@@ -156,10 +195,15 @@ void DrawPositionSection(ModelImportSession& session) {
 
     auto& t = session.Transform();
     float off[3] = { t.offsetX, t.offsetY, t.offsetZ };
-    if (ImGui::DragFloat3("オフセット XYZ", off, 0.01f, -8.0f, 8.0f, "%.3f")) {
+    if (ImGui::DragFloat3("オフセット XYZ", off, 0.005f, -8.0f, 8.0f, "%.3f")) {
         t.offsetX = off[0];
         t.offsetY = off[1];
         t.offsetZ = off[2];
+    }
+    if (ImGui::SmallButton("位置を原点 (0,0,0) に戻す")) {
+        t.offsetX = 0.0f;
+        t.offsetY = 0.0f;
+        t.offsetZ = 0.0f;
     }
 
     ImGui::TextDisabled("高さ合わせ (Y):");
@@ -196,7 +240,7 @@ void DrawPositionSection(ModelImportSession& session) {
 }
 
 void DrawRotationSection(ModelImportSession& session) {
-    if (!ImGui::CollapsingHeader("初期向き（回転）")) {
+    if (!ImGui::CollapsingHeader("初期向き（無限段階回転）", ImGuiTreeNodeFlags_DefaultOpen)) {
         return;
     }
 
@@ -217,7 +261,7 @@ void DrawRotationSection(ModelImportSession& session) {
         }
         ImGui::SameLine();
         ImGui::SetNextItemWidth(-1.0f);
-        if (ImGui::DragFloat("##deg", &deg, 1.0f, -180.0f, 180.0f, "%.1f°")) {
+        if (ImGui::DragFloat("##deg", &deg, 0.25f, -180.0f, 180.0f, "%.2f°")) {
             t = ModelPlacement::Sanitize(t);
         }
         ImGui::PopID();
@@ -284,6 +328,9 @@ void Render(
             return;
         }
 
+        ImGui::Separator();
+        ImGui::TextDisabled("3Dギズモ（無限段階）:");
+        DrawGizmoModeButtons(session, 92.0f, "PanelGizmo");
         ImGui::Separator();
         DrawModelInfoSection(session);
         DrawQuickFitSection(session);

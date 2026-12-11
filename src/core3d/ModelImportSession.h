@@ -5,6 +5,7 @@
 #include "core3d/ModelCache.h"
 #include "core3d/ModelData.h"
 #include "core3d/ModelPlacement.h"
+#include "core3d/ModelTransformGizmo.h"
 #include <memory>
 #include <string>
 
@@ -70,8 +71,16 @@ public:
     bool& ShowModelBounds() noexcept { return m_showModelBounds; }
     float& AmbientBrightness() noexcept { return m_ambientBrightness; }
 
+    ModelGizmoMode GetGizmoMode() const noexcept { return m_gizmo.mode; }
+    void SetGizmoMode(ModelGizmoMode mode);
+    const ModelTransformGizmoState& GetGizmoState() const noexcept { return m_gizmo; }
+    bool IsGizmoDragging() const noexcept { return m_gizmo.isDragging; }
+
 private:
     void SyncTransformCache() const;
+    VECTOR ComputeGizmoPivot() const;
+    float ComputeCurrentGizmoScale() const;
+    VECTOR GetModelSourceCenter() const;
 
     bool m_active = false;
     std::string m_modelPath;
@@ -96,8 +105,16 @@ private:
     bool m_showModelBounds = false;
     float m_ambientBrightness = 0.65f;
 
+    ModelTransformGizmoState m_gizmo{};
+    float m_dragGizmoScale = 0.8f;
+
+    bool m_prevLeftMouseDown = false;
+    bool m_prevRightMouseDown = false;
     bool m_prevEscapeDown = false;
     bool m_prevRDown = false;
+    bool m_prevWDown = false;
+    bool m_prevEDown = false;
+    bool m_prevQDown = false;
     bool m_cancelRequested = false;
 };
 
