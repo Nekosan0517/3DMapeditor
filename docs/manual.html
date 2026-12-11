@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>3Dマップエディタ 操作マニュアル (Ver. 1.1)</title>
+  <title>3Dマップエディタ 操作マニュアル (Ver. 1.2)</title>
   <style>
     :root {
       --bg: #f4f6f9;
@@ -264,6 +264,44 @@
       gap: 18px;
     }
 
+    .feature-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 20px;
+      align-items: start;
+    }
+
+    .feature-panel {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 18px 20px;
+    }
+
+    .scope-flow {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin: 8px 0 12px;
+      font-size: 0.86rem;
+    }
+
+    .scope-chip {
+      display: inline-block;
+      padding: 2px 9px;
+      border-radius: 6px;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .scope-arrow {
+      color: var(--muted);
+      font-weight: 700;
+    }
+
     table {
       width: 100%;
       border-collapse: collapse;
@@ -358,7 +396,7 @@
     }
 
     @media (max-width: 860px) {
-      .split, .shortcut-grid {
+      .split, .shortcut-grid, .feature-grid {
         grid-template-columns: 1fr;
       }
       section.card {
@@ -372,17 +410,18 @@
     <div class="header-inner">
       <div class="header-title-row">
         <h1>3Dマップエディタ 操作マニュアル</h1>
-        <span class="version-badge">Ver. 1.1（第2版）</span>
-        <span class="version-date">更新日: 2026-12-08</span>
+        <span class="version-badge">Ver. 1.2（第3版）</span>
+        <span class="version-date">更新日: 2026-12-11</span>
       </div>
       <p>ボクセルベースの3Dマップ作成とオリジナルブロック制作を行うためのクイックガイド（画像はクリックで拡大できます）</p>
       <nav class="toc">
         <a href="#basics">1. 画面の見方と基本操作</a>
         <a href="#tools">2. 一括配置・選択・コピペ</a>
-        <a href="#rotate-gizmo">3. 3軸90°回転ギズモ</a>
-        <a href="#block-editor">4. 自作ブロック作成</a>
-        <a href="#shortcuts">5. ショートカット早見表</a>
-        <a href="#changelog">6. 改訂履歴</a>
+        <a href="#replace-lighting">3. 一括置換・光源表示</a>
+        <a href="#rotate-gizmo">4. 3軸90°回転ギズモ</a>
+        <a href="#block-editor">5. 自作ブロック作成</a>
+        <a href="#shortcuts">6. ショートカット早見表</a>
+        <a href="#changelog">7. 改訂履歴</a>
       </nav>
     </div>
   </header>
@@ -410,7 +449,7 @@
             </div>
             <div class="area-item">
               <strong>左上：操作ヘルプ</strong>
-              <span>現在のツール・操作ガイド・レイヤーY・ブロック数・FPS／描画統計（チャンク・三角形・DrawCall）を常時表示</span>
+              <span>現在のツール・操作ガイド・レイヤーY・ブロック数・FPS／描画統計（チャンク・三角形・DrawCall・光源）を常時表示</span>
             </div>
             <div class="area-item">
               <strong>中央：3Dビュー</strong>
@@ -418,7 +457,7 @@
             </div>
             <div class="area-item">
               <strong>右：編集ツールパネル</strong>
-              <span>ツール切替（1〜6）・履歴・一括配置・ブロックパレット・向き／回転・JSON保存</span>
+              <span>ツール切替（1〜6）・履歴・一括配置・ブロック一括置換・パレット・向き／回転・光源表示・JSON保存</span>
             </div>
           </div>
 
@@ -432,7 +471,7 @@
           </ul>
 
           <div class="tip">
-            <strong>保存と描画統計：</strong>右パネル下部「グリッド・表示・保存」の<strong>JSON保存 / JSON読込</strong>でマップを保存・復元できます。操作ヘルプ下部の <strong>FPS・チャンク・三角形・DrawCall</strong> で描画負荷を確認でき、チャンク単位の面カリング＋GPUキャッシュにより大量ブロックも軽快に編集できます。
+            <strong>保存と描画統計：</strong>右パネル下部「グリッド・表示・保存」の<strong>JSON保存 / JSON読込</strong>でマップを保存・復元できます。操作ヘルプ下部の <strong>FPS・チャンク・三角形・DrawCall・光源</strong> で描画負荷を確認でき、チャンク単位の面カリング＋GPUキャッシュにより大量ブロックも軽快に編集できます。
           </div>
         </div>
       </div>
@@ -476,11 +515,61 @@
       </div>
     </section>
 
-    <!-- セクション3: 3軸90°回転ギズモ・回転ツール -->
-    <section id="rotate-gizmo" class="card">
+    <!-- セクション3: ブロック一括置換と光源・環境光表示 -->
+    <section id="replace-lighting" class="card">
       <div class="section-head">
         <span class="step-badge">3</span>
-        <h2>3軸90°回転ギズモ・回転ツール <span class="pill pill-new">Ver. 1.1 新機能</span></h2>
+        <h2>ブロック一括置換・光源表示と環境光 <span class="pill pill-new">Ver. 1.2 新機能</span></h2>
+      </div>
+
+      <div class="feature-grid">
+        <div class="feature-panel">
+          <h3>ブロック一括置換（マップ編集）</h3>
+          <p style="margin: 0 0 10px; font-size: 0.92rem; color: var(--muted);">
+            右パネル「<strong>ブロック一括置換</strong>」で、特定のブロックを別のブロックへまとめて差し替えられます。
+          </p>
+          <ol>
+            <li><strong>対象範囲の自動判定</strong>：現在の作業状態に応じて優先順に対象範囲が決まります。
+              <div class="scope-flow">
+                <span class="scope-chip">① 一括配置範囲</span>
+                <span class="scope-arrow">→</span>
+                <span class="scope-chip">② 範囲選択</span>
+                <span class="scope-arrow">→</span>
+                <span class="scope-chip">③ 選択中ブロック</span>
+                <span class="scope-arrow">→</span>
+                <span class="scope-chip">④ マップ全体</span>
+              </div>
+            </li>
+            <li><strong>置換元・置換先を選択</strong>：プルダウンから選択するほか、<strong>「パレット」</strong>（現在の選択ブロックを取得）・<strong>「選択中」</strong>（選択中ブロックを取得）・<strong>「入替」</strong>ボタンで素早く指定できます。</li>
+            <li><strong>向きの扱い</strong>：<strong>「元の向きを引き継ぐ」</strong>が ON の場合は元の向きを保持し、OFF の場合は現在の配置向きを適用します。</li>
+            <li>一致個数を確認し、<strong>「一括置換を実行 (N個)」</strong>をクリックして実行（<kbd>Ctrl</kbd>+<kbd>Z</kbd> で Undo 対応）。</li>
+          </ol>
+        </div>
+
+        <div class="feature-panel">
+          <h3>光源ブロック・ライト表示・環境光</h3>
+          <p style="margin: 0 0 10px; font-size: 0.92rem; color: var(--muted);">
+            組み込みの<strong>「光源（ライト）」</strong>や発光設定した自作ブロックを配置し、右パネル下部でライティングを切り替えられます。
+          </p>
+          <ul>
+            <li><strong>光源表示モード</strong>（マップ編集・ブロック編集共通）：
+              <ul>
+                <li><strong>ブロックのみ明るく (軽量)</strong>：発光ブロック自体のみを明るく表示。大規模マップの高速編集向け。</li>
+                <li><strong>光源を表示 (周囲照射)</strong>：周囲のブロックへ光を照射して雰囲気を確認（ライトベイク描画）。</li>
+              </ul>
+            </li>
+            <li><strong>環境光の明るさ</strong>：スライダー（<code>0.05</code>〜<code>1.00</code>）またはプリセットの<strong>「昼」</strong>（1.00）・<strong>「夕」</strong>（0.45）・<strong>「夜」</strong>（0.12）で時間帯の明るさをワンクリック切替。</li>
+            <li><strong>光源数の確認</strong>：パネルおよび左上 HUD の描画統計に配置済み・照射中の光源数が表示されます。</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- セクション4: 3軸90°回転ギズモ・回転ツール -->
+    <section id="rotate-gizmo" class="card">
+      <div class="section-head">
+        <span class="step-badge">4</span>
+        <h2>3軸90°回転ギズモ・回転ツール</h2>
       </div>
 
       <div class="split">
@@ -516,10 +605,10 @@
       </div>
     </section>
 
-    <!-- セクション4: 自作ブロック作成 -->
+    <!-- セクション5: 自作ブロック作成 -->
     <section id="block-editor" class="card">
       <div class="section-head">
-        <span class="step-badge">4</span>
+        <span class="step-badge">5</span>
         <h2>オリジナルブロック作成（ブロック編集）</h2>
       </div>
 
@@ -538,8 +627,11 @@
             <li><strong>ブロック名</strong>と<strong>フォルダ名</strong>（カテゴリ）を入力し、<strong>「1ブロックとして登録・保存」</strong>をクリック</li>
           </ol>
 
-          <h3 class="block-gap">便利な機能</h3>
+          <h3 class="block-gap">便利な機能・発光設定 <span class="pill pill-new">Ver. 1.2 強化</span></h3>
           <ul>
+            <li><strong>選択範囲の一括色変更</strong>：ミニボクセルを選択した状態で<strong>カラーパレットをクリック</strong>（または<strong>「選択範囲を描画色で塗る」</strong>）すると、選択ブロックの色を一括変更できます（<kbd>Ctrl</kbd>+<kbd>Z</kbd> 対応）</li>
+            <li><strong>全体光源ブロック</strong>：「ブロック登録・保存」で<strong>「ブロック全体を光源にする」</strong>を ON にすると、ブロック全体が発光し<strong>発光色・明るさ・到達範囲</strong>を設定可能</li>
+            <li><strong>個別発光セル（部分発光）</strong>：「カラー・スポイト」の<strong>「発光セル（1ブロック単位の光源）として配置」</strong>を ON にすると特定セルだけを発光配置可能。選択後に<strong>「選択を発光にする」/「選択を通常に戻す」</strong>で一括切替もできます（全体光源が ON の場合は全体光源を優先）</li>
             <li><strong>スポイト</strong>：既存ボクセルにカーソルを合わせて <kbd>I</kbd> または <kbd>Alt</kbd>+クリックで色を取得</li>
             <li><strong>選択塊の3軸回転</strong>：ミニボクセルを選択して <kbd>6</kbd> または <kbd>R</kbd> を押すと、編集枠内でパーツを90°ずつ3軸回転可能</li>
             <li><strong>向き対応</strong>：底面の黄色矢印側が正面（+Z）。「マップ配置時の向きに対応」をONにするとマップ上で24姿勢の回転に対応</li>
@@ -549,10 +641,10 @@
       </div>
     </section>
 
-    <!-- セクション5: ショートカット早見表 -->
+    <!-- セクション6: ショートカット早見表 -->
     <section id="shortcuts" class="card">
       <div class="section-head">
-        <span class="step-badge">5</span>
+        <span class="step-badge">6</span>
         <h2>ショートカットキー早見表</h2>
       </div>
 
@@ -584,15 +676,16 @@
             <tr><th><kbd>Ctrl</kbd> + <kbd>C</kbd> / <kbd>X</kbd> / <kbd>V</kbd></th><td>コピー / 切り取り / 貼り付け</td></tr>
             <tr><th>貼付中に <kbd>A</kbd> / <kbd>D</kbd> / <kbd>R</kbd></th><td>クリップボードを左・右90°回転（<kbd>Shift</kbd>+<kbd>R</kbd> で逆回転）</td></tr>
             <tr><th><kbd>I</kbd> / <kbd>Alt</kbd> + 左クリック</th><td>スポイト（ブロック編集モードのみ）</td></tr>
+            <tr><th>選択中にパレットクリック</th><td>選択中のミニボクセルを一括色変更（ブロック編集モードのみ）</td></tr>
           </tbody>
         </table>
       </div>
     </section>
 
-    <!-- セクション6: 改訂履歴 -->
+    <!-- セクション7: 改訂履歴 -->
     <section id="changelog" class="card">
       <div class="section-head">
-        <span class="step-badge">6</span>
+        <span class="step-badge">7</span>
         <h2>改訂履歴</h2>
       </div>
 
@@ -605,6 +698,11 @@
           </tr>
         </thead>
         <tbody>
+          <tr>
+            <th>Ver. 1.2（第3版）</th>
+            <td class="date-col">2026-12-11</td>
+            <td>ブロック一括置換（範囲自動判定・向き引継ぎ・パレット/選択中取得・入替）、光源ブロックおよび光源表示モード（発光のみ／周囲照射）・環境光プリセット（昼・夕・夜）・HUD光源統計、ブロック編集の選択範囲一括色変更と全体光源／個別発光セル設定を追記。</td>
+          </tr>
           <tr>
             <th>Ver. 1.1（第2版）</th>
             <td class="date-col">2026-12-08</td>
@@ -621,7 +719,7 @@
   </main>
 
   <footer>
-    3Dマップエディタ 操作マニュアル Ver. 1.1（第2版） &mdash; <code>docs/manual.html</code>
+    3Dマップエディタ 操作マニュアル Ver. 1.2（第3版） &mdash; <code>docs/manual.html</code>
   </footer>
 
   <div class="lightbox" id="lightbox" aria-hidden="true">
