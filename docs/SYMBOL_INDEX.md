@@ -7,8 +7,8 @@
 | Module | Files | Total Lines |
 |--------|------:|------------:|
 | `src/app/` | 6 | 331 |
-| `src/core3d/` | 95 | 11683 |
-| **Total** | **101** | **12014** |
+| `src/core3d/` | 95 | 11731 |
+| **Total** | **101** | **12062** |
 
 ## Split Indexes
 
@@ -30,7 +30,7 @@
 | `src/app/Win.cpp` | 95 | [`index/rendering_app.md`](index/rendering_app.md) |
 | `src/core3d/BlockEditorSession.cpp` | 243 | [`index/editor.md`](index/editor.md) |
 | `src/core3d/BlockEditorSession.h` | 76 | [`index/editor.md`](index/editor.md) |
-| `src/core3d/BlockEditorUI.cpp` | 219 | [`index/editor.md`](index/editor.md) |
+| `src/core3d/BlockEditorUI.cpp` | 226 | [`index/editor.md`](index/editor.md) |
 | `src/core3d/BlockEditorUI.h` | 22 | [`index/editor.md`](index/editor.md) |
 | `src/core3d/BlockNameValidator.cpp` | 149 | [`index/voxel_core.md`](index/voxel_core.md) |
 | `src/core3d/BlockNameValidator.h` | 21 | [`index/voxel_core.md`](index/voxel_core.md) |
@@ -84,13 +84,13 @@
 | `src/core3d/VoxelChunkMeshCache.cpp` | 162 | [`index/rendering_app.md`](index/rendering_app.md) |
 | `src/core3d/VoxelChunkMeshCache.h` | 76 | [`index/rendering_app.md`](index/rendering_app.md) |
 | `src/core3d/VoxelEditor3D.cpp` | 179 | [`index/editor.md`](index/editor.md) |
-| `src/core3d/VoxelEditor3D.h` | 243 | [`index/editor.md`](index/editor.md) |
+| `src/core3d/VoxelEditor3D.h` | 244 | [`index/editor.md`](index/editor.md) |
 | `src/core3d/VoxelEditorActions.cpp` | 250 | [`index/editor.md`](index/editor.md) |
 | `src/core3d/VoxelEditorBulkOps.cpp` | 122 | [`index/editor.md`](index/editor.md) |
 | `src/core3d/VoxelEditorClipboard.cpp` | 78 | [`index/editor.md`](index/editor.md) |
 | `src/core3d/VoxelEditorFillOps.cpp` | 152 | [`index/editor.md`](index/editor.md) |
 | `src/core3d/VoxelEditorInput.cpp` | 231 | [`index/editor.md`](index/editor.md) |
-| `src/core3d/VoxelEditorMode.cpp` | 194 | [`index/editor.md`](index/editor.md) |
+| `src/core3d/VoxelEditorMode.cpp` | 234 | [`index/editor.md`](index/editor.md) |
 | `src/core3d/VoxelEditorRender.cpp` | 250 | [`index/editor.md`](index/editor.md) |
 | `src/core3d/VoxelEditorRotateOps.cpp` | 246 | [`index/editor.md`](index/editor.md) |
 | `src/core3d/VoxelEditorShortcuts.cpp` | 209 | [`index/editor.md`](index/editor.md) |

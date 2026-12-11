@@ -74,6 +74,7 @@ public:
     ColorRGB& PaintColor() { return m_paintColor; }
     const ColorRGB& PaintColor() const { return m_paintColor; }
     bool PickColorFromHoveredOrSelected();
+    bool PaintSelectedBlocks(const ColorRGB& color);
 
     void SetEditBounds(std::optional<VoxelBounds> bounds);
     VoxelCoord ClampCoordToEditBounds(const VoxelCoord& coord) const;

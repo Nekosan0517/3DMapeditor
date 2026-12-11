@@ -121,9 +121,16 @@ void DrawColorPaletteSection(VoxelEditor3D& editor) {
         const auto& c = kPresetColors[i];
         ImGui::PushID(static_cast<int>(i));
         if (ImGui::ColorButton("##preset", ImGuiWidgets::ToImVec4(c), ImGuiColorEditFlags_NoTooltip, ImVec2(24.0f, 24.0f))) {
-            paint = c;
+            editor.PaintSelectedBlocks(c);
         }
         ImGui::PopID();
+    }
+
+    if (editor.GetSelection().HasSelectedBlocks() || editor.GetSelection().HasBox()) {
+        if (ImGui::Button("選択範囲を描画色で塗る")) {
+            editor.PaintSelectedBlocks(paint);
+        }
+        ImGui::TextDisabled("パレットクリックで選択範囲の色を一括変更");
     }
 
     if (ImGui::Button("スポイト: 選択/ホバー色を取得 (I / Alt+クリック)")) {

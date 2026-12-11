@@ -3,6 +3,7 @@
 #endif
 #include "core3d/VoxelEditor3D.h"
 
+#include "core3d/BlockEditorSession.h"
 #include "core3d/VoxelOrientation.h"
 #include "core3d/VoxelTransform.h"
 #include <algorithm>
@@ -102,6 +103,45 @@ bool VoxelEditor3D::PickColorFromHoveredOrSelected() {
         return true;
     }
     m_statusMessage = "スポイト: ボクセルにカーソルを合わせてください";
+    return false;
+}
+
+bool VoxelEditor3D::PaintSelectedBlocks(const ColorRGB& color) {
+    m_paintColor = color;
+    if (!m_colorPaintMode) {
+        return false;
+    }
+
+    auto blocks = m_selection.CollectSelectedBlocks(m_voxelMap);
+    if (blocks.empty()) {
+        return false;
+    }
+
+    std::vector<VoxelBlock> changedBlocks;
+    changedBlocks.reserve(blocks.size());
+    for (auto& b : blocks) {
+        if (!IsCoordEditable(b.coord)) {
+            continue;
+        }
+        if (b.blockId != BlockEditorSession::kPaintVoxelBlockId ||
+            b.hasOrientation ||
+            !b.useCustomColor ||
+            b.customColor != color) {
+            b.blockId = BlockEditorSession::kPaintVoxelBlockId;
+            b.hasOrientation = false;
+            b.useCustomColor = true;
+            b.customColor = color;
+            changedBlocks.push_back(std::move(b));
+        }
+    }
+    if (changedBlocks.empty()) {
+        return false;
+    }
+
+    if (CommitMapMutations("色変更 (" + std::to_string(changedBlocks.size()) + "個)", changedBlocks, {})) {
+        m_statusMessage = "選択ブロック " + std::to_string(changedBlocks.size()) + " 個の色を変更";
+        return true;
+    }
     return false;
 }
 
