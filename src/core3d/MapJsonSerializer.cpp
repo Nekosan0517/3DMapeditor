@@ -2,6 +2,7 @@
 
 #include "core3d/JsonFileIO.h"
 #include <algorithm>
+#include <limits>
 #include <nlohmann/json.hpp>
 
 namespace Core3D {
@@ -27,6 +28,10 @@ bool MapJsonSerializer::SaveVoxelMap(const std::string& filePath, const VoxelMap
 
         if (!block.modelPath.empty()) {
             item["modelPath"] = block.modelPath;
+        }
+        const BlockFootprint fp = block.footprint.Sanitized();
+        if (!fp.IsUnit()) {
+            item["footprint"] = { fp.x, fp.y, fp.z };
         }
         if (block.hasOrientation || block.facing != BlockFacing::North || block.quarterTurn != BlockQuarterTurn::Deg0) {
             item["facing"] = FacingToString(block.facing);
@@ -73,6 +78,15 @@ bool MapJsonSerializer::LoadVoxelMap(const std::string& filePath, VoxelMap& outV
             block.blockId = item.value("blockId", std::string{});
             block.modelPath = item.value("modelPath", std::string{});
             block.hasOrientation = item.value("hasOrientation", false);
+            if (item.contains("footprint") && item["footprint"].is_array() && item["footprint"].size() >= 3) {
+                const auto& fp = item["footprint"];
+                if (fp[0].is_number_integer() && fp[1].is_number_integer() && fp[2].is_number_integer()) {
+                    constexpr int kMaxFp = static_cast<int>((std::numeric_limits<uint16_t>::max)());
+                    block.footprint.x = static_cast<uint16_t>(std::clamp(fp[0].get<int>(), 1, kMaxFp));
+                    block.footprint.y = static_cast<uint16_t>(std::clamp(fp[1].get<int>(), 1, kMaxFp));
+                    block.footprint.z = static_cast<uint16_t>(std::clamp(fp[2].get<int>(), 1, kMaxFp));
+                }
+            }
             block.facing = StringToFacing(item.value("facing", std::string("north")));
             block.quarterTurn = DegreesToQuarterTurn(item.value("rotationDeg", 0));
             block.useCustomColor = item.value("useCustomColor", false);

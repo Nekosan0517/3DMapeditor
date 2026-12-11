@@ -184,17 +184,13 @@ void VoxelClipboard::RotateY(bool clockwise) {
         return;
     }
 
-    // Rotate relative coordinates and orientations around world Y axis:
-    // +1 step CW (North(+Z) -> East(+X)): (x, y, z) -> (z, y, -x)
-    // -1 step CCW (North(+Z) -> West(-X)): (x, y, z) -> (-z, y, x)
     const int quarterSteps = clockwise ? 1 : -1;
-    for (auto& b : m_blocks) {
-        b.coord = RotateCoordAroundAxis(b.coord, RotateAxis::Y, quarterSteps);
-        if (b.hasOrientation) {
-            RotateBlockAroundWorldAxis(b.facing, b.quarterTurn, RotateAxis::Y, quarterSteps);
-        }
+    const auto pivotBounds = VoxelBounds::FromBlocks(m_blocks);
+    if (!pivotBounds) {
+        return;
     }
 
+    m_blocks = RotateBlocksAroundBoundsCenter(m_blocks, *pivotBounds, RotateAxis::Y, quarterSteps, false);
     NormalizeOriginAndDimensions();
     ++m_version;
 }

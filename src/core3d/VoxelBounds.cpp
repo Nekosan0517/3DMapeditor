@@ -1,5 +1,6 @@
 #include "core3d/VoxelBounds.h"
 
+#include "core3d/VoxelFootprint.h"
 #include <algorithm>
 
 namespace Core3D {
@@ -34,9 +35,9 @@ std::optional<VoxelBounds> VoxelBounds::FromBlocks(const std::vector<VoxelBlock>
     if (blocks.empty()) {
         return std::nullopt;
     }
-    VoxelBounds bounds{ blocks.front().coord, blocks.front().coord };
+    VoxelBounds bounds = GetBlockOccupiedBounds(blocks.front());
     for (size_t i = 1; i < blocks.size(); ++i) {
-        bounds.Expand(blocks[i].coord);
+        bounds.Expand(GetBlockOccupiedBounds(blocks[i]));
     }
     return bounds;
 }
@@ -50,10 +51,31 @@ void VoxelBounds::Expand(const VoxelCoord& coord) {
     max.z = (std::max)(max.z, coord.z);
 }
 
+void VoxelBounds::Expand(const VoxelBounds& other) {
+    min.x = (std::min)(min.x, other.min.x);
+    min.y = (std::min)(min.y, other.min.y);
+    min.z = (std::min)(min.z, other.min.z);
+    max.x = (std::max)(max.x, other.max.x);
+    max.y = (std::max)(max.y, other.max.y);
+    max.z = (std::max)(max.z, other.max.z);
+}
+
 bool VoxelBounds::Contains(const VoxelCoord& c) const {
     return c.x >= min.x && c.x <= max.x &&
            c.y >= min.y && c.y <= max.y &&
            c.z >= min.z && c.z <= max.z;
+}
+
+bool VoxelBounds::Contains(const VoxelBounds& other) const {
+    return other.min.x >= min.x && other.max.x <= max.x &&
+           other.min.y >= min.y && other.max.y <= max.y &&
+           other.min.z >= min.z && other.max.z <= max.z;
+}
+
+bool VoxelBounds::Intersects(const VoxelBounds& other) const {
+    return min.x <= other.max.x && max.x >= other.min.x &&
+           min.y <= other.max.y && max.y >= other.min.y &&
+           min.z <= other.max.z && max.z >= other.min.z;
 }
 
 VoxelCoord VoxelBounds::GetSize() const {

@@ -101,7 +101,7 @@ void VoxelSelection::CaptureBlocksInBox(const VoxelMap& map) {
     m_selectedCoords.clear();
     m_primaryCoord.reset();
 
-    const auto coords = map.GetCoordsInBounds(*bounds);
+    const auto coords = map.GetAnchorsInBounds(*bounds);
     m_selectedCoords.reserve(coords.size());
     for (const auto& coord : coords) {
         m_selectedCoords.insert(coord);
@@ -124,7 +124,7 @@ void VoxelSelection::PruneMissingBlocks(const VoxelMap& map) {
 
     bool removedAny = false;
     for (auto it = m_selectedCoords.begin(); it != m_selectedCoords.end(); ) {
-        if (!map.HasBlock(*it)) {
+        if (!map.FindBlock(*it)) {
             it = m_selectedCoords.erase(it);
             removedAny = true;
         }
@@ -137,7 +137,7 @@ void VoxelSelection::PruneMissingBlocks(const VoxelMap& map) {
         m_cachedBounds.reset();
         ++m_version;
     }
-    if (m_primaryCoord && !map.HasBlock(*m_primaryCoord)) {
+    if (m_primaryCoord && !map.FindBlock(*m_primaryCoord)) {
         RefreshPrimaryCoord();
     }
     m_lastPrunedMap = &map;
@@ -190,7 +190,7 @@ std::vector<VoxelBlock> VoxelSelection::CollectSelectedBlocks(const VoxelMap& ma
     }
 
     if (auto bounds = GetBoxBounds()) {
-        auto coords = map.GetCoordsInBounds(*bounds);
+        auto coords = map.GetAnchorsInBounds(*bounds);
         std::sort(coords.begin(), coords.end());
         result.reserve(coords.size());
         for (const auto& coord : coords) {

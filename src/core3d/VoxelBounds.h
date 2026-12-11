@@ -19,7 +19,10 @@ struct VoxelBounds {
     static std::optional<VoxelBounds> FromBlocks(const std::vector<VoxelBlock>& blocks);
 
     void Expand(const VoxelCoord& coord);
+    void Expand(const VoxelBounds& other);
     bool Contains(const VoxelCoord& c) const;
+    bool Contains(const VoxelBounds& other) const;
+    bool Intersects(const VoxelBounds& other) const;
     VoxelCoord GetSize() const;
     size_t GetVolume() const;
     VoxelBounds Translated(const VoxelCoord& delta) const;

@@ -9,23 +9,51 @@ VoxelBatchCommand::VoxelBatchCommand(std::string label, std::vector<VoxelChange>
 }
 
 void VoxelBatchCommand::Execute(VoxelMap& map) {
-    for (const auto& change : m_changes) {
+    if (m_changes.size() == 1) {
+        const auto& change = m_changes[0];
         if (change.after) {
             map.SetBlock(*change.after);
         }
         else {
             map.RemoveBlock(change.coord);
         }
+        return;
+    }
+
+    // Two-phase atomic apply: clear all affected anchors first so moving/rotating/replacing
+    // overlapping multi-blocks never clears newly registered occupancy bits.
+    for (const auto& change : m_changes) {
+        if (change.before || !change.after) {
+            map.RemoveBlock(change.coord);
+        }
+    }
+    for (const auto& change : m_changes) {
+        if (change.after) {
+            map.SetBlock(*change.after);
+        }
     }
 }
 
 void VoxelBatchCommand::Unexecute(VoxelMap& map) {
+    if (m_changes.size() == 1) {
+        const auto& change = m_changes[0];
+        if (change.before) {
+            map.SetBlock(*change.before);
+        }
+        else {
+            map.RemoveBlock(change.coord);
+        }
+        return;
+    }
+
+    for (auto it = m_changes.rbegin(); it != m_changes.rend(); ++it) {
+        if (it->after || !it->before) {
+            map.RemoveBlock(it->coord);
+        }
+    }
     for (auto it = m_changes.rbegin(); it != m_changes.rend(); ++it) {
         if (it->before) {
             map.SetBlock(*it->before);
-        }
-        else {
-            map.RemoveBlock(it->coord);
         }
     }
 }
@@ -44,7 +72,8 @@ std::unique_ptr<VoxelBatchCommand> VoxelBatchCommand::CreateFromMutations(
     // Fast path for single-block placement/removal (avoids unordered_map allocation).
     if (totalOps == 1) {
         if (!blocksToSet.empty()) {
-            const VoxelBlock& target = blocksToSet[0];
+            VoxelBlock target = blocksToSet[0];
+            target.footprint = target.footprint.Sanitized();
             const VoxelBlock* existing = map.FindBlock(target.coord);
             if (existing && *existing == target) {
                 return nullptr;
@@ -54,7 +83,7 @@ std::unique_ptr<VoxelBatchCommand> VoxelBatchCommand::CreateFromMutations(
             changes.push_back(VoxelChange{
                 target.coord,
                 existing ? std::optional<VoxelBlock>(*existing) : std::nullopt,
-                target
+                std::move(target)
             });
             return std::make_unique<VoxelBatchCommand>(std::move(label), std::move(changes));
         }
@@ -77,7 +106,9 @@ std::unique_ptr<VoxelBatchCommand> VoxelBatchCommand::CreateFromMutations(
         targetByCoord[coord] = std::nullopt;
     }
     for (const auto& block : blocksToSet) {
-        targetByCoord[block.coord] = block;
+        VoxelBlock sanitized = block;
+        sanitized.footprint = sanitized.footprint.Sanitized();
+        targetByCoord[sanitized.coord] = std::move(sanitized);
     }
 
     std::vector<VoxelChange> changes;

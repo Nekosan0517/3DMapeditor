@@ -135,12 +135,38 @@ constexpr BlockLightSpec SanitizeBlockLightSpec(BlockLightSpec spec) noexcept {
     return spec;
 }
 
+struct BlockFootprint {
+    uint16_t x = 1;
+    uint16_t y = 1;
+    uint16_t z = 1;
+
+    constexpr bool IsUnit() const noexcept {
+        return x <= 1 && y <= 1 && z <= 1;
+    }
+
+    constexpr BlockFootprint Sanitized() const noexcept {
+        return {
+            x >= 1 ? x : static_cast<uint16_t>(1),
+            y >= 1 ? y : static_cast<uint16_t>(1),
+            z >= 1 ? z : static_cast<uint16_t>(1)
+        };
+    }
+
+    constexpr uint64_t Volume() const noexcept {
+        const BlockFootprint s = Sanitized();
+        return static_cast<uint64_t>(s.x) * static_cast<uint64_t>(s.y) * static_cast<uint64_t>(s.z);
+    }
+
+    bool operator==(const BlockFootprint&) const = default;
+};
+
 struct VoxelBlock {
     VoxelCoord coord{};
     std::string blockId;
     std::string modelPath;
     BlockFacing facing = BlockFacing::North;
     BlockQuarterTurn quarterTurn = BlockQuarterTurn::Deg0;
+    BlockFootprint footprint{};
     bool hasOrientation = false;
     bool useCustomColor = false;
     bool isEmissive = false;
@@ -223,6 +249,13 @@ inline std::string FormatDimensions(const VoxelCoord& dims) {
     return std::to_string(dims.x) + "x" +
            std::to_string(dims.y) + "x" +
            std::to_string(dims.z);
+}
+
+inline std::string FormatFootprint(BlockFootprint footprint) {
+    const BlockFootprint s = footprint.Sanitized();
+    return std::to_string(s.x) + "x" +
+           std::to_string(s.y) + "x" +
+           std::to_string(s.z);
 }
 
 inline std::vector<VoxelCoord> ExtractCoords(const std::vector<VoxelBlock>& blocks) {

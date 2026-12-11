@@ -1,6 +1,7 @@
 #include "core3d/VoxelMap.h"
 
 #include "core3d/VoxelBounds.h"
+#include "core3d/VoxelFootprint.h"
 #include <algorithm>
 #include <bit>
 #include <optional>
@@ -22,6 +23,7 @@ constexpr int FloorMod16(int v) noexcept {
 void VoxelMap::Clear() {
     m_blocks.clear();
     m_chunks.clear();
+    m_chunkMultiBlocks.clear();
     m_dirtyChunks.clear();
     ++m_mutationVersion;
     ++m_resetVersion;
@@ -34,52 +36,103 @@ void VoxelMap::Reserve(size_t expectedBlockCount) {
     }
 }
 
-void VoxelMap::SetBlock(const VoxelBlock& block) {
-    auto it = m_blocks.find(block.coord);
-    if (it != m_blocks.end()) {
-        if (it->second == block) {
-            return;
-        }
-        it->second = block;
-    }
-    else {
-        m_blocks.emplace(block.coord, block);
-    }
-    const VoxelChunkCoord cc = ToChunkCoord(block.coord);
-    int lx = 0, ly = 0, lz = 0;
-    ToLocalCoord(block.coord, lx, ly, lz);
-    m_chunks[cc].Set(lx, ly, lz);
-    MarkChunkDirty(cc, lx, ly, lz, true);
-    ++m_mutationVersion;
+bool VoxelMap::SetBlock(const VoxelBlock& block) {
+    VoxelBlock copy = block;
+    return SetBlock(std::move(copy));
 }
 
-void VoxelMap::SetBlock(VoxelBlock&& block) {
+bool VoxelMap::SetBlock(VoxelBlock&& block) {
+    block.footprint = block.footprint.Sanitized();
     const VoxelCoord coord = block.coord;
+    const bool newIsMulti = !block.footprint.IsUnit();
+
+    VoxelBounds newBounds{ coord, coord };
+    if (newIsMulti && !TryComputeOccupiedBounds(coord, block.footprint, block.facing, block.quarterTurn, newBounds)) {
+        return false;
+    }
+
     auto it = m_blocks.find(coord);
     if (it != m_blocks.end()) {
         if (it->second == block) {
-            return;
+            return true;
         }
+        const bool oldIsMulti = !it->second.footprint.IsUnit();
+        if (!oldIsMulti && !newIsMulti) {
+            it->second = std::move(block);
+            const VoxelChunkCoord cc = ToChunkCoord(coord);
+            int lx = 0, ly = 0, lz = 0;
+            ToLocalCoord(coord, lx, ly, lz);
+            m_chunks[cc].Set(lx, ly, lz);
+            MarkChunkDirty(cc, lx, ly, lz, true);
+            ++m_mutationVersion;
+            return true;
+        }
+
+        if (HasOverlap(newBounds, coord)) {
+            return false;
+        }
+        const VoxelBounds oldBounds = GetBlockOccupiedBounds(it->second);
+        UnregisterBlockOccupancy(oldBounds, coord, oldIsMulti);
         it->second = std::move(block);
+        RegisterBlockOccupancy(newBounds, coord, newIsMulti);
+        MarkBoundsDirty(oldBounds, true);
+        MarkBoundsDirty(newBounds, true);
+        ++m_mutationVersion;
+        return true;
     }
-    else {
+
+    if (!newIsMulti) {
+        if (HasBlock(coord)) {
+            return false;
+        }
         m_blocks.emplace(coord, std::move(block));
+        const VoxelChunkCoord cc = ToChunkCoord(coord);
+        int lx = 0, ly = 0, lz = 0;
+        ToLocalCoord(coord, lx, ly, lz);
+        m_chunks[cc].Set(lx, ly, lz);
+        MarkChunkDirty(cc, lx, ly, lz, true);
+        ++m_mutationVersion;
+        return true;
     }
-    const VoxelChunkCoord cc = ToChunkCoord(coord);
-    int lx = 0, ly = 0, lz = 0;
-    ToLocalCoord(coord, lx, ly, lz);
-    m_chunks[cc].Set(lx, ly, lz);
-    MarkChunkDirty(cc, lx, ly, lz, true);
+
+    if (HasOverlap(newBounds)) {
+        return false;
+    }
+    m_blocks.emplace(coord, std::move(block));
+    RegisterBlockOccupancy(newBounds, coord, true);
+    MarkBoundsDirty(newBounds, true);
     ++m_mutationVersion;
+    return true;
 }
 
-void VoxelMap::LoadBlockBulk(VoxelBlock&& block) {
+bool VoxelMap::LoadBlockBulk(VoxelBlock&& block) {
+    block.footprint = block.footprint.Sanitized();
     const VoxelCoord coord = block.coord;
-    m_blocks.insert_or_assign(coord, std::move(block));
-    const VoxelChunkCoord cc = ToChunkCoord(coord);
-    int lx = 0, ly = 0, lz = 0;
-    ToLocalCoord(coord, lx, ly, lz);
-    m_chunks[cc].Set(lx, ly, lz);
+    const bool isMulti = !block.footprint.IsUnit();
+
+    VoxelBounds bounds{ coord, coord };
+    if (isMulti && !TryComputeOccupiedBounds(coord, block.footprint, block.facing, block.quarterTurn, bounds)) {
+        return false;
+    }
+
+    if (!isMulti) {
+        if (HasBlock(coord)) {
+            return false;
+        }
+        m_blocks.emplace(coord, std::move(block));
+        const VoxelChunkCoord cc = ToChunkCoord(coord);
+        int lx = 0, ly = 0, lz = 0;
+        ToLocalCoord(coord, lx, ly, lz);
+        m_chunks[cc].Set(lx, ly, lz);
+        return true;
+    }
+
+    if (HasOverlap(bounds)) {
+        return false;
+    }
+    m_blocks.emplace(coord, std::move(block));
+    RegisterBlockOccupancy(bounds, coord, true);
+    return true;
 }
 
 void VoxelMap::FinishBulkLoad() {
@@ -93,20 +146,28 @@ bool VoxelMap::RemoveBlock(const VoxelCoord& coord) {
     if (it == m_blocks.end()) {
         return false;
     }
+    const bool isMulti = !it->second.footprint.IsUnit();
+    const VoxelBounds oldBounds = isMulti ? GetBlockOccupiedBounds(it->second) : VoxelBounds{ coord, coord };
     m_blocks.erase(it);
 
-    const VoxelChunkCoord cc = ToChunkCoord(coord);
-    int lx = 0, ly = 0, lz = 0;
-    ToLocalCoord(coord, lx, ly, lz);
-    auto chunkIt = m_chunks.find(cc);
-    if (chunkIt != m_chunks.end()) {
-        chunkIt->second.Clear(lx, ly, lz);
-        if (chunkIt->second.count == 0) {
-            m_chunks.erase(chunkIt);
+    if (!isMulti) {
+        const VoxelChunkCoord cc = ToChunkCoord(coord);
+        int lx = 0, ly = 0, lz = 0;
+        ToLocalCoord(coord, lx, ly, lz);
+        auto chunkIt = m_chunks.find(cc);
+        if (chunkIt != m_chunks.end()) {
+            chunkIt->second.Clear(lx, ly, lz);
+            if (chunkIt->second.count == 0) {
+                m_chunks.erase(chunkIt);
+            }
         }
+        MarkChunkDirty(cc, lx, ly, lz, true);
+    }
+    else {
+        UnregisterBlockOccupancy(oldBounds, coord, true);
+        MarkBoundsDirty(oldBounds, true);
     }
 
-    MarkChunkDirty(cc, lx, ly, lz, true);
     ++m_mutationVersion;
     return true;
 }
@@ -140,6 +201,14 @@ bool VoxelMap::HasBlock(const VoxelCoord& coord) const {
 const VoxelChunkOccupancy* VoxelMap::FindChunkOccupancy(const VoxelChunkCoord& chunk) const {
     auto it = m_chunks.find(chunk);
     if (it == m_chunks.end()) {
+        return nullptr;
+    }
+    return &it->second;
+}
+
+const std::vector<MultiBlockOccupancyRef>* VoxelMap::FindChunkMultiBlocks(const VoxelChunkCoord& chunk) const {
+    auto it = m_chunkMultiBlocks.find(chunk);
+    if (it == m_chunkMultiBlocks.end()) {
         return nullptr;
     }
     return &it->second;

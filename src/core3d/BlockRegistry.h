@@ -32,6 +32,7 @@ struct BlockDefinition {
     std::string sourceFilePath;
     BlockLightSpec light{};
     bool hasEmissiveCells = false;
+    BlockFootprint footprint{};
     ModelPlacementTransform modelTransform{};
 
     bool operator==(const BlockDefinition&) const = default;

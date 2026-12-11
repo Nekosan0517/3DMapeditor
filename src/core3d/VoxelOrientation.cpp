@@ -3,16 +3,13 @@
 #endif
 #include "core3d/VoxelOrientation.h"
 
+#include "core3d/VoxelFootprint.h"
 #include <algorithm>
 #include <array>
 
 namespace Core3D {
 
 namespace {
-
-int FloorDiv2(int value) {
-    return (value >= 0) ? (value / 2) : -((-value + 1) / 2);
-}
 
 VoxelCoord RotateCoordOnce(const VoxelCoord& v, RotateAxis axis) {
     // Matches DxLib left-handed row-vector matrices MGetRotX/Y/Z(+pi/2):
@@ -192,30 +189,18 @@ std::vector<VoxelBlock> RotateBlocksAroundBoundsCenter(
     if (steps == 0 && (!enableOrientationForSingle || blocks.size() != 1)) {
         return blocks;
     }
-    const VoxelCoord sum{
-        bounds.min.x + bounds.max.x,
-        bounds.min.y + bounds.max.y,
-        bounds.min.z + bounds.max.z
-    };
 
     std::vector<VoxelBlock> result;
     result.reserve(blocks.size());
 
     for (const auto& block : blocks) {
         VoxelBlock rotated = block;
-        const VoxelCoord rel2{
-            block.coord.x * 2 - sum.x,
-            block.coord.y * 2 - sum.y,
-            block.coord.z * 2 - sum.z
-        };
-        const VoxelCoord rotRel2 = RotateCoordAroundAxis(rel2, axis, steps);
-        rotated.coord = {
-            FloorDiv2(sum.x + rotRel2.x),
-            FloorDiv2(sum.y + rotRel2.y),
-            FloorDiv2(sum.z + rotRel2.z)
-        };
+        const VoxelBounds blockBounds = GetBlockOccupiedBounds(block);
+        rotated.coord = ComputeRotatedBlockAnchor(blockBounds, bounds, axis, steps);
+
         const bool shouldRotateOrientation =
-            rotated.hasOrientation || (enableOrientationForSingle && blocks.size() == 1);
+            rotated.hasOrientation || !rotated.footprint.IsUnit() ||
+            (enableOrientationForSingle && blocks.size() == 1);
         if (shouldRotateOrientation) {
             RotateBlockAroundWorldAxis(rotated.facing, rotated.quarterTurn, axis, steps);
             if (enableOrientationForSingle && blocks.size() == 1 && steps != 0) {

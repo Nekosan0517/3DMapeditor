@@ -45,8 +45,9 @@
 | UTF-8 パス変換・対応3D拡張子正典・エクスプローラ起動 (`PathUtils`) | `PathUtils.h` / `.cpp` | `UserBlockScanner.cpp`, `FileDialog.cpp`, `JsonFileIO.cpp` | [`voxel_core`](index/voxel_core.md) |
 | 座標・色・向き (`BlockFacing`)・純値型ユーティリティ（DxLib非依存） | `VoxelTypes.h` | `VoxelMap.h` | [`voxel_core`](index/voxel_core.md) |
 | ワールド座標変換・AABB・DxLib ワールド行列 (`VoxelTransform`) | `VoxelTransform.h` | `VoxelTypes.h`, `VoxelBounds.h`, `VoxelOrientation.h` | [`voxel_core`](index/voxel_core.md) |
-| 24姿勢直交回転・ワールドXYZ軸90°回転・WASD向き・ピボット塊回転 (`VoxelOrientation`) | `VoxelOrientation.h` / `.cpp` | `VoxelTypes.h`, `VoxelBounds.h` | [`voxel_core`](index/voxel_core.md) |
-| マップデータ・チャンク dirty 管理 | `VoxelMap.h` / `.cpp` | `VoxelTypes.h`, `VoxelBounds.h` | [`voxel_core`](index/voxel_core.md) |
+| 24姿勢直交回転・ワールドXYZ軸90°回転・WASD向き・ピボット塊回転 (`VoxelOrientation`) | `VoxelOrientation.h` / `.cpp` | `VoxelTypes.h`, `VoxelBounds.h`, `VoxelFootprint.h` | [`voxel_core`](index/voxel_core.md) |
+| マルチブロック占有幾何・回転後サイズ・面隣接アンカー・2倍区間塊回転 (`VoxelFootprint`) | `VoxelFootprint.h` / `.cpp` | `VoxelTypes.h`, `VoxelBounds.h`, `VoxelOrientation.h` | [`voxel_core`](index/voxel_core.md) |
+| マップデータ・チャンク占有ビットセット・マルチブロック空間索引・バッチ衝突検証 (`VoxelMap`) | `VoxelMap.h` / `.cpp`, `VoxelMapMultiBlock.cpp`, `VoxelMapValidation.cpp` | `VoxelTypes.h`, `VoxelBounds.h`, `VoxelFootprint.h` | [`voxel_core`](index/voxel_core.md) |
 | マップ JSON 入出力 | `MapJsonSerializer.h` / `.cpp` | `VoxelMap.h`, `JsonFileIO.h` | [`voxel_core`](index/voxel_core.md) |
 | 共通描画プリミティブ（6面正典テーブル・GPUバッファRAII・状態ガード・動的バッチ） | `VoxelFaceTable.h`, `GpuMeshBuffer.h` / `.cpp`, `DxRenderUtil.h` / `.cpp` | `VoxelRenderer3D.h`, `VoxelChunkMeshCache.h`, `VoxelRotateGizmoDraw.cpp` | [`rendering_app`](index/rendering_app.md) |
 | ブロック視覚解決・向き矢印寸法定数 (`BlockVisualResolver`) | `BlockVisualResolver.h` / `.cpp` | `BlockRegistry.h`, `ModelCache.h`, `VoxelFaceTable.h` | [`rendering_app`](index/rendering_app.md) |

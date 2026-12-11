@@ -156,6 +156,9 @@
     <ClCompile Include="src\core3d\VoxelEditorUI.cpp">
       <Filter>src\core3d</Filter>
     </ClCompile>
+    <ClCompile Include="src\core3d\VoxelFootprint.cpp">
+      <Filter>src\core3d</Filter>
+    </ClCompile>
     <ClCompile Include="src\core3d\VoxelGridRenderer.cpp">
       <Filter>src\core3d</Filter>
     </ClCompile>
@@ -172,6 +175,12 @@
       <Filter>src\core3d</Filter>
     </ClCompile>
     <ClCompile Include="src\core3d\VoxelMap.cpp">
+      <Filter>src\core3d</Filter>
+    </ClCompile>
+    <ClCompile Include="src\core3d\VoxelMapMultiBlock.cpp">
+      <Filter>src\core3d</Filter>
+    </ClCompile>
+    <ClCompile Include="src\core3d\VoxelMapValidation.cpp">
       <Filter>src\core3d</Filter>
     </ClCompile>
     <ClCompile Include="src\core3d\VoxelOperations.cpp">
@@ -321,6 +330,9 @@
       <Filter>src\core3d</Filter>
     </ClInclude>
     <ClInclude Include="src\core3d\VoxelFaceTable.h">
+      <Filter>src\core3d</Filter>
+    </ClInclude>
+    <ClInclude Include="src\core3d\VoxelFootprint.h">
       <Filter>src\core3d</Filter>
     </ClInclude>
     <ClInclude Include="src\core3d\VoxelGridRenderer.h">

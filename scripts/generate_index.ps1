@@ -120,7 +120,7 @@ function Get-FileDomain {
     param([string]$RelPath)
     $leaf = [System.IO.Path]::GetFileName($RelPath)
     if ($leaf -match '^(VoxelEditor|ImGuiManager|ImGuiWidgets|EditorWorkspace|EditorInputState|EditorPanelSections|EditorHudOverlay|WorkspaceUI|BlockEditorUI|BlockEditorSession)') { return "editor" }
-    if ($leaf -match '^(VoxelMap|VoxelTypes|VoxelBounds|VoxelTransform|VoxelHistory|VoxelOperations|VoxelSelection|BlockRegistry|BlockNameValidator|MapJsonSerializer|JsonFileIO|UserBlockManager|UserBlockScanner|VoxelBlockAsset|VoxelBlockMeshBuilder|PathUtils|VoxelOrientation)') { return "voxel_core" }
+    if ($leaf -match '^(VoxelMap|VoxelTypes|VoxelBounds|VoxelFootprint|VoxelTransform|VoxelHistory|VoxelOperations|VoxelSelection|BlockRegistry|BlockNameValidator|MapJsonSerializer|JsonFileIO|UserBlockManager|UserBlockScanner|VoxelBlockAsset|VoxelBlockMeshBuilder|PathUtils|VoxelOrientation)') { return "voxel_core" }
     return "rendering_app"
 }
 
