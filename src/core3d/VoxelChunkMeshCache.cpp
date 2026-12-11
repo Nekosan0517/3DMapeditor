@@ -6,6 +6,7 @@
 #include "core3d/DxRenderUtil.h"
 #include "core3d/ModelRenderer.h"
 #include "core3d/VoxelChunkMeshBuilder.h"
+#include <algorithm>
 #include <optional>
 
 namespace Core3D {
@@ -23,6 +24,31 @@ void DrawSubMeshList(
             ++outStats.drawCalls;
         }
     }
+}
+
+void DrawUserVoxelInstances(
+    const std::vector<ChunkUserVoxelInstance>& instances,
+    bool& worldTransformDirty,
+    VoxelRenderStats& outStats) {
+
+    for (const auto& inst : instances) {
+        if (!inst.model) {
+            continue;
+        }
+        SetTransformToWorld(&inst.world);
+        worldTransformDirty = true;
+        const ModelDrawStats drawn = ModelRenderer::DrawWithFaceMask(
+            *inst.model, inst.visibleLocalFaceMask, DX_NONE_GRAPH, FALSE);
+        outStats.drawnTriangles += drawn.triangles;
+        outStats.drawCalls += drawn.drawCalls;
+    }
+}
+
+float DistSq(const VECTOR& a, const VECTOR& b) noexcept {
+    const float dx = a.x - b.x;
+    const float dy = a.y - b.y;
+    const float dz = a.z - b.z;
+    return dx * dx + dy * dy + dz * dz;
 }
 
 } // namespace
@@ -126,18 +152,36 @@ void VoxelChunkRenderCache::Draw(
 
     bool worldTransformDirty = false;
     for (const ChunkRenderData* chunk : visible) {
-        for (const auto& inst : chunk->userVoxelInstances) {
-            if (!inst.model) {
+        DrawUserVoxelInstances(chunk->userVoxelInstances, worldTransformDirty, outStats);
+    }
+
+    // Emissive (light-source) blocks are drawn unlit so they stay bright even in dark ambient settings.
+    {
+        std::optional<ScopedLighting> emissiveGuard;
+        for (const ChunkRenderData* chunk : visible) {
+            if (chunk->emissiveSolidMeshes.empty() &&
+                chunk->emissiveUserVoxelMeshes.empty() &&
+                chunk->emissiveUserVoxelInstances.empty()) {
                 continue;
             }
-            SetTransformToWorld(&inst.world);
-            worldTransformDirty = true;
-            const ModelDrawStats drawn = ModelRenderer::DrawWithFaceMask(
-                *inst.model, inst.visibleLocalFaceMask, DX_NONE_GRAPH, FALSE);
-            outStats.drawnTriangles += drawn.triangles;
-            outStats.drawCalls += drawn.drawCalls;
+            if (!emissiveGuard) {
+                if (worldTransformDirty) {
+                    MATRIX ident = MGetIdent();
+                    SetTransformToWorld(&ident);
+                    worldTransformDirty = false;
+                }
+                emissiveGuard.emplace(false);
+            }
+            DrawSubMeshList(chunk->emissiveSolidMeshes, solidGraphHandle, outStats);
+            DrawSubMeshList(chunk->emissiveUserVoxelMeshes, DX_NONE_GRAPH, outStats);
+        }
+        if (emissiveGuard) {
+            for (const ChunkRenderData* chunk : visible) {
+                DrawUserVoxelInstances(chunk->emissiveUserVoxelInstances, worldTransformDirty, outStats);
+            }
         }
     }
+
     if (worldTransformDirty) {
         MATRIX ident = MGetIdent();
         SetTransformToWorld(&ident);
@@ -157,6 +201,37 @@ void VoxelChunkRenderCache::Draw(
             DrawSubMeshList(chunk->orientationMeshes, DX_NONE_GRAPH, outStats);
         }
     }
+}
+
+size_t VoxelChunkRenderCache::CollectNearestLights(
+    const VECTOR& focusPos,
+    size_t maxCount,
+    std::vector<ChunkLightSource>& outLights) const {
+
+    outLights.clear();
+    size_t totalLights = 0;
+    for (const auto& [cc, chunk] : m_chunks) {
+        totalLights += chunk.lightSources.size();
+    }
+    if (totalLights == 0 || maxCount == 0) {
+        return totalLights;
+    }
+
+    outLights.reserve(totalLights);
+    for (const auto& [cc, chunk] : m_chunks) {
+        outLights.insert(outLights.end(), chunk.lightSources.begin(), chunk.lightSources.end());
+    }
+    if (outLights.size() > maxCount) {
+        std::partial_sort(
+            outLights.begin(),
+            outLights.begin() + static_cast<std::ptrdiff_t>(maxCount),
+            outLights.end(),
+            [&focusPos](const ChunkLightSource& a, const ChunkLightSource& b) {
+                return DistSq(a.worldPos, focusPos) < DistSq(b.worldPos, focusPos);
+            });
+        outLights.resize(maxCount);
+    }
+    return totalLights;
 }
 
 } // namespace Core3D

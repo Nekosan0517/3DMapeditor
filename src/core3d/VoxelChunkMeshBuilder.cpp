@@ -103,7 +103,8 @@ void AppendTransformedModelMasked(
 void EmitModelOrUserVoxel(
     const VoxelCoord& coord, const VoxelBlock& block, const ResolvedBlockVisual& vis,
     uint8_t visibleWorldMask, float s, float invS,
-    CpuMeshAccumulator& userVoxelAcc, ChunkRenderData& outData) {
+    CpuMeshAccumulator& userVoxelAcc, std::vector<GpuMeshBuffer>& dstUserVoxelMeshes,
+    std::vector<ChunkUserVoxelInstance>& dstUserVoxelInstances, ChunkRenderData& outData) {
 
     MATRIX world = GetVoxelWorldMatrix(coord, s, block.facing, block.quarterTurn);
     if (!vis.isUserVoxel) { outData.externalModels.push_back({ vis.model, world }); return; }
@@ -120,10 +121,10 @@ void EmitModelOrUserVoxel(
     }
     if (visibleVerts == 0) return;
     if (visibleVerts <= kMaxBakedUserVoxelVertices) {
-        AppendTransformedModelMasked(userVoxelAcc, outData.userVoxelMeshes, *vis.model, world, invS, visibleLocalMask);
+        AppendTransformedModelMasked(userVoxelAcc, dstUserVoxelMeshes, *vis.model, world, invS, visibleLocalMask);
     }
     else {
-        outData.userVoxelInstances.push_back({ vis.model, world, visibleLocalMask });
+        dstUserVoxelInstances.push_back({ vis.model, world, visibleLocalMask });
     }
 }
 
@@ -187,7 +188,7 @@ bool BuildChunk(
     outData.worldMin = VGet((static_cast<float>(baseX) - 0.75f) * s, (static_cast<float>(baseY) - 0.75f) * s, (static_cast<float>(baseZ) - 0.75f) * s);
     outData.worldMax = VGet((static_cast<float>(baseX + VoxelMap::CHUNK_SIZE) + 0.25f) * s, (static_cast<float>(baseY + VoxelMap::CHUNK_SIZE) + 0.25f) * s, (static_cast<float>(baseZ + VoxelMap::CHUNK_SIZE) + 0.25f) * s);
 
-    CpuMeshAccumulator solidAcc, userVoxelAcc, orientationAcc;
+    CpuMeshAccumulator solidAcc, userVoxelAcc, emissiveSolidAcc, emissiveUserVoxelAcc, orientationAcc;
     BlockVisualCache visualCache;
 
     for (size_t w = 0; w < VoxelChunkOccupancy::WORD_COUNT; ++w) {
@@ -200,27 +201,52 @@ bool BuildChunk(
             const ResolvedBlockVisual vis = ResolveBlockVisual(*block, registry, modelCache, visualCache);
             const uint8_t visibleWorldMask = ComputeVisibleWorldFaceMask(coord, map, registry, modelCache, visualCache);
 
+            if (vis.isEmissive) {
+                outData.lightSources.push_back({
+                    VoxelToWorldCenter(coord, s), vis.light.color, vis.light.intensity, vis.light.range * s
+                });
+            }
             if (block->hasOrientation && visibleWorldMask != 0) {
                 AppendOrientationArrow(orientationAcc, outData.orientationMeshes, coord, block->facing, block->quarterTurn, s);
             }
             if (vis.isOpaqueSolidCube) {
-                if (visibleWorldMask != 0) EmitSolidCube(solidAcc, outData.solidMeshes, coord, s, visibleWorldMask, vis.solidColor);
+                if (visibleWorldMask != 0) {
+                    if (vis.isEmissive) {
+                        EmitSolidCube(emissiveSolidAcc, outData.emissiveSolidMeshes, coord, s, visibleWorldMask, vis.solidColor);
+                    }
+                    else {
+                        EmitSolidCube(solidAcc, outData.solidMeshes, coord, s, visibleWorldMask, vis.solidColor);
+                    }
+                }
             }
             else if (vis.model) {
-                EmitModelOrUserVoxel(coord, *block, vis, visibleWorldMask, s, invS, userVoxelAcc, outData);
+                if (vis.isEmissive) {
+                    EmitModelOrUserVoxel(coord, *block, vis, visibleWorldMask, s, invS,
+                        emissiveUserVoxelAcc, outData.emissiveUserVoxelMeshes, outData.emissiveUserVoxelInstances, outData);
+                }
+                else {
+                    EmitModelOrUserVoxel(coord, *block, vis, visibleWorldMask, s, invS,
+                        userVoxelAcc, outData.userVoxelMeshes, outData.userVoxelInstances, outData);
+                }
             }
         }
     }
 
-    if (outData.userVoxelInstances.size() > 1) {
-        std::sort(outData.userVoxelInstances.begin(), outData.userVoxelInstances.end(),
-            [](const ChunkUserVoxelInstance& a, const ChunkUserVoxelInstance& b) {
-                return (a.model.get() != b.model.get()) ? (a.model.get() < b.model.get()) : (a.visibleLocalFaceMask < b.visibleLocalFaceMask);
-            });
-    }
+    auto sortInstances = [](std::vector<ChunkUserVoxelInstance>& list) {
+        if (list.size() > 1) {
+            std::sort(list.begin(), list.end(),
+                [](const ChunkUserVoxelInstance& a, const ChunkUserVoxelInstance& b) {
+                    return (a.model.get() != b.model.get()) ? (a.model.get() < b.model.get()) : (a.visibleLocalFaceMask < b.visibleLocalFaceMask);
+                });
+        }
+    };
+    sortInstances(outData.userVoxelInstances);
+    sortInstances(outData.emissiveUserVoxelInstances);
 
     solidAcc.FlushTo(outData.solidMeshes);
     userVoxelAcc.FlushTo(outData.userVoxelMeshes);
+    emissiveSolidAcc.FlushTo(outData.emissiveSolidMeshes);
+    emissiveUserVoxelAcc.FlushTo(outData.emissiveUserVoxelMeshes);
     orientationAcc.FlushTo(outData.orientationMeshes);
     return true;
 }

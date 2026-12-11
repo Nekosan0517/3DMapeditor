@@ -17,6 +17,7 @@ struct VoxelBlockAsset {
     std::string name;
     int resolution = 16; // Valid range: [kMinResolution, kMaxResolution] (UI presets: 8, 16, 32)
     bool hasOrientation = true;
+    BlockLightSpec light{};
     std::vector<VoxelBlockCell> voxels;
 };
 

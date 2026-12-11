@@ -87,6 +87,23 @@ void DrawBlockRegistrationSection(BlockEditorSession& session, const BlockEditor
     }
 
     ImGui::Checkbox("マップ配置時の向きに対応", &session.HasOrientation());
+
+    BlockLightSpec& light = session.LightSpec();
+    ImGui::Checkbox("光源ブロックにする", &light.enabled);
+    if (light.enabled) {
+        ImGui::Indent(12.0f);
+        float lightRgb[3] = { light.color.r / 255.0f, light.color.g / 255.0f, light.color.b / 255.0f };
+        if (ImGui::ColorEdit3("発光色", lightRgb, ImGuiColorEditFlags_NoAlpha)) {
+            auto toByte = [](float v) {
+                return static_cast<uint8_t>(std::clamp(static_cast<int>(v * 255.0f + 0.5f), 0, 255));
+            };
+            light.color = { toByte(lightRgb[0]), toByte(lightRgb[1]), toByte(lightRgb[2]) };
+        }
+        ImGui::SliderFloat("明るさ", &light.intensity, BlockLightSpec::kMinIntensity, BlockLightSpec::kMaxIntensity, "%.2f");
+        ImGui::SliderFloat("到達範囲", &light.range, BlockLightSpec::kMinRange, BlockLightSpec::kMaxRange, "%.1f ブロック");
+        ImGui::Unindent(12.0f);
+    }
+
     ImGui::TextDisabled("保存先: %s", session.BuildPreviewRelativeSavePath().c_str());
 
     if (ImGuiWidgets::DrawHighlightButton("1ブロックとして登録・保存", true, kSaveButtonColor)) {

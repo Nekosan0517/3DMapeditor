@@ -182,6 +182,21 @@ void DrawGridAndIoSection(
     }
     EditorPanelSections::DrawCommonDisplayToggles(editor, true);
 
+    auto& mapOpts = editor.GetMapRenderOptions();
+    ImGui::Checkbox("ポイントライト有効", &mapOpts.enablePointLights);
+    ImGui::SliderFloat("環境光の明るさ", &mapOpts.ambientBrightness, 0.05f, 1.0f, "%.2f");
+    if (ImGui::SmallButton("昼")) { mapOpts.ambientBrightness = 1.0f; }
+    ImGui::SameLine();
+    if (ImGui::SmallButton("夕")) { mapOpts.ambientBrightness = 0.45f; }
+    ImGui::SameLine();
+    if (ImGui::SmallButton("夜")) { mapOpts.ambientBrightness = 0.12f; }
+    const auto& stats = editor.GetLastRenderStats();
+    if (stats.totalLights > 0) {
+        ImGui::SameLine();
+        ImGui::TextDisabled("光源: %zu (点灯 %zu/%zu)",
+            stats.totalLights, stats.activeLights, VoxelRenderer3D::kMaxDynamicPointLights);
+    }
+
     ImGui::Separator();
 
     if (ImGui::Button("JSON保存") && openFileDialog) {

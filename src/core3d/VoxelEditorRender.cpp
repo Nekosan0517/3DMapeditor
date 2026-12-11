@@ -226,7 +226,8 @@ void VoxelEditor3D::RenderRotateGizmoOverlay() {
 
 void VoxelEditor3D::RenderScene() {
     m_camera.ApplyToDxLib();
-    VoxelRenderer3D::Begin3DPass();
+    m_mapRenderOptions.lightFocusPos = m_camera.GetTarget();
+    VoxelRenderer3D::Begin3DPass(m_mapRenderOptions.ambientBrightness);
 
     const float voxelSize = m_voxelMap.GetVoxelSize();
     m_lastRenderStats = VoxelRenderer3D::DrawVoxelMap(m_voxelMap, m_registry, m_modelCache, m_chunkCache, m_mapRenderOptions);

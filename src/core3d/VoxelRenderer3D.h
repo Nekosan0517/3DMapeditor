@@ -14,6 +14,9 @@ namespace Core3D {
 struct VoxelMapRenderOptions {
     bool showWireframe = true;
     bool showOrientationIndicators = true;
+    bool enablePointLights = true;
+    float ambientBrightness = 1.0f; // 0.05 (night) .. 1.0 (day)
+    VECTOR lightFocusPos{};
 };
 
 enum class HoverPreviewMode {
@@ -25,7 +28,9 @@ enum class HoverPreviewMode {
 // Stateless 3D renderer for voxel passes, blocks, orientation arrows, and hover/selection previews.
 class VoxelRenderer3D {
 public:
-    static void Begin3DPass();
+    static constexpr size_t kMaxDynamicPointLights = 5;
+
+    static void Begin3DPass(float ambientBrightness = 1.0f);
     static void End3DPass();
     static void Shutdown();
 

@@ -62,6 +62,7 @@ void BlockEditorSession::StartNewBlock(int resolution) {
     m_resolution = SanitizeResolution(resolution);
     m_blockName = "新しいブロック";
     m_hasOrientation = true;
+    m_lightSpec = {};
     m_editingSourceBlockId.clear();
     m_editingSourcePathUtf8.clear();
     ClearPendingOverwrite();
@@ -114,6 +115,7 @@ bool BlockEditorSession::OpenUserBlock(const std::string& blockId) {
     m_blockName = asset.name;
     m_blockCategory = category;
     m_hasOrientation = asset.hasOrientation;
+    m_lightSpec = asset.light;
     m_editingSourceBlockId = def->id;
     m_editingSourcePathUtf8 = def->sourceFilePath;
     ClearPendingOverwrite();
@@ -216,6 +218,7 @@ VoxelBlockAsset BlockEditorSession::BuildAssetFromEditor() const {
     asset.name = BlockNameValidator::NormalizeBlockName(m_blockName);
     asset.resolution = m_resolution;
     asset.hasOrientation = m_hasOrientation;
+    asset.light = SanitizeBlockLightSpec(m_lightSpec);
 
     const VoxelBounds bounds = MakeResolutionBounds(m_resolution);
     const auto& blockMap = m_blockEditor.GetMap().GetBlockMap();

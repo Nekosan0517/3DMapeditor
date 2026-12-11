@@ -17,6 +17,15 @@ struct VoxelRenderStats {
     size_t visibleChunks = 0;
     size_t drawnTriangles = 0;
     size_t drawCalls = 0;
+    size_t totalLights = 0;
+    size_t activeLights = 0;
+};
+
+struct ChunkLightSource {
+    VECTOR worldPos{};
+    ColorRGB color{ 255, 235, 190 };
+    float intensity = 1.2f;
+    float worldRange = 6.0f;
 };
 
 struct ChunkModelInstance {
@@ -36,8 +45,12 @@ struct ChunkRenderData {
     std::vector<GpuMeshBuffer> solidMeshes;
     std::vector<GpuMeshBuffer> userVoxelMeshes;
     std::vector<ChunkUserVoxelInstance> userVoxelInstances;
+    std::vector<GpuMeshBuffer> emissiveSolidMeshes;
+    std::vector<GpuMeshBuffer> emissiveUserVoxelMeshes;
+    std::vector<ChunkUserVoxelInstance> emissiveUserVoxelInstances;
     std::vector<GpuMeshBuffer> orientationMeshes;
     std::vector<ChunkModelInstance> externalModels;
+    std::vector<ChunkLightSource> lightSources;
 };
 
 // Caches face-culled, GPU-resident chunk meshes and frustum-culls per 16x16x16 chunk.
@@ -56,6 +69,12 @@ public:
         int solidGraphHandle,
         bool showOrientationIndicators,
         VoxelRenderStats& outStats) const;
+
+    // Collects up to maxCount point lights nearest to focusPos; returns total light count across all chunks.
+    size_t CollectNearestLights(
+        const VECTOR& focusPos,
+        size_t maxCount,
+        std::vector<ChunkLightSource>& outLights) const;
 
     void Release();
 

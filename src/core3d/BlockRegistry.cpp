@@ -23,6 +23,11 @@ void BlockRegistry::RegisterDefaults() {
     Register({ "stairs",  "階段（向き対応）",     { 195, 160,  95 }, true, "", BlockSourceKind::Builtin, "", "" });
     Register({ "switch",  "スイッチ（向き対応）", { 220,  95,  85 }, true, "", BlockSourceKind::Builtin, "", "" });
     Register({ "spawner", "スポナー（向き対応）", { 155,  95, 210 }, true, "", BlockSourceKind::Builtin, "", "" });
+
+    // Built-in emissive point light block
+    BlockDefinition lightDef{ "light", "光源（ライト）", { 255, 240, 185 }, false, "", BlockSourceKind::Builtin, "", "" };
+    lightDef.light = { true, { 255, 235, 185 }, 1.4f, 7.0f };
+    Register(lightDef);
 }
 
 void BlockRegistry::Register(const BlockDefinition& def) {

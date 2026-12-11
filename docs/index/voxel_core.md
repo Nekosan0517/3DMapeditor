@@ -8,11 +8,11 @@ IsWindowsReservedDeviceName(anon):12, ValidatePathSegment(anon):29, TrimAsciiSpa
 ### `src/core3d/BlockNameValidator.h` (21L)
 ns BlockNameValidator:6, NormalizeBlockName:9, IsValidBlockName:12, IsValidSubfolderPath:15, NormalizeSubfolderInput:18
 
-### `src/core3d/BlockRegistry.cpp` (106L) [BlockRegistry::]
-BlockRegistry:8, RegisterDefaults:12, Register:28, SyncUserBlocks:39, Find:72, FindIndex:80, GetExistingCategories:88, RebuildIndex:98
+### `src/core3d/BlockRegistry.cpp` (111L) [BlockRegistry::]
+BlockRegistry:8, RegisterDefaults:12, Register:33, SyncUserBlocks:44, Find:77, FindIndex:85, GetExistingCategories:93, RebuildIndex:103
 
-### `src/core3d/BlockRegistry.h` (62L)
-enum BlockSourceKind:11, IsUserBlockSource:18, struct BlockDefinition:23, class BlockRegistry:37
+### `src/core3d/BlockRegistry.h` (63L)
+enum BlockSourceKind:11, IsUserBlockSource:18, struct BlockDefinition:23, class BlockRegistry:38
 
 ### `src/core3d/JsonFileIO.cpp` (108L) [Core3D::JsonFileIO::]
 WriteJsonFile:12, WriteJsonFile:55, ReadJsonFile:63, ReadJsonFile:99
@@ -38,17 +38,17 @@ UserBlockManager:17, EnsureRootDirectory:22, GetRootDirectoryUtf8:30, PollAndSyn
 ### `src/core3d/UserBlockManager.h` (76L)
 struct UserBlockScanResult:13, class UserBlockManager:22
 
-### `src/core3d/UserBlockScanner.cpp` (248L) [UserBlockScanner::]
-ExtractCategoryFromRelativeSlash:11, MakeVoxelBlockId:16, MakeUserModelId:20, ReadFileStamp:24, ReadFileStamp:33, BuildVoxelEntryFromAsset:42, BuildEntryFromDisk:64, Scan:92, UpsertVoxelBlockFile:177, CollectSortedDefinitions:220, RecountEntries:238
+### `src/core3d/UserBlockScanner.cpp` (249L) [UserBlockScanner::]
+ExtractCategoryFromRelativeSlash:11, MakeVoxelBlockId:16, MakeUserModelId:20, ReadFileStamp:24, ReadFileStamp:33, BuildVoxelEntryFromAsset:42, BuildEntryFromDisk:65, Scan:93, UpsertVoxelBlockFile:178, CollectSortedDefinitions:221, RecountEntries:239
 
 ### `src/core3d/UserBlockScanner.h` (85L)
 struct UserBlockScanDelta:13, class UserBlockScanner:23 (pub:24, priv:46)
 
-### `src/core3d/VoxelBlockAsset.cpp` (131L) [Core3D::VoxelBlockAssetIO::]
-IsVoxelBlockFile:19, StripVoxelBlockExtension:23, SaveToJson:31, LoadFromJson:59, ComputeRepresentativeColor:110
+### `src/core3d/VoxelBlockAsset.cpp` (156L) [Core3D::VoxelBlockAssetIO::]
+IsVoxelBlockFile:19, StripVoxelBlockExtension:23, SaveToJson:31, LoadFromJson:68, ComputeRepresentativeColor:135
 
-### `src/core3d/VoxelBlockAsset.h` (45L)
-struct VoxelBlockCell:10, struct VoxelBlockAsset:16, ns VoxelBlockAssetIO:23, IsVoxelBlockFile:29, StripVoxelBlockExtension:30, SaveToJson:32, LoadFromJson:37, ComputeRepresentativeColor:42
+### `src/core3d/VoxelBlockAsset.h` (46L)
+struct VoxelBlockCell:10, struct VoxelBlockAsset:16, ns VoxelBlockAssetIO:24, IsVoxelBlockFile:30, StripVoxelBlockExtension:31, SaveToJson:33, LoadFromJson:38, ComputeRepresentativeColor:43
 
 ### `src/core3d/VoxelBlockMeshBuilder.cpp` (217L)
 GridIndex(anon):20, PackColorKey(anon):25, UnpackColorKey(anon):29, AppendQuadToGroup(anon):33, BuildSliceMask(anon):57, EmitGreedySliceQuads(anon):87, BuildMergedFullMeshes(anon):137, Core3D::VoxelBlockMeshBuilder::Build:165
@@ -95,6 +95,6 @@ struct VoxelSelectionSnapshot:13, class VoxelSelection:23 (pub:24, priv:65)
 ### `src/core3d/VoxelTransform.h` (81L)
 VoxelToWorldCenter:10, MakeVoxelWorldAABB:18, BoundsToWorldCenter:29, BoundsToWorldAABB:37, GetVoxelWorldMatrix:55
 
-### `src/core3d/VoxelTypes.h` (214L)
-HashInt3:12, struct VoxelCoord:21, struct VoxelCoordHash:56, struct VoxelChunkCoord:63, struct VoxelChunkCoordHash:76, enum BlockFacing:83, enum BlockOrientStep:93, enum BlockQuarterTurn:101, struct ColorRGB:108, struct VoxelBlock:116, NormalizeQuarterSteps:132, FacingToString:136, FacingToDisplayName:148, StringToFacing:160, QuarterTurnToDegrees:169, DegreesToQuarterTurn:173, IsHorizontalFacing:178, OrientStepToString:182, FormatCoord:193, FormatDimensions:199, ExtractCoords:205
+### `src/core3d/VoxelTypes.h` (236L)
+HashInt3:12, struct VoxelCoord:21, struct VoxelCoordHash:56, struct VoxelChunkCoord:63, struct VoxelChunkCoordHash:76, enum BlockFacing:83, enum BlockOrientStep:93, enum BlockQuarterTurn:101, struct ColorRGB:108, struct BlockLightSpec:116, SanitizeBlockLightSpec:130, struct VoxelBlock:138, NormalizeQuarterSteps:154, FacingToString:158, FacingToDisplayName:170, StringToFacing:182, QuarterTurnToDegrees:191, DegreesToQuarterTurn:195, IsHorizontalFacing:200, OrientStepToString:204, FormatCoord:215, FormatDimensions:221, ExtractCoords:227
 

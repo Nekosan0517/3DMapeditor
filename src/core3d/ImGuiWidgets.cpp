@@ -153,6 +153,9 @@ void DrawBlockDefinitionRow(
     if (def.sourceKind == BlockSourceKind::UserModel) {
         label += " [3D]";
     }
+    if (def.light.enabled) {
+        label += " [光]";
+    }
 
     const float rowWidth = hasAction ? (ImGui::GetContentRegionAvail().x - 52.0f) : 0.0f;
     if (ImGui::Selectable(label.c_str(), selected, 0, ImVec2((rowWidth > 40.0f ? rowWidth : 0.0f), 0.0f))) {

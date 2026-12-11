@@ -20,11 +20,11 @@ ns GpuSelector:3, SelectBestD3D11AdapterIndex:7
 ### `src/app/Win.cpp` (95L)
 WinMain:22
 
-### `src/core3d/BlockVisualResolver.cpp` (87L) [Core3D::]
-ResolveByBlockId(anon):10, ResolveBlockColor:39, ResolveBlockModelPath:49, ResolveBlockVisual:62
+### `src/core3d/BlockVisualResolver.cpp` (95L) [Core3D::]
+ResolveByBlockId(anon):10, ResolveBlockColor:43, ResolveBlockModelPath:53, ResolveBlockVisual:66
 
-### `src/core3d/BlockVisualResolver.h` (52L)
-ns OrientationArrowLayout:15, struct ResolvedBlockVisual:26, ResolveBlockColor:37, ResolveBlockModelPath:43, ResolveBlockVisual:46
+### `src/core3d/BlockVisualResolver.h` (54L)
+ns OrientationArrowLayout:15, struct ResolvedBlockVisual:26, ResolveBlockColor:39, ResolveBlockModelPath:45, ResolveBlockVisual:48
 
 ### `src/core3d/Camera3D.cpp` (164L) [Camera3D::]
 Camera3D:24, Reset:28, ResetTo:32, FocusOn:40, UpdateFocusTransition:50, ResetInputAnchor:66, Update:70, GetPosition:132, ApplyToDxLib:145, ScreenToRay:150
@@ -65,17 +65,17 @@ DrawMesh(anon):13, Draw:37, DrawTransformed:46, DrawWithFaceMask:56, DrawTranslu
 ### `src/core3d/ModelRenderer.h` (43L)
 struct ModelDrawStats:10, class ModelRenderer:16
 
-### `src/core3d/VoxelChunkMeshBuilder.cpp` (229L)
-struct CpuMeshAccumulator:22, ComputeVisibleWorldFaceMask(anon):40, EmitSolidCube(anon):56, AppendTransformedModelMasked(anon):79, EmitModelOrUserVoxel(anon):103, AppendArrowPrism(anon):130, AppendOrientationArrow(anon):139, Core3D::VoxelChunkMeshBuilder::BuildChunk:173
+### `src/core3d/VoxelChunkMeshBuilder.cpp` (255L)
+struct CpuMeshAccumulator:22, ComputeVisibleWorldFaceMask(anon):40, EmitSolidCube(anon):56, AppendTransformedModelMasked(anon):79, EmitModelOrUserVoxel(anon):103, AppendArrowPrism(anon):131, AppendOrientationArrow(anon):140, Core3D::VoxelChunkMeshBuilder::BuildChunk:174
 
 ### `src/core3d/VoxelChunkMeshBuilder.h` (22L)
 ns VoxelChunkMeshBuilder:10, BuildChunk:13
 
-### `src/core3d/VoxelChunkMeshCache.cpp` (162L) [VoxelChunkRenderCache::]
-DrawSubMeshList(anon):15, ~VoxelChunkRenderCache:30, Release:34, Sync:39, RebuildChunk:75, Draw:91
+### `src/core3d/VoxelChunkMeshCache.cpp` (237L) [VoxelChunkRenderCache::]
+DrawSubMeshList(anon):16, DrawUserVoxelInstances(anon):29, DistSq(anon):47, ~VoxelChunkRenderCache:56, Release:60, Sync:65, RebuildChunk:101, Draw:117, CollectNearestLights:206
 
-### `src/core3d/VoxelChunkMeshCache.h` (76L)
-struct VoxelRenderStats:15, struct ChunkModelInstance:22, struct ChunkUserVoxelInstance:27, struct ChunkRenderData:33, class VoxelChunkRenderCache:44
+### `src/core3d/VoxelChunkMeshCache.h` (95L)
+struct VoxelRenderStats:15, struct ChunkLightSource:24, struct ChunkModelInstance:31, struct ChunkUserVoxelInstance:36, struct ChunkRenderData:42, class VoxelChunkRenderCache:57 (pub:58, priv:81)
 
 ### `src/core3d/VoxelFaceTable.h` (41L)
 struct VoxelFaceSpec:10
@@ -95,11 +95,11 @@ struct DdaState:17, IntersectRayAABB(anon):26, MakeRaycastHit(anon):61, InitDdaS
 ### `src/core3d/VoxelRaycast.h` (46L)
 struct VoxelRaycastHit:10, RaycastVoxelMap:19, RaycastEditPlane:24, RaycastHorizontalPlaneAtOrigin:30, ShouldUseXYVerticalPlane:36, RaycastVerticalHeight:38
 
-### `src/core3d/VoxelRenderer3D.cpp` (162L) [VoxelRenderer3D::]
-struct RenderResources:12, GetRenderResources(anon):102, GetScratchBatch:109, GetWireframeTextureHandle:113, Begin3DPass:117, End3DPass:135, Shutdown:142, DrawVoxelMap:146
+### `src/core3d/VoxelRenderer3D.cpp` (254L) [VoxelRenderer3D::]
+struct RenderResources:15, GetRenderResources(anon):176, GetScratchBatch:183, GetWireframeTextureHandle:187, Begin3DPass:191, End3DPass:213, Shutdown:222, DrawVoxelMap:226
 
-### `src/core3d/VoxelRenderer3D.h` (76L)
-struct VoxelMapRenderOptions:14, enum HoverPreviewMode:19, class VoxelRenderer3D:26
+### `src/core3d/VoxelRenderer3D.h` (81L)
+struct VoxelMapRenderOptions:14, enum HoverPreviewMode:22, class VoxelRenderer3D:29 (pub:30, priv:77)
 
 ### `src/core3d/VoxelRotateGizmo.cpp` (228L) [Core3D::VoxelRotateGizmo::]
 WrapAnglePi(anon):17, ComputeScreenEllipseAngle(anon):25, DistanceSqPointToSegment2D(anon):57, GetAxisBasis:78, ComputeRadius:95, HitTest:106, BeginDrag:149, UpdateDrag:199

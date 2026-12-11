@@ -29,6 +29,7 @@ struct BlockDefinition {
     BlockSourceKind sourceKind = BlockSourceKind::Builtin;
     std::string category;
     std::string sourceFilePath;
+    BlockLightSpec light{};
 
     bool operator==(const BlockDefinition&) const = default;
 };

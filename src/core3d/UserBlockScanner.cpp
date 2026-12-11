@@ -58,6 +58,7 @@ UserBlockScanner::CachedEntry UserBlockScanner::BuildVoxelEntryFromAsset(
     def.sourceKind = BlockSourceKind::UserVoxel;
     def.category = ExtractCategoryFromRelativeSlash(relSlash);
     def.sourceFilePath = fullPathUtf8;
+    def.light = asset.light;
     return entry;
 }
 

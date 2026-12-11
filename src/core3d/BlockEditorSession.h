@@ -40,6 +40,8 @@ public:
     std::string& BlockName() { return m_blockName; }
     std::string& BlockCategory() { return m_blockCategory; }
     bool& HasOrientation() { return m_hasOrientation; }
+    BlockLightSpec& LightSpec() { return m_lightSpec; }
+    const BlockLightSpec& GetLightSpec() const { return m_lightSpec; }
 
     const std::string& GetEditingSourceBlockId() const { return m_editingSourceBlockId; }
     bool IsEditingExistingBlock() const { return !m_editingSourcePathUtf8.empty(); }
@@ -66,6 +68,7 @@ private:
     std::string m_blockName = "新しいブロック";
     std::string m_blockCategory;
     bool m_hasOrientation = true;
+    BlockLightSpec m_lightSpec{};
     std::string m_editingSourceBlockId;
     std::string m_editingSourcePathUtf8;
 

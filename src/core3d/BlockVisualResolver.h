@@ -28,6 +28,8 @@ struct ResolvedBlockVisual {
     ColorRGB solidColor{ 180, 180, 180 };
     std::shared_ptr<const ModelData3D> model;
     bool isUserVoxel = false;
+    bool isEmissive = false;
+    BlockLightSpec light{};
     uint8_t localOpaqueFaceMask = kAllVoxelFacesMask;
 };
 

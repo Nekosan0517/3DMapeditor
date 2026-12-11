@@ -39,6 +39,15 @@ bool SaveToJson(
     root["name"] = asset.name;
     root["resolution"] = std::clamp(asset.resolution, kMinResolution, kMaxResolution);
     root["hasOrientation"] = asset.hasOrientation;
+    if (asset.light.enabled) {
+        const BlockLightSpec light = SanitizeBlockLightSpec(asset.light);
+        root["light"] = {
+            { "enabled", true },
+            { "color", { light.color.r, light.color.g, light.color.b } },
+            { "intensity", light.intensity },
+            { "range", light.range }
+        };
+    }
 
     json voxelArray = json::array();
     for (const auto& cell : asset.voxels) {
@@ -74,6 +83,22 @@ bool LoadFromJson(
         }
         parsed.resolution = std::clamp(root.value("resolution", 16), kMinResolution, kMaxResolution);
         parsed.hasOrientation = root.value("hasOrientation", true);
+        if (root.contains("light") && root["light"].is_object()) {
+            const auto& lightObj = root["light"];
+            BlockLightSpec light;
+            light.enabled = lightObj.value("enabled", false);
+            if (lightObj.contains("color") && lightObj["color"].is_array() && lightObj["color"].size() >= 3) {
+                const auto& c = lightObj["color"];
+                if (c[0].is_number() && c[1].is_number() && c[2].is_number()) {
+                    light.color.r = static_cast<uint8_t>(std::clamp(c[0].get<int>(), 0, 255));
+                    light.color.g = static_cast<uint8_t>(std::clamp(c[1].get<int>(), 0, 255));
+                    light.color.b = static_cast<uint8_t>(std::clamp(c[2].get<int>(), 0, 255));
+                }
+            }
+            light.intensity = lightObj.value("intensity", light.intensity);
+            light.range = lightObj.value("range", light.range);
+            parsed.light = SanitizeBlockLightSpec(light);
+        }
 
         const auto& arr = root["voxels"];
         parsed.voxels.reserve(arr.size());

@@ -113,6 +113,28 @@ struct ColorRGB {
     bool operator==(const ColorRGB&) const = default;
 };
 
+struct BlockLightSpec {
+    static constexpr float kMinIntensity = 0.1f;
+    static constexpr float kMaxIntensity = 4.0f;
+    static constexpr float kMinRange = 1.0f;
+    static constexpr float kMaxRange = 24.0f;
+
+    bool enabled = false;
+    ColorRGB color{ 255, 235, 190 };
+    float intensity = 1.2f;
+    float range = 6.0f; // voxel units
+
+    bool operator==(const BlockLightSpec&) const = default;
+};
+
+constexpr BlockLightSpec SanitizeBlockLightSpec(BlockLightSpec spec) noexcept {
+    if (spec.intensity < BlockLightSpec::kMinIntensity) spec.intensity = BlockLightSpec::kMinIntensity;
+    if (spec.intensity > BlockLightSpec::kMaxIntensity) spec.intensity = BlockLightSpec::kMaxIntensity;
+    if (spec.range < BlockLightSpec::kMinRange) spec.range = BlockLightSpec::kMinRange;
+    if (spec.range > BlockLightSpec::kMaxRange) spec.range = BlockLightSpec::kMaxRange;
+    return spec;
+}
+
 struct VoxelBlock {
     VoxelCoord coord{};
     std::string blockId;
