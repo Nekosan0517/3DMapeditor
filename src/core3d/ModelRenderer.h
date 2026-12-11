@@ -31,7 +31,8 @@ public:
         const ModelData3D& model,
         uint8_t visibleLocalFaceMask,
         int graphHandle = DX_NONE_GRAPH,
-        int transFlag = FALSE);
+        int transFlag = FALSE,
+        bool emissiveOnly = false);
 
     static ModelDrawStats DrawTranslucent(
         const ModelData3D& model,

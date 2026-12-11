@@ -46,7 +46,10 @@ void SyncRegistryCache(const BlockRegistry& registry, BlockEditorRegistryCache& 
     cache.generation = generation;
 }
 
-void DrawBlockRegistrationSection(BlockEditorSession& session, const BlockEditorRegistryCache& cache) {
+void DrawBlockRegistrationSection(
+    BlockEditorSession& session,
+    const VoxelEditor3D& editor,
+    const BlockEditorRegistryCache& cache) {
     if (!ImGui::CollapsingHeader("ブロック登録・保存", ImGuiTreeNodeFlags_DefaultOpen)) {
         return;
     }
@@ -89,15 +92,22 @@ void DrawBlockRegistrationSection(BlockEditorSession& session, const BlockEditor
     ImGui::Checkbox("マップ配置時の向きに対応", &session.HasOrientation());
 
     BlockLightSpec& light = session.LightSpec();
-    ImGui::Checkbox("光源ブロックにする", &light.enabled);
-    if (light.enabled) {
+    const size_t emissiveCellCount = editor.GetLastRenderStats().totalLights;
+    ImGui::Checkbox("ブロック全体を光源にする", &light.enabled);
+    if (emissiveCellCount > 0 && !light.enabled) {
+        ImGui::TextColored(ImVec4(1.0f, 0.88f, 0.45f, 1.0f),
+            "個別発光セル: %zu 個（セル単位で発光・照射）", emissiveCellCount);
+    }
+    if (light.enabled || emissiveCellCount > 0) {
         ImGui::Indent(12.0f);
-        float lightRgb[3] = { light.color.r / 255.0f, light.color.g / 255.0f, light.color.b / 255.0f };
-        if (ImGui::ColorEdit3("発光色", lightRgb, ImGuiColorEditFlags_NoAlpha)) {
-            auto toByte = [](float v) {
-                return static_cast<uint8_t>(std::clamp(static_cast<int>(v * 255.0f + 0.5f), 0, 255));
-            };
-            light.color = { toByte(lightRgb[0]), toByte(lightRgb[1]), toByte(lightRgb[2]) };
+        if (light.enabled) {
+            float lightRgb[3] = { light.color.r / 255.0f, light.color.g / 255.0f, light.color.b / 255.0f };
+            if (ImGui::ColorEdit3("発光色", lightRgb, ImGuiColorEditFlags_NoAlpha)) {
+                auto toByte = [](float v) {
+                    return static_cast<uint8_t>(std::clamp(static_cast<int>(v * 255.0f + 0.5f), 0, 255));
+                };
+                light.color = { toByte(lightRgb[0]), toByte(lightRgb[1]), toByte(lightRgb[2]) };
+            }
         }
         ImGui::SliderFloat("明るさ", &light.intensity, BlockLightSpec::kMinIntensity, BlockLightSpec::kMaxIntensity, "%.2f");
         ImGui::SliderFloat("到達範囲", &light.range, BlockLightSpec::kMinRange, BlockLightSpec::kMaxRange, "%.1f ブロック");
@@ -126,6 +136,7 @@ void DrawColorPaletteSection(VoxelEditor3D& editor) {
         auto toByte = [](float v) { return static_cast<uint8_t>(std::clamp(static_cast<int>(v * 255.0f + 0.5f), 0, 255)); };
         paint = { toByte(rgb[0]), toByte(rgb[1]), toByte(rgb[2]) };
     }
+    ImGui::Checkbox("発光セル（1ブロック単位の光源）として配置", &editor.PaintEmissive());
 
     static constexpr std::array<ColorRGB, 16> kPresetColors = {{
         { 240, 240, 240 }, { 175, 180, 190 }, { 110, 115, 125 }, {  48,  50,  58 },
@@ -146,6 +157,13 @@ void DrawColorPaletteSection(VoxelEditor3D& editor) {
     if (editor.GetSelection().HasSelectedBlocks() || editor.GetSelection().HasBox()) {
         if (ImGui::Button("選択範囲を描画色で塗る")) {
             editor.PaintSelectedBlocks(paint);
+        }
+        if (ImGui::Button("選択を発光にする")) {
+            editor.SetSelectedBlocksEmissive(true);
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("選択を通常に戻す")) {
+            editor.SetSelectedBlocksEmissive(false);
         }
         ImGui::TextDisabled("パレットクリックで選択範囲の色を一括変更");
     }
@@ -186,6 +204,7 @@ void DrawBlockGridSection(const BlockEditorSession& session, VoxelEditor3D& edit
         editor.SetActiveLayerY(layerY);
     }
     EditorPanelSections::DrawCommonDisplayToggles(editor, false);
+    EditorPanelSections::DrawLightingControls(editor);
     if (ImGui::Button("全消去")) {
         editor.ClearMap();
     }
@@ -227,7 +246,7 @@ void RenderBlockToolsWindow(
 
     ImGuiWidgets::DrawRightToolsPanel("ブロック編集ツール", screenWidth, screenHeight, topOffsetY, [&]() {
         EditorPanelSections::DrawCameraAndStatusHeader(editor);      ImGui::Separator();
-        DrawBlockRegistrationSection(session, s_cache);              ImGui::Separator();
+        DrawBlockRegistrationSection(session, editor, s_cache);      ImGui::Separator();
         DrawColorPaletteSection(editor);                             ImGui::Separator();
         EditorPanelSections::DrawToolAndHistorySection(editor);      ImGui::Separator();
         EditorPanelSections::DrawSelectionAndClipboardSection(editor); ImGui::Separator();

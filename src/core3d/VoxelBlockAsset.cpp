@@ -39,10 +39,13 @@ bool SaveToJson(
     root["name"] = asset.name;
     root["resolution"] = std::clamp(asset.resolution, kMinResolution, kMaxResolution);
     root["hasOrientation"] = asset.hasOrientation;
-    if (asset.light.enabled) {
+    const bool hasEmissiveCell = std::any_of(
+        asset.voxels.begin(), asset.voxels.end(),
+        [](const VoxelBlockCell& c) { return c.emissive; });
+    if (asset.light.enabled || hasEmissiveCell) {
         const BlockLightSpec light = SanitizeBlockLightSpec(asset.light);
         root["light"] = {
-            { "enabled", true },
+            { "enabled", asset.light.enabled },
             { "color", { light.color.r, light.color.g, light.color.b } },
             { "intensity", light.intensity },
             { "range", light.range }
@@ -51,14 +54,18 @@ bool SaveToJson(
 
     json voxelArray = json::array();
     for (const auto& cell : asset.voxels) {
-        voxelArray.push_back({
+        json entry = {
             { "x", cell.coord.x },
             { "y", cell.coord.y },
             { "z", cell.coord.z },
             { "r", cell.color.r },
             { "g", cell.color.g },
             { "b", cell.color.b }
-        });
+        };
+        if (cell.emissive) {
+            entry["emissive"] = true;
+        }
+        voxelArray.push_back(std::move(entry));
     }
     root["voxels"] = std::move(voxelArray);
 
@@ -118,6 +125,7 @@ bool LoadFromJson(
             cell.color.r = static_cast<uint8_t>(std::clamp(item.value("r", 200), 0, 255));
             cell.color.g = static_cast<uint8_t>(std::clamp(item.value("g", 200), 0, 255));
             cell.color.b = static_cast<uint8_t>(std::clamp(item.value("b", 200), 0, 255));
+            cell.emissive = item.value("emissive", false);
             parsed.voxels.push_back(cell);
         }
 

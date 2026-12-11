@@ -31,9 +31,11 @@ const ResolvedBlockVisual& ResolveByBlockId(
         vis.solidColor = def ? def->color : ColorRGB{ 180, 180, 180 };
         vis.localOpaqueFaceMask = kAllVoxelFacesMask;
     }
-    if (def && def->light.enabled) {
-        vis.isEmissive = true;
+    if (def) {
         vis.light = SanitizeBlockLightSpec(def->light);
+        if (def->light.enabled) {
+            vis.isEmissive = true;
+        }
     }
     return cache.emplace(blockId, std::move(vis)).first->second;
 }
@@ -72,6 +74,13 @@ ResolvedBlockVisual ResolveBlockVisual(
     if (block.useCustomColor) {
         ResolvedBlockVisual vis;
         vis.solidColor = block.customColor;
+        if (block.isEmissive) {
+            vis.isEmissive = true;
+            vis.light.enabled = true;
+            vis.light.color = block.customColor;
+            vis.light.intensity = 1.2f;
+            vis.light.range = 6.0f;
+        }
         return vis;
     }
     if (!block.modelPath.empty()) {
@@ -81,9 +90,11 @@ ResolvedBlockVisual ResolveBlockVisual(
             vis.isOpaqueSolidCube = false;
             vis.model = std::move(m);
             vis.isUserVoxel = (def && def->sourceKind == BlockSourceKind::UserVoxel);
-            if (def && def->light.enabled) {
-                vis.isEmissive = true;
+            if (def) {
                 vis.light = SanitizeBlockLightSpec(def->light);
+                if (def->light.enabled) {
+                    vis.isEmissive = true;
+                }
             }
             vis.localOpaqueFaceMask = vis.isUserVoxel ? vis.model->opaqueFaceMask : 0u;
             return vis;

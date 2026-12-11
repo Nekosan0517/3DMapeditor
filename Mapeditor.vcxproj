@@ -146,6 +146,7 @@
     <ClCompile Include="src\core3d\VoxelEditorUI.cpp" />
     <ClCompile Include="src\core3d\VoxelGridRenderer.cpp" />
     <ClCompile Include="src\core3d\VoxelHistory.cpp" />
+    <ClCompile Include="src\core3d\VoxelLightBaker.cpp" />
     <ClCompile Include="src\core3d\VoxelMap.cpp" />
     <ClCompile Include="src\core3d\VoxelOperations.cpp" />
     <ClCompile Include="src\core3d\VoxelOrientation.cpp" />
@@ -195,6 +196,7 @@
     <ClInclude Include="src\core3d\VoxelFaceTable.h" />
     <ClInclude Include="src\core3d\VoxelGridRenderer.h" />
     <ClInclude Include="src\core3d\VoxelHistory.h" />
+    <ClInclude Include="src\core3d\VoxelLightBaker.h" />
     <ClInclude Include="src\core3d\VoxelMap.h" />
     <ClInclude Include="src\core3d\VoxelOperations.h" />
     <ClInclude Include="src\core3d\VoxelOrientation.h" />

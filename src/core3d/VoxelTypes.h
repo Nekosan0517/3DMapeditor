@@ -143,6 +143,7 @@ struct VoxelBlock {
     BlockQuarterTurn quarterTurn = BlockQuarterTurn::Deg0;
     bool hasOrientation = false;
     bool useCustomColor = false;
+    bool isEmissive = false;
     ColorRGB customColor{ 200, 200, 200 };
     // Sorted key-value pairs so empty metadata allocates zero heap memory.
     std::vector<std::pair<std::string, std::string>> metadata;

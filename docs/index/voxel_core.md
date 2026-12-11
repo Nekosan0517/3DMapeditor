@@ -44,14 +44,14 @@ ExtractCategoryFromRelativeSlash:11, MakeVoxelBlockId:16, MakeUserModelId:20, Re
 ### `src/core3d/UserBlockScanner.h` (85L)
 struct UserBlockScanDelta:13, class UserBlockScanner:23 (pub:24, priv:46)
 
-### `src/core3d/VoxelBlockAsset.cpp` (156L) [Core3D::VoxelBlockAssetIO::]
-IsVoxelBlockFile:19, StripVoxelBlockExtension:23, SaveToJson:31, LoadFromJson:68, ComputeRepresentativeColor:135
+### `src/core3d/VoxelBlockAsset.cpp` (164L) [Core3D::VoxelBlockAssetIO::]
+IsVoxelBlockFile:19, StripVoxelBlockExtension:23, SaveToJson:31, LoadFromJson:75, ComputeRepresentativeColor:143
 
-### `src/core3d/VoxelBlockAsset.h` (46L)
-struct VoxelBlockCell:10, struct VoxelBlockAsset:16, ns VoxelBlockAssetIO:24, IsVoxelBlockFile:30, StripVoxelBlockExtension:31, SaveToJson:33, LoadFromJson:38, ComputeRepresentativeColor:43
+### `src/core3d/VoxelBlockAsset.h` (47L)
+struct VoxelBlockCell:10, struct VoxelBlockAsset:17, ns VoxelBlockAssetIO:25, IsVoxelBlockFile:31, StripVoxelBlockExtension:32, SaveToJson:34, LoadFromJson:39, ComputeRepresentativeColor:44
 
-### `src/core3d/VoxelBlockMeshBuilder.cpp` (217L)
-GridIndex(anon):20, PackColorKey(anon):25, UnpackColorKey(anon):29, AppendQuadToGroup(anon):33, BuildSliceMask(anon):57, EmitGreedySliceQuads(anon):87, BuildMergedFullMeshes(anon):137, Core3D::VoxelBlockMeshBuilder::Build:165
+### `src/core3d/VoxelBlockMeshBuilder.cpp` (335L)
+GridIndex(anon):24, PackCellKey(anon):29, IsEmissiveKey(anon):34, UnpackColorKey(anon):38, AppendQuadToGroup(anon):42, BuildSliceMask(anon):66, EmitGreedySliceQuads(anon):96, BuildMergedFullMeshes(anon):149, ExtractLocalLights(anon):175, Core3D::VoxelBlockMeshBuilder::Build:266
 
 ### `src/core3d/VoxelBlockMeshBuilder.h` (15L)
 ns VoxelBlockMeshBuilder:9, Build:11
@@ -95,6 +95,6 @@ struct VoxelSelectionSnapshot:13, class VoxelSelection:23 (pub:24, priv:65)
 ### `src/core3d/VoxelTransform.h` (81L)
 VoxelToWorldCenter:10, MakeVoxelWorldAABB:18, BoundsToWorldCenter:29, BoundsToWorldAABB:37, GetVoxelWorldMatrix:55
 
-### `src/core3d/VoxelTypes.h` (236L)
-HashInt3:12, struct VoxelCoord:21, struct VoxelCoordHash:56, struct VoxelChunkCoord:63, struct VoxelChunkCoordHash:76, enum BlockFacing:83, enum BlockOrientStep:93, enum BlockQuarterTurn:101, struct ColorRGB:108, struct BlockLightSpec:116, SanitizeBlockLightSpec:130, struct VoxelBlock:138, NormalizeQuarterSteps:154, FacingToString:158, FacingToDisplayName:170, StringToFacing:182, QuarterTurnToDegrees:191, DegreesToQuarterTurn:195, IsHorizontalFacing:200, OrientStepToString:204, FormatCoord:215, FormatDimensions:221, ExtractCoords:227
+### `src/core3d/VoxelTypes.h` (237L)
+HashInt3:12, struct VoxelCoord:21, struct VoxelCoordHash:56, struct VoxelChunkCoord:63, struct VoxelChunkCoordHash:76, enum BlockFacing:83, enum BlockOrientStep:93, enum BlockQuarterTurn:101, struct ColorRGB:108, struct BlockLightSpec:116, SanitizeBlockLightSpec:130, struct VoxelBlock:138, NormalizeQuarterSteps:155, FacingToString:159, FacingToDisplayName:171, StringToFacing:183, QuarterTurnToDegrees:192, DegreesToQuarterTurn:196, IsHorizontalFacing:201, OrientStepToString:205, FormatCoord:216, FormatDimensions:222, ExtractCoords:228
 

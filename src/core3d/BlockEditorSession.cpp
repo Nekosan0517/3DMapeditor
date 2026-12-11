@@ -131,6 +131,7 @@ bool BlockEditorSession::OpenUserBlock(const std::string& blockId) {
         b.coord = cell.coord;
         b.blockId = kPaintVoxelBlockId;
         b.useCustomColor = true;
+        b.isEmissive = cell.emissive;
         b.customColor = cell.color;
         map.SetBlock(b);
     }
@@ -230,6 +231,7 @@ VoxelBlockAsset BlockEditorSession::BuildAssetFromEditor() const {
         VoxelBlockCell cell;
         cell.coord = coord;
         cell.color = b.useCustomColor ? b.customColor : kDefaultPaintColor;
+        cell.emissive = b.isEmissive;
         asset.voxels.push_back(cell);
     }
 

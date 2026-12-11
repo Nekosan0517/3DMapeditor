@@ -40,6 +40,10 @@ ModelDrawStats ModelRenderer::Draw(const ModelData3D& model, int graphHandle, in
     for (const auto& mesh : drawList) {
         DrawMesh(mesh, graphHandle, transFlag, stats);
     }
+    const auto& emissiveList = !model.emissiveFullMeshes.empty() ? model.emissiveFullMeshes : model.emissiveMeshes;
+    for (const auto& mesh : emissiveList) {
+        DrawMesh(mesh, graphHandle, transFlag, stats);
+    }
     return stats;
 }
 
@@ -57,11 +61,14 @@ ModelDrawStats ModelRenderer::DrawWithFaceMask(
     const ModelData3D& model,
     uint8_t visibleLocalFaceMask,
     int graphHandle,
-    int transFlag) {
+    int transFlag,
+    bool emissiveOnly) {
 
     ModelDrawStats stats{};
     const bool allVisible = (visibleLocalFaceMask == kAllVoxelFacesMask);
-    const auto& drawList = (allVisible && !model.fullMeshes.empty()) ? model.fullMeshes : model.meshes;
+    const auto& primaryMeshes = emissiveOnly ? model.emissiveMeshes : model.meshes;
+    const auto& mergedMeshes = emissiveOnly ? model.emissiveFullMeshes : model.fullMeshes;
+    const auto& drawList = (allVisible && !mergedMeshes.empty()) ? mergedMeshes : primaryMeshes;
 
     for (const auto& mesh : drawList) {
         if (!allVisible && mesh.faceGroup >= 0 && (visibleLocalFaceMask & (1u << mesh.faceGroup)) == 0) {

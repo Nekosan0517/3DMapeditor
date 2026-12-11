@@ -2,6 +2,7 @@
 
 #include "DxLib.h"
 #include "core3d/GpuMeshBuffer.h"
+#include "core3d/VoxelTypes.h"
 #include <cstdint>
 #include <vector>
 
@@ -27,14 +28,29 @@ struct MeshData3D {
     bool EnsureGpuBuffers() const { return gpuBuffer.EnsureUploaded(vertices, indices); }
 };
 
+struct LocalLightEmitter {
+    VECTOR localPos{};
+    ColorRGB color{ 255, 235, 190 };
+    float intensityScale = 1.0f;
+};
+
 struct ModelData3D {
     std::vector<MeshData3D> meshes;
     // Optional merged GPU-friendly meshes used when all 6 faces of a partitioned voxel model are visible.
     std::vector<MeshData3D> fullMeshes;
+    // Separate emissive sub-voxel meshes (drawn unlit so only emissive cells stay bright).
+    std::vector<MeshData3D> emissiveMeshes;
+    std::vector<MeshData3D> emissiveFullMeshes;
+    // Local-space point light emitters extracted from emissive sub-voxel clusters.
+    std::vector<LocalLightEmitter> localLights;
     size_t totalTriangles = 0;
     // Local-space 6-bit mask of fully opaque outer boundary planes (-Z,+Z,-X,+X,+Y,-Y).
     uint8_t opaqueFaceMask = 0;
     bool isVoxelFacePartitioned = false;
+
+    bool HasEmissiveMeshes() const noexcept {
+        return !emissiveMeshes.empty() || !emissiveFullMeshes.empty();
+    }
 };
 
 } // namespace Core3D

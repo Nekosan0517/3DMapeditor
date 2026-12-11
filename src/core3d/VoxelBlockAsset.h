@@ -10,6 +10,7 @@ namespace Core3D {
 struct VoxelBlockCell {
     VoxelCoord coord{};
     ColorRGB color{ 200, 200, 200 };
+    bool emissive = false;
 };
 
 // User-authored sub-voxel model that compiles into a single 1x1x1 map block.

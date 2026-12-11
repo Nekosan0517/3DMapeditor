@@ -18,6 +18,7 @@ VoxelBlock VoxelEditor3D::MakePlacementTemplateBlock(const VoxelCoord& coord) co
         block.blockId = BlockEditorSession::kPaintVoxelBlockId;
         block.hasOrientation = false;
         block.useCustomColor = true;
+        block.isEmissive = m_paintEmissive;
         block.customColor = m_paintColor;
         return block;
     }

@@ -22,9 +22,13 @@ constexpr size_t kMaxBakedUserVoxelVertices = 256;
 struct CpuMeshAccumulator {
     std::vector<VERTEX3D> vertices;
     std::vector<unsigned short> indices;
+    const ChunkBuildLightingParams* lighting = nullptr;
 
     void FlushTo(std::vector<GpuMeshBuffer>& dst) {
         if (!vertices.empty() && indices.size() >= 3) {
+            if (lighting && lighting->bakeLighting) {
+                VoxelLightBaker::BakeVertices(vertices, *lighting);
+            }
             GpuMeshBuffer sub;
             if (sub.Upload(vertices, indices)) dst.push_back(std::move(sub));
         }
@@ -76,11 +80,11 @@ void EmitSolidCube(
     }
 }
 
-void AppendTransformedModelMasked(
+void AppendTransformedMeshListMasked(
     CpuMeshAccumulator& acc, std::vector<GpuMeshBuffer>& dstMeshes,
-    const ModelData3D& model, const MATRIX& world, float invScale, uint8_t visibleLocalFaceMask) {
+    const std::vector<MeshData3D>& meshList, const MATRIX& world, float invScale, uint8_t visibleLocalFaceMask) {
 
-    for (const auto& mesh : model.meshes) {
+    for (const auto& mesh : meshList) {
         if (mesh.vertices.empty() || mesh.indices.size() < 3 || mesh.vertices.size() > kMaxVerticesPerBatch) continue;
         if (mesh.faceGroup >= 0 && (visibleLocalFaceMask & (1u << mesh.faceGroup)) == 0) continue;
 
@@ -100,11 +104,39 @@ void AppendTransformedModelMasked(
     }
 }
 
+size_t CountVisibleVertices(const std::vector<MeshData3D>& meshList, uint8_t visibleLocalFaceMask) {
+    size_t count = 0;
+    for (const auto& mesh : meshList) {
+        if (mesh.faceGroup < 0 || (visibleLocalFaceMask & (1u << mesh.faceGroup)) != 0) count += mesh.vertices.size();
+    }
+    return count;
+}
+
+void EmitUserVoxelMeshList(
+    const std::shared_ptr<const ModelData3D>& model,
+    const std::vector<MeshData3D>& meshList,
+    const MATRIX& world, float invS, uint8_t visibleLocalMask, bool emissiveMeshesOnly,
+    CpuMeshAccumulator& acc, std::vector<GpuMeshBuffer>& dstMeshes,
+    std::vector<ChunkUserVoxelInstance>& dstInstances) {
+
+    const size_t visibleVerts = CountVisibleVertices(meshList, visibleLocalMask);
+    if (visibleVerts == 0) return;
+    if (visibleVerts <= kMaxBakedUserVoxelVertices) {
+        AppendTransformedMeshListMasked(acc, dstMeshes, meshList, world, invS, visibleLocalMask);
+    }
+    else {
+        dstInstances.push_back({ model, world, visibleLocalMask, emissiveMeshesOnly });
+    }
+}
+
 void EmitModelOrUserVoxel(
     const VoxelCoord& coord, const VoxelBlock& block, const ResolvedBlockVisual& vis,
     uint8_t visibleWorldMask, float s, float invS,
-    CpuMeshAccumulator& userVoxelAcc, std::vector<GpuMeshBuffer>& dstUserVoxelMeshes,
-    std::vector<ChunkUserVoxelInstance>& dstUserVoxelInstances, ChunkRenderData& outData) {
+    CpuMeshAccumulator& litAcc, std::vector<GpuMeshBuffer>& dstLitMeshes,
+    std::vector<ChunkUserVoxelInstance>& dstLitInstances,
+    CpuMeshAccumulator& emissiveAcc, std::vector<GpuMeshBuffer>& dstEmissiveMeshes,
+    std::vector<ChunkUserVoxelInstance>& dstEmissiveInstances,
+    ChunkRenderData& outData) {
 
     MATRIX world = GetVoxelWorldMatrix(coord, s, block.facing, block.quarterTurn);
     if (!vis.isUserVoxel) { outData.externalModels.push_back({ vis.model, world }); return; }
@@ -115,16 +147,28 @@ void EmitModelOrUserVoxel(
         ? ProjectWorldFaceMaskToLocal(visibleWorldMask, block.facing, block.quarterTurn)
         : kAllVoxelFacesMask;
 
-    size_t visibleVerts = 0;
-    for (const auto& mesh : vis.model->meshes) {
-        if (mesh.faceGroup < 0 || (visibleLocalMask & (1u << mesh.faceGroup)) != 0) visibleVerts += mesh.vertices.size();
+    if (vis.model->HasEmissiveMeshes()) {
+        // Sub-voxel emissive cells stay unlit while non-emissive cells receive normal lighting.
+        if (!vis.model->meshes.empty()) {
+            if (vis.isEmissive) {
+                EmitUserVoxelMeshList(vis.model, vis.model->meshes, world, invS, visibleLocalMask, false,
+                    emissiveAcc, dstEmissiveMeshes, dstEmissiveInstances);
+            }
+            else {
+                EmitUserVoxelMeshList(vis.model, vis.model->meshes, world, invS, visibleLocalMask, false,
+                    litAcc, dstLitMeshes, dstLitInstances);
+            }
+        }
+        EmitUserVoxelMeshList(vis.model, vis.model->emissiveMeshes, world, invS, visibleLocalMask, true,
+            emissiveAcc, dstEmissiveMeshes, dstEmissiveInstances);
     }
-    if (visibleVerts == 0) return;
-    if (visibleVerts <= kMaxBakedUserVoxelVertices) {
-        AppendTransformedModelMasked(userVoxelAcc, dstUserVoxelMeshes, *vis.model, world, invS, visibleLocalMask);
+    else if (vis.isEmissive) {
+        EmitUserVoxelMeshList(vis.model, vis.model->meshes, world, invS, visibleLocalMask, false,
+            emissiveAcc, dstEmissiveMeshes, dstEmissiveInstances);
     }
     else {
-        dstUserVoxelInstances.push_back({ vis.model, world, visibleLocalMask });
+        EmitUserVoxelMeshList(vis.model, vis.model->meshes, world, invS, visibleLocalMask, false,
+            litAcc, dstLitMeshes, dstLitInstances);
     }
 }
 
@@ -173,7 +217,8 @@ namespace VoxelChunkMeshBuilder {
 
 bool BuildChunk(
     const VoxelChunkCoord& chunkCoord, const VoxelMap& map,
-    const BlockRegistry& registry, ModelCache& modelCache, ChunkRenderData& outData) {
+    const BlockRegistry& registry, ModelCache& modelCache,
+    const ChunkBuildLightingParams& lighting, ChunkRenderData& outData) {
 
     const VoxelChunkOccupancy* occ = map.FindChunkOccupancy(chunkCoord);
     if (!occ || occ->count == 0) return false;
@@ -189,6 +234,8 @@ bool BuildChunk(
     outData.worldMax = VGet((static_cast<float>(baseX + VoxelMap::CHUNK_SIZE) + 0.25f) * s, (static_cast<float>(baseY + VoxelMap::CHUNK_SIZE) + 0.25f) * s, (static_cast<float>(baseZ + VoxelMap::CHUNK_SIZE) + 0.25f) * s);
 
     CpuMeshAccumulator solidAcc, userVoxelAcc, emissiveSolidAcc, emissiveUserVoxelAcc, orientationAcc;
+    solidAcc.lighting = &lighting;
+    userVoxelAcc.lighting = &lighting;
     BlockVisualCache visualCache;
 
     for (size_t w = 0; w < VoxelChunkOccupancy::WORD_COUNT; ++w) {
@@ -201,11 +248,6 @@ bool BuildChunk(
             const ResolvedBlockVisual vis = ResolveBlockVisual(*block, registry, modelCache, visualCache);
             const uint8_t visibleWorldMask = ComputeVisibleWorldFaceMask(coord, map, registry, modelCache, visualCache);
 
-            if (vis.isEmissive) {
-                outData.lightSources.push_back({
-                    VoxelToWorldCenter(coord, s), vis.light.color, vis.light.intensity, vis.light.range * s
-                });
-            }
             if (block->hasOrientation && visibleWorldMask != 0) {
                 AppendOrientationArrow(orientationAcc, outData.orientationMeshes, coord, block->facing, block->quarterTurn, s);
             }
@@ -220,14 +262,10 @@ bool BuildChunk(
                 }
             }
             else if (vis.model) {
-                if (vis.isEmissive) {
-                    EmitModelOrUserVoxel(coord, *block, vis, visibleWorldMask, s, invS,
-                        emissiveUserVoxelAcc, outData.emissiveUserVoxelMeshes, outData.emissiveUserVoxelInstances, outData);
-                }
-                else {
-                    EmitModelOrUserVoxel(coord, *block, vis, visibleWorldMask, s, invS,
-                        userVoxelAcc, outData.userVoxelMeshes, outData.userVoxelInstances, outData);
-                }
+                EmitModelOrUserVoxel(coord, *block, vis, visibleWorldMask, s, invS,
+                    userVoxelAcc, outData.userVoxelMeshes, outData.userVoxelInstances,
+                    emissiveUserVoxelAcc, outData.emissiveUserVoxelMeshes, outData.emissiveUserVoxelInstances,
+                    outData);
             }
         }
     }
@@ -236,7 +274,9 @@ bool BuildChunk(
         if (list.size() > 1) {
             std::sort(list.begin(), list.end(),
                 [](const ChunkUserVoxelInstance& a, const ChunkUserVoxelInstance& b) {
-                    return (a.model.get() != b.model.get()) ? (a.model.get() < b.model.get()) : (a.visibleLocalFaceMask < b.visibleLocalFaceMask);
+                    if (a.model.get() != b.model.get()) return a.model.get() < b.model.get();
+                    if (a.emissiveMeshesOnly != b.emissiveMeshesOnly) return a.emissiveMeshesOnly < b.emissiveMeshesOnly;
+                    return a.visibleLocalFaceMask < b.visibleLocalFaceMask;
                 });
         }
     };

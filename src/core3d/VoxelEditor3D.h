@@ -73,8 +73,11 @@ public:
     void SetColorPaintMode(bool enabled);
     ColorRGB& PaintColor() { return m_paintColor; }
     const ColorRGB& PaintColor() const { return m_paintColor; }
+    bool& PaintEmissive() { return m_paintEmissive; }
+    bool PaintEmissive() const { return m_paintEmissive; }
     bool PickColorFromHoveredOrSelected();
     bool PaintSelectedBlocks(const ColorRGB& color);
+    bool SetSelectedBlocksEmissive(bool emissive);
 
     void SetEditBounds(std::optional<VoxelBounds> bounds);
     VoxelCoord ClampCoordToEditBounds(const VoxelCoord& coord) const;
@@ -212,6 +215,7 @@ private:
 
     bool m_colorPaintMode = false;
     ColorRGB m_paintColor{ 180, 130, 85 };
+    bool m_paintEmissive = false;
     std::optional<VoxelBounds> m_editBounds;
 
     VoxelSelection m_selection;

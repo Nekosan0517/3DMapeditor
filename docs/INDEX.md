@@ -49,7 +49,8 @@
 | ブロック視覚解決・向き矢印寸法定数 (`BlockVisualResolver`) | `BlockVisualResolver.h` / `.cpp` | `BlockRegistry.h`, `ModelCache.h`, `VoxelFaceTable.h` | [`rendering_app`](index/rendering_app.md) |
 | 3D描画（パス・RAIIリソース・枠線テクスチャ・プレビュー／ゴーストバッチ） | `VoxelRenderer3D.h` / `.cpp`, `VoxelPreviewRenderer.cpp` | `VoxelChunkMeshCache.h`, `DxRenderUtil.h`, `BlockVisualResolver.h` | [`rendering_app`](index/rendering_app.md) |
 | 3軸90°回転ギズモ（2D楕円ドラッグ角・太リボンリング・90°面ノブ描画） | `VoxelRotateGizmo.h` / `.cpp`, `VoxelRotateGizmoDraw.cpp` | `Camera3D.h`, `VoxelOrientation.h`, `DxRenderUtil.h` | [`rendering_app`](index/rendering_app.md) |
-| チャンク単位メッシュ構築・面カリング・GPU常駐キャッシュ | `VoxelChunkMeshBuilder.h` / `.cpp`, `VoxelChunkMeshCache.h` / `.cpp` | `VoxelMap.h`, `GpuMeshBuffer.h`, `ModelRenderer.h`, `BlockVisualResolver.h` | [`rendering_app`](index/rendering_app.md) |
+| チャンク単位メッシュ構築・面カリング・GPU常駐キャッシュ | `VoxelChunkMeshBuilder.h` / `.cpp`, `VoxelChunkMeshCache.h` / `.cpp` | `VoxelMap.h`, `GpuMeshBuffer.h`, `ModelRenderer.h`, `BlockVisualResolver.h`, `VoxelLightBaker.h` | [`rendering_app`](index/rendering_app.md) |
+| 軽量CPU簡易ライトベイク・光源表示モード・影響チャンク抽出 (`VoxelLightBaker`) | `VoxelLightBaker.h` / `.cpp` | `VoxelMap.h`, `BlockVisualResolver.h`, `VoxelTransform.h` | [`rendering_app`](index/rendering_app.md) |
 | 編集グリッド描画（通常XZ・ブロック編集枠＋正面矢印・Fillグリッド・`VoxelGridOptions`） | `VoxelGridRenderer.h` / `.cpp` | `VoxelTypes.h`, `VoxelBounds.h`, `DxRenderUtil.h` | [`rendering_app`](index/rendering_app.md) |
 | オービットカメラ・レイ変換 | `Camera3D.h` / `.cpp` | `DxLib.h` | [`rendering_app`](index/rendering_app.md) |
 | 3D DDA レイキャスト・編集平面交差 (`VoxelRaycast`) | `VoxelRaycast.h` / `.cpp` | `Camera3D.h`, `VoxelMap.h`, `VoxelTransform.h` | [`rendering_app`](index/rendering_app.md) |

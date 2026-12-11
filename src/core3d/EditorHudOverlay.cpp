@@ -46,13 +46,17 @@ void RenderHudOverlay(
             const float fps = ImGui::GetIO().Framerate;
             const float frameMs = (fps > 0.001f) ? (1000.0f / fps) : 0.0f;
             const VoxelRenderStats& stats = editor.GetLastRenderStats();
-            ImGui::TextDisabled("FPS: %.1f (%.1f ms) | チャンク: %zu/%zu | 三角形: %zu | DrawCall: %zu",
+            const char* lightLabel = (editor.GetMapRenderOptions().lightingMode == LightingDisplayMode::FullLighting)
+                ? "周囲照射" : "発光のみ";
+            ImGui::TextDisabled("FPS: %.1f (%.1f ms) | チャンク: %zu/%zu | 三角形: %zu | DrawCall: %zu | 光源: %zu (%s)",
                 fps,
                 frameMs,
                 stats.visibleChunks,
                 stats.totalChunks,
                 stats.drawnTriangles,
-                stats.drawCalls);
+                stats.drawCalls,
+                stats.totalLights,
+                lightLabel);
         });
 }
 

@@ -144,6 +144,9 @@
     <ClCompile Include="src\core3d\VoxelHistory.cpp">
       <Filter>src\core3d</Filter>
     </ClCompile>
+    <ClCompile Include="src\core3d\VoxelLightBaker.cpp">
+      <Filter>src\core3d</Filter>
+    </ClCompile>
     <ClCompile Include="src\core3d\VoxelMap.cpp">
       <Filter>src\core3d</Filter>
     </ClCompile>
@@ -285,6 +288,9 @@
       <Filter>src\core3d</Filter>
     </ClInclude>
     <ClInclude Include="src\core3d\VoxelHistory.h">
+      <Filter>src\core3d</Filter>
+    </ClInclude>
+    <ClInclude Include="src\core3d\VoxelLightBaker.h">
       <Filter>src\core3d</Filter>
     </ClInclude>
     <ClInclude Include="src\core3d\VoxelMap.h">

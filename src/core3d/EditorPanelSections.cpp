@@ -191,5 +191,38 @@ void DrawCommonDisplayToggles(VoxelEditor3D& editor, bool showOrientationOption)
     }
 }
 
+void DrawLightingControls(VoxelEditor3D& editor) {
+    auto& mapOpts = editor.GetMapRenderOptions();
+    const bool emissiveOnly = (mapOpts.lightingMode == LightingDisplayMode::EmissiveOnly);
+    const ImVec4 activeColor(0.26f, 0.56f, 0.38f, 1.0f);
+
+    ImGui::TextUnformatted("光源表示モード");
+    if (ImGuiWidgets::DrawHighlightButton("ブロックのみ明るく (軽量)", emissiveOnly, activeColor)) {
+        mapOpts.lightingMode = LightingDisplayMode::EmissiveOnly;
+    }
+    ImGui::SameLine();
+    if (ImGuiWidgets::DrawHighlightButton("光源を表示 (周囲照射)", !emissiveOnly, activeColor)) {
+        mapOpts.lightingMode = LightingDisplayMode::FullLighting;
+    }
+
+    ImGui::SliderFloat("環境光の明るさ", &mapOpts.ambientBrightness, 0.05f, 1.0f, "%.2f");
+    if (ImGui::SmallButton("昼")) { mapOpts.ambientBrightness = 1.0f; }
+    ImGui::SameLine();
+    if (ImGui::SmallButton("夕")) { mapOpts.ambientBrightness = 0.45f; }
+    ImGui::SameLine();
+    if (ImGui::SmallButton("夜")) { mapOpts.ambientBrightness = 0.12f; }
+
+    const auto& stats = editor.GetLastRenderStats();
+    if (stats.totalLights > 0) {
+        ImGui::SameLine();
+        if (emissiveOnly) {
+            ImGui::TextDisabled("光源: %zu (発光のみ)", stats.totalLights);
+        }
+        else {
+            ImGui::TextDisabled("光源: %zu (照射中)", stats.activeLights);
+        }
+    }
+}
+
 } // namespace EditorPanelSections
 } // namespace Core3D

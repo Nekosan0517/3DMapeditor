@@ -15,6 +15,7 @@ bool BuildChunk(
     const VoxelMap& map,
     const BlockRegistry& registry,
     ModelCache& modelCache,
+    const ChunkBuildLightingParams& lighting,
     ChunkRenderData& outData);
 
 } // namespace VoxelChunkMeshBuilder

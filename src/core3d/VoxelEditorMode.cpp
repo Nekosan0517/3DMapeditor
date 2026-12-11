@@ -81,9 +81,11 @@ bool VoxelEditor3D::PickColorAt(const VoxelCoord& coord) {
     }
     if (existing->useCustomColor) {
         m_paintColor = existing->customColor;
+        m_paintEmissive = existing->isEmissive;
     }
     else if (const BlockDefinition* def = m_registry.Find(existing->blockId)) {
         m_paintColor = def->color;
+        m_paintEmissive = def->light.enabled;
     }
     else {
         return false;
@@ -91,7 +93,8 @@ bool VoxelEditor3D::PickColorAt(const VoxelCoord& coord) {
     m_statusMessage = "色を取得: RGB(" +
         std::to_string(m_paintColor.r) + ", " +
         std::to_string(m_paintColor.g) + ", " +
-        std::to_string(m_paintColor.b) + ")";
+        std::to_string(m_paintColor.b) + ")" +
+        (m_paintEmissive ? " [発光]" : "");
     return true;
 }
 
@@ -140,6 +143,41 @@ bool VoxelEditor3D::PaintSelectedBlocks(const ColorRGB& color) {
 
     if (CommitMapMutations("色変更 (" + std::to_string(changedBlocks.size()) + "個)", changedBlocks, {})) {
         m_statusMessage = "選択ブロック " + std::to_string(changedBlocks.size()) + " 個の色を変更";
+        return true;
+    }
+    return false;
+}
+
+bool VoxelEditor3D::SetSelectedBlocksEmissive(bool emissive) {
+    m_paintEmissive = emissive;
+    if (!m_colorPaintMode) {
+        return false;
+    }
+
+    auto blocks = m_selection.CollectSelectedBlocks(m_voxelMap);
+    if (blocks.empty()) {
+        return false;
+    }
+
+    std::vector<VoxelBlock> changedBlocks;
+    changedBlocks.reserve(blocks.size());
+    for (auto& b : blocks) {
+        if (!IsCoordEditable(b.coord)) {
+            continue;
+        }
+        if (b.isEmissive != emissive) {
+            b.isEmissive = emissive;
+            changedBlocks.push_back(std::move(b));
+        }
+    }
+    if (changedBlocks.empty()) {
+        return false;
+    }
+
+    const std::string action = emissive ? "発光設定" : "発光解除";
+    if (CommitMapMutations(action + " (" + std::to_string(changedBlocks.size()) + "個)", changedBlocks, {})) {
+        m_statusMessage = "選択ブロック " + std::to_string(changedBlocks.size()) + " 個を" +
+            (emissive ? "発光に設定" : "通常に戻しました");
         return true;
     }
     return false;
