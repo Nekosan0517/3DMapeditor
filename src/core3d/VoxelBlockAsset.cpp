@@ -7,6 +7,7 @@
 #include "core3d/PathUtils.h"
 #include <algorithm>
 #include <cstdint>
+#include <limits>
 #include <nlohmann/json.hpp>
 
 namespace Core3D {
@@ -53,6 +54,10 @@ bool SaveToJson(
     root["version"] = 1;
     root["name"] = asset.name;
     root["resolution"] = std::clamp(asset.resolution, kMinResolution, kMaxResolution);
+    const BlockFootprint fp = asset.footprint.Sanitized();
+    if (!fp.IsUnit()) {
+        root["footprint"] = { fp.x, fp.y, fp.z };
+    }
     root["hasOrientation"] = asset.hasOrientation;
     const bool hasEmissiveCell = std::any_of(
         asset.voxels.begin(), asset.voxels.end(),
@@ -104,6 +109,15 @@ bool LoadFromJson(
             parsed.name = StripVoxelBlockExtension(PathUtils::PathToUtf8(filePath.filename()));
         }
         parsed.resolution = std::clamp(root.value("resolution", 16), kMinResolution, kMaxResolution);
+        if (root.contains("footprint") && root["footprint"].is_array() && root["footprint"].size() >= 3) {
+            const auto& fp = root["footprint"];
+            if (fp[0].is_number_integer() && fp[1].is_number_integer() && fp[2].is_number_integer()) {
+                constexpr int kMaxFp = static_cast<int>((std::numeric_limits<uint16_t>::max)());
+                parsed.footprint.x = static_cast<uint16_t>(std::clamp(fp[0].get<int>(), 1, kMaxFp));
+                parsed.footprint.y = static_cast<uint16_t>(std::clamp(fp[1].get<int>(), 1, kMaxFp));
+                parsed.footprint.z = static_cast<uint16_t>(std::clamp(fp[2].get<int>(), 1, kMaxFp));
+            }
+        }
         parsed.hasOrientation = root.value("hasOrientation", true);
         if (root.contains("light") && root["light"].is_object()) {
             const auto& lightObj = root["light"];
@@ -122,6 +136,10 @@ bool LoadFromJson(
             parsed.light = SanitizeBlockLightSpec(light);
         }
 
+        const BlockFootprint fp = parsed.footprint.Sanitized();
+        const int64_t dimX = static_cast<int64_t>(parsed.resolution) * fp.x;
+        const int64_t dimY = static_cast<int64_t>(parsed.resolution) * fp.y;
+        const int64_t dimZ = static_cast<int64_t>(parsed.resolution) * fp.z;
         const auto& arr = root["voxels"];
         parsed.voxels.reserve(arr.size());
         for (const auto& item : arr) {
@@ -132,9 +150,9 @@ bool LoadFromJson(
             cell.coord.x = item.value("x", 0);
             cell.coord.y = item.value("y", 0);
             cell.coord.z = item.value("z", 0);
-            if (cell.coord.x < 0 || cell.coord.x >= parsed.resolution ||
-                cell.coord.y < 0 || cell.coord.y >= parsed.resolution ||
-                cell.coord.z < 0 || cell.coord.z >= parsed.resolution) {
+            if (cell.coord.x < 0 || static_cast<int64_t>(cell.coord.x) >= dimX ||
+                cell.coord.y < 0 || static_cast<int64_t>(cell.coord.y) >= dimY ||
+                cell.coord.z < 0 || static_cast<int64_t>(cell.coord.z) >= dimZ) {
                 continue;
             }
             cell.color.r = static_cast<uint8_t>(std::clamp(item.value("r", 200), 0, 255));

@@ -46,7 +46,8 @@ void VoxelEditor3D::RenderEditGrids(float voxelSize) const {
 
     if (m_editBounds) {
         const bool drawBoundedPlane = m_gridOptions.showGrid && !drawFillPlaneGrid && !drawFillVerticalGrid;
-        VoxelGridRenderer::DrawBoundedGrid(*m_editBounds, m_activeLayerY, voxelSize, drawBoundedPlane);
+        VoxelGridRenderer::DrawBoundedGrid(
+            *m_editBounds, m_activeLayerY, voxelSize, drawBoundedPlane, m_gridOptions.blockSubdivisionStep);
     }
     if (drawFillPlaneGrid) {
         VoxelGridRenderer::DrawFillOriginGrid(m_fillTool.state.cornerA, voxelSize, m_gridOptions.gridHalfExtent);

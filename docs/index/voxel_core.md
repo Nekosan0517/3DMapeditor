@@ -38,20 +38,20 @@ UserBlockManager:17, EnsureRootDirectory:22, GetRootDirectoryUtf8:30, IsPollDue:
 ### `src/core3d/UserBlockManager.h` (79L)
 struct UserBlockScanResult:13, class UserBlockManager:22
 
-### `src/core3d/UserBlockScanner.cpp` (264L) [UserBlockScanner::]
-ExtractCategoryFromRelativeSlash:11, MakeVoxelBlockId:16, MakeUserModelId:20, ReadFileStamp:24, ReadFileStamp:33, BuildVoxelEntryFromAsset:42, BuildEntryFromDisk:68, Scan:97, UpsertVoxelBlockFile:193, CollectSortedDefinitions:236, RecountEntries:254
+### `src/core3d/UserBlockScanner.cpp` (265L) [UserBlockScanner::]
+ExtractCategoryFromRelativeSlash:11, MakeVoxelBlockId:16, MakeUserModelId:20, ReadFileStamp:24, ReadFileStamp:33, BuildVoxelEntryFromAsset:42, BuildEntryFromDisk:69, Scan:98, UpsertVoxelBlockFile:194, CollectSortedDefinitions:237, RecountEntries:255
 
 ### `src/core3d/UserBlockScanner.h` (87L)
 struct UserBlockScanDelta:13, class UserBlockScanner:23 (pub:24, priv:46)
 
-### `src/core3d/VoxelBlockAsset.cpp` (179L) [Core3D::VoxelBlockAssetIO::]
-IsVoxelBlockFile:19, StripVoxelBlockExtension:38, SaveToJson:46, LoadFromJson:90, ComputeRepresentativeColor:158
+### `src/core3d/VoxelBlockAsset.cpp` (197L) [Core3D::VoxelBlockAssetIO::]
+IsVoxelBlockFile:20, StripVoxelBlockExtension:39, SaveToJson:47, LoadFromJson:95, ComputeRepresentativeColor:176
 
-### `src/core3d/VoxelBlockAsset.h` (47L)
-struct VoxelBlockCell:10, struct VoxelBlockAsset:17, ns VoxelBlockAssetIO:25, IsVoxelBlockFile:31, StripVoxelBlockExtension:32, SaveToJson:34, LoadFromJson:39, ComputeRepresentativeColor:44
+### `src/core3d/VoxelBlockAsset.h` (48L)
+struct VoxelBlockCell:10, struct VoxelBlockAsset:17, ns VoxelBlockAssetIO:26, IsVoxelBlockFile:32, StripVoxelBlockExtension:33, SaveToJson:35, LoadFromJson:40, ComputeRepresentativeColor:45
 
-### `src/core3d/VoxelBlockMeshBuilder.cpp` (334L)
-GridIndex(anon):24, PackCellKey(anon):29, IsEmissiveKey(anon):34, UnpackColorKey(anon):38, AppendQuadToGroup(anon):42, BuildSliceMask(anon):66, EmitGreedySliceQuads(anon):97, BuildMergedFullMeshes(anon):150, ExtractLocalLights(anon):176, Core3D::VoxelBlockMeshBuilder::Build:267
+### `src/core3d/VoxelBlockMeshBuilder.cpp` (341L)
+struct SubGridDims:28, struct CellLookup:44, PackCellKey(anon):57, IsEmissiveKey(anon):62, UnpackColorKey(anon):64, AppendQuadToGroup(anon):72, EmitGreedySliceQuads(anon):91, BuildMergedFullMeshes(anon):143, ExtractLocalLights(anon):165, Core3D::VoxelBlockMeshBuilder::Build:235
 
 ### `src/core3d/VoxelBlockMeshBuilder.h` (15L)
 ns VoxelBlockMeshBuilder:9, Build:11

@@ -25,8 +25,16 @@ bool AreSameExistingFile(const std::filesystem::path& a, const std::filesystem::
     return std::filesystem::equivalent(a, b, ec);
 }
 
-VoxelBounds MakeResolutionBounds(int resolution) {
-    return VoxelBounds{ { 0, 0, 0 }, { resolution - 1, resolution - 1, resolution - 1 } };
+VoxelBounds MakeEditBounds(int resolution, BlockFootprint footprint) {
+    const BlockFootprint fp = footprint.Sanitized();
+    return VoxelBounds{
+        { 0, 0, 0 },
+        {
+            resolution * static_cast<int>(fp.x) - 1,
+            resolution * static_cast<int>(fp.y) - 1,
+            resolution * static_cast<int>(fp.z) - 1
+        }
+    };
 }
 
 } // namespace
@@ -61,8 +69,9 @@ void BlockEditorSession::ClearPendingOverwrite() {
     m_pendingOverwriteTargetUtf8.clear();
 }
 
-void BlockEditorSession::StartNewBlock(int resolution) {
+void BlockEditorSession::StartNewBlock(int resolution, BlockFootprint footprint) {
     m_resolution = SanitizeResolution(resolution);
+    m_footprint = footprint.Sanitized();
     m_blockName = "新しいブロック";
     m_hasOrientation = true;
     m_lightSpec = {};
@@ -71,11 +80,12 @@ void BlockEditorSession::StartNewBlock(int resolution) {
     ClearPendingOverwrite();
 
     m_blockEditor.GetMap().Clear();
-    ApplyResolutionBounds(m_resolution);
+    ApplyEditBounds();
     m_blockEditor.SetActiveLayerY(0);
     m_blockEditor.ResetEditorSessionState();
     m_blockEditor.ResetCameraToDefault();
-    m_blockEditor.SetStatusMessage("新規ブロック作成 (" + FormatResolutionLabel(m_resolution) + ")");
+    m_blockEditor.SetStatusMessage("新規ブロック作成 (" + FormatFootprint(m_footprint) +
+        " / " + FormatResolutionLabel(m_resolution) + ")");
 }
 
 void BlockEditorSession::ChangeResolution(int newResolution) {
@@ -84,7 +94,7 @@ void BlockEditorSession::ChangeResolution(int newResolution) {
         return;
     }
     m_resolution = sanitized;
-    ApplyResolutionBounds(m_resolution);
+    ApplyEditBounds();
     const size_t trimmed = m_blockEditor.TrimBlocksToEditBounds();
     if (trimmed > 0) {
         // Clear history when out-of-bounds voxels were truncated to avoid restoring invalid coordinates.
@@ -93,6 +103,26 @@ void BlockEditorSession::ChangeResolution(int newResolution) {
     m_blockEditor.ResetCameraToDefault();
 
     std::string msg = "解像度を " + FormatResolutionLabel(m_resolution) + " に変更";
+    if (trimmed > 0) {
+        msg += "（範囲外 " + std::to_string(trimmed) + " 個を削除）";
+    }
+    m_blockEditor.SetStatusMessage(msg);
+}
+
+void BlockEditorSession::ChangeFootprint(BlockFootprint newFootprint) {
+    const BlockFootprint sanitized = newFootprint.Sanitized();
+    if (sanitized == m_footprint) {
+        return;
+    }
+    m_footprint = sanitized;
+    ApplyEditBounds();
+    const size_t trimmed = m_blockEditor.TrimBlocksToEditBounds();
+    if (trimmed > 0) {
+        m_blockEditor.ResetEditorSessionState();
+    }
+    m_blockEditor.ResetCameraToDefault();
+
+    std::string msg = "ブロックサイズを " + FormatFootprint(m_footprint) + " に変更";
     if (trimmed > 0) {
         msg += "（範囲外 " + std::to_string(trimmed) + " 個を削除）";
     }
@@ -115,6 +145,7 @@ bool BlockEditorSession::OpenUserBlock(const std::string& blockId) {
     }
 
     m_resolution = SanitizeResolution(asset.resolution);
+    m_footprint = asset.footprint.Sanitized();
     m_blockName = asset.name;
     m_blockCategory = category;
     m_hasOrientation = asset.hasOrientation;
@@ -123,7 +154,7 @@ bool BlockEditorSession::OpenUserBlock(const std::string& blockId) {
     m_editingSourcePathUtf8 = def->sourceFilePath;
     ClearPendingOverwrite();
 
-    const VoxelBounds bounds = MakeResolutionBounds(m_resolution);
+    const VoxelBounds bounds = MakeEditBounds(m_resolution, m_footprint);
     auto& map = m_blockEditor.GetMap();
     map.Clear();
     for (const auto& cell : asset.voxels) {
@@ -139,7 +170,7 @@ bool BlockEditorSession::OpenUserBlock(const std::string& blockId) {
         map.SetBlock(b);
     }
 
-    ApplyResolutionBounds(m_resolution);
+    ApplyEditBounds();
     m_blockEditor.SetActiveLayerY(0);
     m_blockEditor.ResetEditorSessionState();
     m_blockEditor.ResetCameraToDefault();
@@ -229,10 +260,11 @@ VoxelBlockAsset BlockEditorSession::BuildAssetFromEditor() const {
     VoxelBlockAsset asset;
     asset.name = BlockNameValidator::NormalizeBlockName(m_blockName);
     asset.resolution = m_resolution;
+    asset.footprint = m_footprint.Sanitized();
     asset.hasOrientation = m_hasOrientation;
     asset.light = SanitizeBlockLightSpec(m_lightSpec);
 
-    const VoxelBounds bounds = MakeResolutionBounds(m_resolution);
+    const VoxelBounds bounds = MakeEditBounds(m_resolution, m_footprint);
     const auto& blockMap = m_blockEditor.GetMap().GetBlockMap();
     asset.voxels.reserve(blockMap.size());
     for (const auto& [coord, b] : blockMap) {
@@ -252,8 +284,9 @@ VoxelBlockAsset BlockEditorSession::BuildAssetFromEditor() const {
     return asset;
 }
 
-void BlockEditorSession::ApplyResolutionBounds(int resolution) {
-    m_blockEditor.SetEditBounds(MakeResolutionBounds(resolution));
+void BlockEditorSession::ApplyEditBounds() {
+    m_blockEditor.SetEditBounds(MakeEditBounds(m_resolution, m_footprint));
+    m_blockEditor.GetGridOptions().blockSubdivisionStep = m_footprint.IsUnit() ? 0 : m_resolution;
 }
 
 } // namespace Core3D

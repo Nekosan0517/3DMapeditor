@@ -81,13 +81,16 @@ void VoxelGridRenderer::DrawGrid(int activeLayerY, float voxelSize, int gridHalf
 }
 
 void VoxelGridRenderer::DrawBoundedGrid(
-    const VoxelBounds& bounds, int activeLayerY, float voxelSize, bool drawGridPlane) {
+    const VoxelBounds& bounds, int activeLayerY, float voxelSize, bool drawGridPlane, int blockSubdivisionStep) {
 
     VECTOR boxMin{}, boxMax{};
     BoundsToWorldAABB(bounds, voxelSize, voxelSize * 0.5f, boxMin, boxMax);
     const float minX = boxMin.x, maxX = boxMax.x;
     const float minY = boxMin.y, maxY = boxMax.y;
     const float minZ = boxMin.z, maxZ = boxMax.z;
+    const int sizeX = bounds.max.x - bounds.min.x + 1;
+    const int sizeY = bounds.max.y - bounds.min.y + 1;
+    const int sizeZ = bounds.max.z - bounds.min.z + 1;
 
     ScopedLighting noLight(false);
 
@@ -100,24 +103,51 @@ void VoxelGridRenderer::DrawBoundedGrid(
 
         const unsigned int minorColor = GetColor(68, 74, 86);
         const unsigned int majorColor = GetColor(115, 130, 152);
-        const int sizeX = bounds.max.x - bounds.min.x + 1;
-        const int sizeZ = bounds.max.z - bounds.min.z + 1;
+        const unsigned int blockDivColor = GetColor(90, 210, 255);
 
         for (int ix = 0; ix <= sizeX; ++ix) {
             const float xPos = minX + static_cast<float>(ix) * voxelSize;
-            const unsigned int col = (ix % 4 == 0 || ix == sizeX) ? majorColor : minorColor;
+            const bool isBlockDiv = (blockSubdivisionStep > 0 && ix > 0 && ix < sizeX && (ix % blockSubdivisionStep == 0));
+            const unsigned int col = isBlockDiv ? blockDivColor : ((ix % 4 == 0 || ix == sizeX) ? majorColor : minorColor);
             DrawLine3D(VGet(xPos, planeY, minZ), VGet(xPos, planeY, maxZ), col);
         }
         for (int iz = 0; iz <= sizeZ; ++iz) {
             const float zPos = minZ + static_cast<float>(iz) * voxelSize;
-            const unsigned int col = (iz % 4 == 0 || iz == sizeZ) ? majorColor : minorColor;
+            const bool isBlockDiv = (blockSubdivisionStep > 0 && iz > 0 && iz < sizeZ && (iz % blockSubdivisionStep == 0));
+            const unsigned int col = isBlockDiv ? blockDivColor : ((iz % 4 == 0 || iz == sizeZ) ? majorColor : minorColor);
             DrawLine3D(VGet(minX, planeY, zPos), VGet(maxX, planeY, zPos), col);
         }
     }
 
-    // Outer 1-block boundary frame
+    // Outer boundary frame
     const unsigned int frameColor = GetColor(125, 200, 255);
     DrawCube3D(VGet(minX, minY, minZ), VGet(maxX, maxY, maxZ), frameColor, frameColor, FALSE);
+
+    // 1-map-block subdivision guides on the outer boundary frame for multi-block editing
+    if (blockSubdivisionStep > 0) {
+        const unsigned int divColor = GetColor(70, 155, 205);
+        for (int ix = blockSubdivisionStep; ix < sizeX; ix += blockSubdivisionStep) {
+            const float x = minX + static_cast<float>(ix) * voxelSize;
+            DrawLine3D(VGet(x, minY, minZ), VGet(x, maxY, minZ), divColor);
+            DrawLine3D(VGet(x, minY, maxZ), VGet(x, maxY, maxZ), divColor);
+            DrawLine3D(VGet(x, minY, minZ), VGet(x, minY, maxZ), divColor);
+            DrawLine3D(VGet(x, maxY, minZ), VGet(x, maxY, maxZ), divColor);
+        }
+        for (int iy = blockSubdivisionStep; iy < sizeY; iy += blockSubdivisionStep) {
+            const float y = minY + static_cast<float>(iy) * voxelSize;
+            DrawLine3D(VGet(minX, y, minZ), VGet(maxX, y, minZ), divColor);
+            DrawLine3D(VGet(minX, y, maxZ), VGet(maxX, y, maxZ), divColor);
+            DrawLine3D(VGet(minX, y, minZ), VGet(minX, y, maxZ), divColor);
+            DrawLine3D(VGet(maxX, y, minZ), VGet(maxX, y, maxZ), divColor);
+        }
+        for (int iz = blockSubdivisionStep; iz < sizeZ; iz += blockSubdivisionStep) {
+            const float z = minZ + static_cast<float>(iz) * voxelSize;
+            DrawLine3D(VGet(minX, minY, z), VGet(minX, maxY, z), divColor);
+            DrawLine3D(VGet(maxX, minY, z), VGet(maxX, maxY, z), divColor);
+            DrawLine3D(VGet(minX, minY, z), VGet(maxX, minY, z), divColor);
+            DrawLine3D(VGet(minX, maxY, z), VGet(maxX, maxY, z), divColor);
+        }
+    }
 
     // Front (+Z / North) orientation guide arrow outside the front face on the bottom plane
     const float midX = (minX + maxX) * 0.5f;

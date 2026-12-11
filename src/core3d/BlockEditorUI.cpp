@@ -77,14 +77,42 @@ void DrawBlockRegistrationSection(
         }
     }
 
+    const BlockFootprint curFp = session.GetFootprint().Sanitized();
+    ImGui::Text("ブロックサイズ: %s", FormatFootprint(curFp).c_str());
+    int fpDims[3] = { curFp.x, curFp.y, curFp.z };
+    if (ImGui::InputInt3("幅X / 高さY / 奥行Z", fpDims)) {
+        session.ChangeFootprint(BlockFootprint{
+            static_cast<uint16_t>(std::clamp(fpDims[0], 1, 64)),
+            static_cast<uint16_t>(std::clamp(fpDims[1], 1, 64)),
+            static_cast<uint16_t>(std::clamp(fpDims[2], 1, 64))
+        });
+    }
+    static constexpr BlockFootprint kFpPresets[] = {
+        { 1, 1, 1 }, { 1, 2, 1 }, { 2, 1, 2 },
+        { 2, 2, 2 }, { 2, 2, 4 }, { 4, 4, 4 }
+    };
+    static constexpr const char* kFpLabels[] = {
+        "1x1x1", "1x2x1", "2x1x2", "2x2x2", "2x2x4", "4x4x4"
+    };
+    for (int i = 0; i < 6; ++i) {
+        if (i > 0 && i != 3) ImGui::SameLine();
+        if (ImGuiWidgets::DrawHighlightButton(kFpLabels[i], curFp == kFpPresets[i], kActiveResolutionColor, ImVec2(92.0f, 0.0f))) {
+            session.ChangeFootprint(kFpPresets[i]);
+        }
+    }
+
     const int currentRes = session.GetResolution();
-    ImGui::Text("解像度: %s", BlockEditorSession::FormatResolutionLabel(currentRes).c_str());
+    ImGui::Text("1ブロック解像度: %s（総 %dx%dx%d）",
+        BlockEditorSession::FormatResolutionLabel(currentRes).c_str(),
+        currentRes * static_cast<int>(curFp.x),
+        currentRes * static_cast<int>(curFp.y),
+        currentRes * static_cast<int>(curFp.z));
     static constexpr std::array<int, 3> kResolutions = { 8, 16, 32 };
-    static constexpr std::array<const char*, 3> kResolutionLabels = { "8x8x8", "16x16x16", "32x32x32" };
+    static constexpr std::array<const char*, 3> kResolutionLabels = { "8", "16", "32" };
     for (size_t i = 0; i < kResolutions.size(); ++i) {
         if (i > 0) ImGui::SameLine();
         const int res = kResolutions[i];
-        if (ImGuiWidgets::DrawHighlightButton(kResolutionLabels[i], currentRes == res, kActiveResolutionColor)) {
+        if (ImGuiWidgets::DrawHighlightButton(kResolutionLabels[i], currentRes == res, kActiveResolutionColor, ImVec2(60.0f, 0.0f))) {
             session.ChangeResolution(res);
         }
     }
@@ -110,12 +138,15 @@ void DrawBlockRegistrationSection(
 
     ImGui::TextDisabled("保存先: %s", session.BuildPreviewRelativeSavePath().c_str());
 
-    if (ImGuiWidgets::DrawHighlightButton("1ブロックとして登録・保存", true, kSaveButtonColor)) {
+    const std::string saveLabel = curFp.IsUnit()
+        ? std::string("1ブロックとして登録・保存")
+        : ("ブロック登録・保存 (" + FormatFootprint(curFp) + ")");
+    if (ImGuiWidgets::DrawHighlightButton(saveLabel.c_str(), true, kSaveButtonColor)) {
         session.RequestSave();
     }
     ImGui::SameLine();
     if (ImGui::Button("新規作成")) {
-        session.StartNewBlock(session.GetResolution());
+        session.StartNewBlock(session.GetResolution(), curFp);
     }
 }
 

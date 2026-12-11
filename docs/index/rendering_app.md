@@ -116,11 +116,11 @@ struct VoxelRenderStats:16, struct ChunkModelInstance:25, struct ChunkUserVoxelI
 ### `src/core3d/VoxelFaceTable.h` (41L)
 struct VoxelFaceSpec:10
 
-### `src/core3d/VoxelGridRenderer.cpp` (196L) [VoxelGridRenderer::]
-DrawGridPlaneQuad(anon):15, DrawOriginAxes(anon):32, DrawHorizontalGrid(anon):43, DrawGrid:77, DrawBoundedGrid:83, DrawFillOriginGrid:136, DrawFillVerticalGrid:142
+### `src/core3d/VoxelGridRenderer.cpp` (226L) [VoxelGridRenderer::]
+DrawGridPlaneQuad(anon):15, DrawOriginAxes(anon):32, DrawHorizontalGrid(anon):43, DrawGrid:77, DrawBoundedGrid:83, DrawFillOriginGrid:166, DrawFillVerticalGrid:172
 
-### `src/core3d/VoxelGridRenderer.h` (28L)
-struct VoxelGridOptions:8, class VoxelGridRenderer:14
+### `src/core3d/VoxelGridRenderer.h` (34L)
+struct VoxelGridOptions:8, class VoxelGridRenderer:15
 
 ### `src/core3d/VoxelLightBaker.cpp` (213L) [Core3D::VoxelLightBaker::]
 ComputeDirectionalShade(anon):16, VecToFaceDir(anon):25, DominantWorldFace(anon):34, SampleSmoothCornerLight(anon):44, BilerpLight(anon):94, BakeBlockVertices:111, BakeSolidCubeFace:177

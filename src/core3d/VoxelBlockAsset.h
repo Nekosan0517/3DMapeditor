@@ -13,10 +13,11 @@ struct VoxelBlockCell {
     bool emissive = false;
 };
 
-// User-authored sub-voxel model that compiles into a single 1x1x1 map block.
+// User-authored sub-voxel model that compiles into a 1x1x1 or multi-block map asset.
 struct VoxelBlockAsset {
     std::string name;
-    int resolution = 16; // Valid range: [kMinResolution, kMaxResolution] (UI presets: 8, 16, 32)
+    int resolution = 16; // Sub-voxels per single map block (UI presets: 8, 16, 32)
+    BlockFootprint footprint{};
     bool hasOrientation = true;
     BlockLightSpec light{};
     std::vector<VoxelBlockCell> voxels;
@@ -26,7 +27,7 @@ namespace VoxelBlockAssetIO {
 
 constexpr const char* kExtension = ".vblock.json";
 constexpr int kMinResolution = 4;
-constexpr int kMaxResolution = 64;
+constexpr int kMaxResolution = 256;
 
 bool IsVoxelBlockFile(const std::filesystem::path& path);
 std::string StripVoxelBlockExtension(const std::string& filenameUtf8);
