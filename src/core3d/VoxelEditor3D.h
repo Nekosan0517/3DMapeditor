@@ -71,7 +71,8 @@ public:
     bool RegisterModelBlock(
         const std::string& path,
         const ModelPlacementTransform& transform = {},
-        const std::string& displayNameOverride = {});
+        const std::string& displayNameOverride = {},
+        BlockFootprint footprint = {});
 
     void ResetCameraAndSelection();
     void ResetCameraToDefault();

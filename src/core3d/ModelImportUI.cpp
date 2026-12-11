@@ -49,10 +49,12 @@ void RenderPreviewHud(ModelImportSession& session, float topOffsetY) {
         ImGuiWindowFlags_NoMove;
 
     if (ImGui::Begin("##ModelImportHud", nullptr, flags)) {
+        const BlockFootprint fp = session.GetFootprint().Sanitized();
+        const std::string fpLabel = FormatFootprint(fp);
         const char* title = session.IsEditingExistingBlock()
             ? "3Dモデル配置・サイズ調整プレビュー"
-            : "3Dモデル読込プレビュー（1ブロック配置設定）";
-        ImGui::Text("%s", title);
+            : "3Dモデル読込プレビュー";
+        ImGui::Text("%s [%s ブロック]", title, fpLabel.c_str());
         ImGui::SameLine(0.0f, 16.0f);
         DrawGizmoModeButtons(session, 82.0f, "HudGizmo");
         ImGui::Separator();
@@ -114,29 +116,66 @@ void DrawModelInfoSection(ModelImportSession& session) {
     const VECTOR tSize = VSub(tMax, tMin);
     ImGui::Text("配置後サイズ: %.2f x %.2f x %.2f (ブロック比)", tSize.x, tSize.y, tSize.z);
 
+    const BlockFootprint fp = session.GetFootprint().Sanitized();
+    const float hx = static_cast<float>(fp.x) * 0.5f;
+    const float hy = static_cast<float>(fp.y) * 0.5f;
+    const float hz = static_cast<float>(fp.z) * 0.5f;
     const bool overflows =
-        tMin.x < -0.505f || tMax.x > 0.505f ||
-        tMin.y < -0.505f || tMax.y > 0.505f ||
-        tMin.z < -0.505f || tMax.z > 0.505f;
+        tMin.x < -hx - 0.005f || tMax.x > hx + 0.005f ||
+        tMin.y < -hy - 0.005f || tMax.y > hy + 0.005f ||
+        tMin.z < -hz - 0.005f || tMax.z > hz + 0.005f;
+    const std::string fpText = FormatFootprint(fp);
     if (overflows) {
-        ImGui::TextColored(kWarnColor, "1ブロック枠 (-0.50..+0.50) からはみ出しています");
+        ImGui::TextColored(kWarnColor, "%s 枠からはみ出しています", fpText.c_str());
     }
     else {
-        ImGui::TextDisabled("1ブロック枠内に収まっています");
+        ImGui::TextDisabled("%s 枠内に収まっています", fpText.c_str());
     }
     ImGui::TextDisabled("X[%.2f..%.2f] Y[%.2f..%.2f] Z[%.2f..%.2f]",
         tMin.x, tMax.x, tMin.y, tMax.y, tMin.z, tMax.z);
+}
+
+void DrawFootprintSection(ModelImportSession& session) {
+    if (!ImGui::CollapsingHeader("占有ブロックサイズ (X x Y x Z)", ImGuiTreeNodeFlags_DefaultOpen)) {
+        return;
+    }
+    static bool autoRefitOnResize = true;
+    const BlockFootprint cur = session.GetFootprint().Sanitized();
+    int dims[3] = { cur.x, cur.y, cur.z };
+    if (ImGui::InputInt3("幅X / 高さY / 奥行Z", dims)) {
+        const BlockFootprint next{
+            static_cast<uint16_t>(std::clamp(dims[0], 1, 64)),
+            static_cast<uint16_t>(std::clamp(dims[1], 1, 64)),
+            static_cast<uint16_t>(std::clamp(dims[2], 1, 64))
+        };
+        session.SetFootprint(next, autoRefitOnResize);
+    }
+    ImGui::Checkbox("サイズ変更時に枠へ自動フィット", &autoRefitOnResize);
+
+    static constexpr BlockFootprint kFpPresets[] = {
+        { 1, 1, 1 }, { 1, 2, 1 }, { 2, 1, 2 },
+        { 2, 2, 2 }, { 2, 2, 4 }, { 4, 4, 4 }
+    };
+    static constexpr const char* kFpLabels[] = {
+        "1x1x1", "1x2x1", "2x1x2", "2x2x2", "2x2x4", "4x4x4"
+    };
+    for (int i = 0; i < 6; ++i) {
+        if (i > 0 && i != 3) ImGui::SameLine();
+        const bool selected = (cur == kFpPresets[i]);
+        if (ImGuiWidgets::DrawHighlightButton(kFpLabels[i], selected, kGizmoActiveColor, ImVec2(92.0f, 0.0f))) {
+            session.SetFootprint(kFpPresets[i], autoRefitOnResize);
+        }
+    }
 }
 
 void DrawQuickFitSection(ModelImportSession& session) {
     if (!ImGui::CollapsingHeader("自動フィット・プリセット", ImGuiTreeNodeFlags_DefaultOpen)) {
         return;
     }
-
-    if (ImGui::Button("1ブロックにフィット（底面接地）", ImVec2(-1.0f, 0.0f))) {
+    if (ImGui::Button("枠サイズにフィット（底面接地）", ImVec2(-1.0f, 0.0f))) {
         session.ApplyAutoFit(true, 1.0f);
     }
-    if (ImGui::Button("1ブロックにフィット（中央）", ImVec2(-1.0f, 0.0f))) {
+    if (ImGui::Button("枠サイズにフィット（中央）", ImVec2(-1.0f, 0.0f))) {
         session.ApplyAutoFit(false, 1.0f);
     }
     if (ImGui::Button("原寸・原点にリセット", ImVec2(-1.0f, 0.0f))) {
@@ -173,10 +212,10 @@ void DrawScaleSection(ModelImportSession& session) {
         }
     }
 
-    ImGui::TextDisabled("最大辺をブロック比率に合わせる:");
-    static constexpr float kPresets[] = { 0.25f, 0.5f, 0.75f, 1.0f, 1.5f, 2.0f };
+    ImGui::TextDisabled("最大辺をブロック長に合わせる:");
+    static constexpr float kPresets[] = { 0.5f, 1.0f, 2.0f, 3.0f, 4.0f, 8.0f };
     static constexpr const char* kPresetLabels[] = {
-        "0.25ブロック", "0.5ブロック", "0.75ブロック", "1ブロック", "1.5ブロック", "2ブロック"
+        "0.5ブロック", "1ブロック", "2ブロック", "3ブロック", "4ブロック", "8ブロック"
     };
     for (int i = 0; i < 6; ++i) {
         if (i > 0 && i != 3) {
@@ -189,13 +228,13 @@ void DrawScaleSection(ModelImportSession& session) {
 }
 
 void DrawPositionSection(ModelImportSession& session) {
-    if (!ImGui::CollapsingHeader("1ブロック内の位置", ImGuiTreeNodeFlags_DefaultOpen)) {
+    if (!ImGui::CollapsingHeader("枠内の位置", ImGuiTreeNodeFlags_DefaultOpen)) {
         return;
     }
 
     auto& t = session.Transform();
     float off[3] = { t.offsetX, t.offsetY, t.offsetZ };
-    if (ImGui::DragFloat3("オフセット XYZ", off, 0.005f, -8.0f, 8.0f, "%.3f")) {
+    if (ImGui::DragFloat3("オフセット XYZ", off, 0.005f, -64.0f, 64.0f, "%.3f")) {
         t.offsetX = off[0];
         t.offsetY = off[1];
         t.offsetZ = off[2];
@@ -207,15 +246,15 @@ void DrawPositionSection(ModelImportSession& session) {
     }
 
     ImGui::TextDisabled("高さ合わせ (Y):");
-    if (ImGui::Button("底面 (-0.5)", ImVec2(92.0f, 0.0f))) {
+    if (ImGui::Button("底面合わせ", ImVec2(92.0f, 0.0f))) {
         session.AlignToSlot(ModelPlacement::kAlignKeep, -1, ModelPlacement::kAlignKeep);
     }
     ImGui::SameLine();
-    if (ImGui::Button("Y中央 (0)", ImVec2(92.0f, 0.0f))) {
+    if (ImGui::Button("Y中央", ImVec2(92.0f, 0.0f))) {
         session.AlignToSlot(ModelPlacement::kAlignKeep, 0, ModelPlacement::kAlignKeep);
     }
     ImGui::SameLine();
-    if (ImGui::Button("上面 (+0.5)", ImVec2(92.0f, 0.0f))) {
+    if (ImGui::Button("上面合わせ", ImVec2(92.0f, 0.0f))) {
         session.AlignToSlot(ModelPlacement::kAlignKeep, 1, ModelPlacement::kAlignKeep);
     }
 
@@ -281,7 +320,7 @@ void DrawPreviewDisplaySection(ModelImportSession& session) {
     if (!ImGui::CollapsingHeader("プレビュー表示")) {
         return;
     }
-    ImGui::Checkbox("1ブロック基準枠を表示", &session.ShowBlockBox());
+    ImGui::Checkbox("占有ブロック基準枠を表示", &session.ShowBlockBox());
     ImGui::Checkbox("底面グリッド (0.25刻み)", &session.ShowSubGrid());
     ImGui::Checkbox("隣接ブロック比較枠", &session.ShowAdjacentGuides());
     ImGui::Checkbox("XYZ軸・正面(+Z)矢印", &session.ShowAxesAndFront());
@@ -333,6 +372,7 @@ void Render(
         DrawGizmoModeButtons(session, 92.0f, "PanelGizmo");
         ImGui::Separator();
         DrawModelInfoSection(session);
+        DrawFootprintSection(session);
         DrawQuickFitSection(session);
         DrawScaleSection(session);
         DrawPositionSection(session);

@@ -72,6 +72,9 @@
     <ClCompile Include="src\core3d\ModelCache.cpp">
       <Filter>src\core3d</Filter>
     </ClCompile>
+    <ClCompile Include="src\core3d\ModelImportPreviewDraw.cpp">
+      <Filter>src\core3d</Filter>
+    </ClCompile>
     <ClCompile Include="src\core3d\ModelImportSession.cpp">
       <Filter>src\core3d</Filter>
     </ClCompile>
@@ -276,6 +279,9 @@
       <Filter>src\core3d</Filter>
     </ClInclude>
     <ClInclude Include="src\core3d\ModelData.h">
+      <Filter>src\core3d</Filter>
+    </ClInclude>
+    <ClInclude Include="src\core3d\ModelImportPreviewDraw.h">
       <Filter>src\core3d</Filter>
     </ClInclude>
     <ClInclude Include="src\core3d\ModelImportSession.h">

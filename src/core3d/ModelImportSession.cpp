@@ -5,6 +5,7 @@
 
 #include "DxLib.h"
 #include "core3d/DxRenderUtil.h"
+#include "core3d/ModelImportPreviewDraw.h"
 #include "core3d/ModelRenderer.h"
 #include "core3d/PathUtils.h"
 #include "core3d/VoxelRenderer3D.h"
@@ -16,64 +17,6 @@ namespace Core3D {
 namespace {
 
 constexpr float kDefaultCameraDistance = 2.75f;
-
-void DrawPreviewGrid() {
-    ScopedLighting noLight(false);
-    const float y = -0.501f;
-
-    // Outer 3x3 unit-block ground reference grid
-    const unsigned int outerColor = GetColor(68, 74, 86);
-    for (int i = -1; i <= 2; ++i) {
-        const float p = static_cast<float>(i) - 0.5f;
-        DrawLine3D(VGet(p, y, -1.5f), VGet(p, y, 1.5f), outerColor);
-        DrawLine3D(VGet(-1.5f, y, p), VGet(1.5f, y, p), outerColor);
-    }
-
-    // Inner 4x4 sub-grid inside the unit block [-0.5, +0.5] (0.25-block increments)
-    const unsigned int subColor = GetColor(95, 130, 155);
-    const unsigned int centerColor = GetColor(135, 195, 225);
-    for (int i = -2; i <= 2; ++i) {
-        const float p = static_cast<float>(i) * 0.25f;
-        const unsigned int col = (i == 0) ? centerColor : subColor;
-        DrawLine3D(VGet(p, y + 0.002f, -0.5f), VGet(p, y + 0.002f, 0.5f), col);
-        DrawLine3D(VGet(-0.5f, y + 0.002f, p), VGet(0.5f, y + 0.002f, p), col);
-    }
-}
-
-void DrawAdjacentBlockGuides() {
-    ScopedLighting noLight(false);
-    const unsigned int guideColor = GetColor(72, 82, 96);
-    // Neighbor block to -X and floor block below -Y for intuitive scale comparison
-    DrawCube3D(VGet(-1.5f, -0.5f, -0.5f), VGet(-0.5f, 0.5f, 0.5f), guideColor, guideColor, FALSE);
-    DrawCube3D(VGet(-0.5f, -1.5f, -0.5f), VGet(0.5f, -0.5f, 0.5f), guideColor, guideColor, FALSE);
-}
-
-void DrawUnitBlockFrame() {
-    ScopedLighting noLight(false);
-    {
-        ScopedZWrite noZWrite(false);
-        ScopedBlendMode blend(DX_BLENDMODE_ALPHA, 36);
-        const unsigned int fillColor = GetColor(70, 210, 255);
-        DrawCube3D(VGet(-0.5f, -0.5f, -0.5f), VGet(0.5f, 0.5f, 0.5f), fillColor, GetColor(0, 0, 0), TRUE);
-    }
-    const unsigned int edgeColor = GetColor(80, 230, 255);
-    DrawCube3D(VGet(-0.5f, -0.5f, -0.5f), VGet(0.5f, 0.5f, 0.5f), edgeColor, edgeColor, FALSE);
-}
-
-void DrawAxesAndFrontArrow() {
-    ScopedLighting noLight(false);
-    const VECTOR o = VGet(0.0f, -0.498f, 0.0f);
-    DrawLine3D(o, VGet(0.75f, o.y, 0.0f), GetColor(245, 90, 90));   // +X
-    DrawLine3D(o, VGet(0.0f, 0.75f, 0.0f), GetColor(95, 235, 115)); // +Y
-    DrawLine3D(o, VGet(0.0f, o.y, 0.75f), GetColor(95, 160, 255));  // +Z
-
-    // Bright yellow front (+Z) indicator outside the +Z face
-    const unsigned int frontColor = GetColor(255, 225, 75);
-    const float y = -0.495f;
-    DrawLine3D(VGet(0.0f, y, 0.52f), VGet(0.0f, y, 0.92f), frontColor);
-    DrawLine3D(VGet(0.0f, y, 0.92f), VGet(-0.14f, y, 0.76f), frontColor);
-    DrawLine3D(VGet(0.0f, y, 0.92f), VGet(0.14f, y, 0.76f), frontColor);
-}
 
 } // namespace
 
@@ -98,11 +41,12 @@ bool ModelImportSession::OpenForNewModel(
     m_displayName = PathUtils::PathToUtf8(fsPath.stem());
     m_editingBlockId.clear();
     m_sourceKind = BlockSourceKind::ExternalModel;
+    m_footprint = BlockFootprint{};
     m_transformCacheValid = false;
 
     if (m_model->hasBounds) {
         m_transform = ModelPlacement::ComputeAutoFitTransform(
-            m_model->boundsMin, m_model->boundsMax, true, 1.0f);
+            m_model->boundsMin, m_model->boundsMax, true, 1.0f, m_footprint);
     }
     else {
         m_transform = ModelPlacementTransform{};
@@ -140,6 +84,7 @@ bool ModelImportSession::OpenForExistingBlock(
     m_displayName = def.displayName;
     m_editingBlockId = def.id;
     m_sourceKind = def.sourceKind;
+    m_footprint = def.footprint.Sanitized();
     m_transform = ModelPlacement::Sanitize(def.modelTransform);
     m_transformCacheValid = false;
 
@@ -193,7 +138,26 @@ bool ModelImportSession::GetCachedTransformedBounds(VECTOR& outMin, VECTOR& outM
 }
 
 void ModelImportSession::ResetCamera() {
-    m_camera.ResetTo(VGet(0.0f, 0.0f, 0.0f), kDefaultCameraDistance);
+    const BlockFootprint fp = m_footprint.Sanitized();
+    const float fx = static_cast<float>(fp.x);
+    const float fy = static_cast<float>(fp.y);
+    const float fz = static_cast<float>(fp.z);
+    const float diag = std::sqrt(fx * fx + fy * fy + fz * fz);
+    const float dist = (std::max)(kDefaultCameraDistance, diag * 1.65f);
+    m_camera.ResetTo(VGet(0.0f, 0.0f, 0.0f), dist);
+}
+
+void ModelImportSession::SetFootprint(BlockFootprint footprint, bool autoRefit) {
+    const BlockFootprint sanitized = footprint.Sanitized();
+    if (sanitized == m_footprint) {
+        return;
+    }
+    m_footprint = sanitized;
+    if (autoRefit && m_model && m_model->hasBounds) {
+        m_transform = ModelPlacement::ComputeAutoFitTransform(
+            m_model->boundsMin, m_model->boundsMax, true, 1.0f, m_footprint);
+    }
+    ResetCamera();
 }
 
 void ModelImportSession::SyncInputAfterModal() {
@@ -240,12 +204,12 @@ VECTOR ModelImportSession::GetModelSourceCenter() const {
         : VGet(0.0f, 0.0f, 0.0f);
 }
 
-void ModelImportSession::ApplyAutoFit(bool alignBottom, float targetExtent) {
+void ModelImportSession::ApplyAutoFit(bool alignBottom, float targetExtentRatio) {
     if (!m_model || !m_model->hasBounds) {
         return;
     }
     m_transform = ModelPlacement::ComputeAutoFitTransform(
-        m_model->boundsMin, m_model->boundsMax, alignBottom, targetExtent);
+        m_model->boundsMin, m_model->boundsMax, alignBottom, targetExtentRatio, m_footprint);
 }
 
 void ModelImportSession::FitMaxDimensionTo(float targetExtent) {
@@ -258,7 +222,7 @@ void ModelImportSession::FitMaxDimensionTo(float targetExtent) {
     if (maxDim <= 1e-6f) {
         return;
     }
-    const float ratio = std::clamp(targetExtent, 0.05f, 16.0f) / maxDim;
+    const float ratio = std::clamp(targetExtent, 0.05f, 256.0f) / maxDim;
     m_transform.scaleX *= ratio;
     m_transform.scaleY *= ratio;
     m_transform.scaleZ *= ratio;
@@ -273,7 +237,8 @@ void ModelImportSession::AlignToSlot(int slotX, int slotY, int slotZ) {
     if (!m_model || !m_model->hasBounds) {
         return;
     }
-    ModelPlacement::AlignToBlockSlot(m_model->boundsMin, m_model->boundsMax, m_transform, slotX, slotY, slotZ);
+    ModelPlacement::AlignToBlockSlot(
+        m_model->boundsMin, m_model->boundsMax, m_transform, slotX, slotY, slotZ, m_footprint);
 }
 
 void ModelImportSession::Update(bool allowMouseInput, bool allowKeyboardInput) {
@@ -353,10 +318,10 @@ void ModelImportSession::RenderScene() const {
     VoxelRenderer3D::Begin3DPass(m_ambientBrightness);
 
     if (m_showSubGrid) {
-        DrawPreviewGrid();
+        ModelImportPreviewDraw::DrawPreviewGrid(m_footprint);
     }
     if (m_showAdjacentGuides) {
-        DrawAdjacentBlockGuides();
+        ModelImportPreviewDraw::DrawAdjacentBlockGuides(m_footprint);
     }
 
     ModelRenderer::DrawTransformed(*m_model, GetCachedLocalMatrix());
@@ -371,10 +336,10 @@ void ModelImportSession::RenderScene() const {
     }
 
     if (m_showBlockBox) {
-        DrawUnitBlockFrame();
+        ModelImportPreviewDraw::DrawFootprintFrame(m_footprint);
     }
     if (m_showAxesAndFront) {
-        DrawAxesAndFrontArrow();
+        ModelImportPreviewDraw::DrawAxesAndFrontArrow(m_footprint);
     }
     if (m_gizmo.mode != ModelGizmoMode::None) {
         ModelTransformGizmo::Draw(

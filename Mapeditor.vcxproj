@@ -122,6 +122,7 @@
     <ClCompile Include="src\core3d\JsonFileIO.cpp" />
     <ClCompile Include="src\core3d\MapJsonSerializer.cpp" />
     <ClCompile Include="src\core3d\ModelCache.cpp" />
+    <ClCompile Include="src\core3d\ModelImportPreviewDraw.cpp" />
     <ClCompile Include="src\core3d\ModelImportSession.cpp" />
     <ClCompile Include="src\core3d\ModelImportUI.cpp" />
     <ClCompile Include="src\core3d\ModelLoader.cpp" />
@@ -192,6 +193,7 @@
     <ClInclude Include="src\core3d\MapJsonSerializer.h" />
     <ClInclude Include="src\core3d\ModelCache.h" />
     <ClInclude Include="src\core3d\ModelData.h" />
+    <ClInclude Include="src\core3d\ModelImportPreviewDraw.h" />
     <ClInclude Include="src\core3d\ModelImportSession.h" />
     <ClInclude Include="src\core3d\ModelImportUI.h" />
     <ClInclude Include="src\core3d\ModelLoader.h" />

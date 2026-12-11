@@ -35,10 +35,13 @@ public:
     void RenderScene() const;
 
     // Placement helpers
-    void ApplyAutoFit(bool alignBottom, float targetExtent = 1.0f);
+    void ApplyAutoFit(bool alignBottom, float targetExtentRatio = 1.0f);
     void FitMaxDimensionTo(float targetExtent);
     void ResetToOriginal();
     void AlignToSlot(int slotX, int slotY, int slotZ);
+
+    BlockFootprint GetFootprint() const noexcept { return m_footprint; }
+    void SetFootprint(BlockFootprint footprint, bool autoRefit = false);
 
     // State accessors
     bool IsActive() const noexcept { return m_active; }
@@ -89,6 +92,7 @@ private:
     std::string m_editingBlockId;
     BlockSourceKind m_sourceKind = BlockSourceKind::ExternalModel;
     std::shared_ptr<const ModelData3D> m_model;
+    BlockFootprint m_footprint{};
     ModelPlacementTransform m_transform{};
     Camera3D m_camera;
 

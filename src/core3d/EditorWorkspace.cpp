@@ -122,7 +122,8 @@ bool EditorWorkspace::CommitModelImport() {
         const bool ok = m_mapEditor.RegisterModelBlock(
             m_modelImport.GetModelPath(),
             m_modelImport.GetTransform(),
-            m_modelImport.GetDisplayName());
+            m_modelImport.GetDisplayName(),
+            m_modelImport.GetFootprint());
         m_modelImport.Close();
         m_mapEditor.SyncInputAfterModal();
         return ok;
@@ -138,11 +139,13 @@ bool EditorWorkspace::CommitModelImport() {
 
     BlockDefinition updated = *existing;
     updated.modelTransform = ModelPlacement::Sanitize(m_modelImport.GetTransform());
+    updated.footprint = m_modelImport.GetFootprint().Sanitized();
 
     if (updated.sourceKind == BlockSourceKind::UserModel) {
         std::string err;
         const auto modelFsPath = PathUtils::PathFromUtf8(updated.defaultModelPath);
-        const bool saved = ModelPlacement::SaveSidecar(modelFsPath, updated.modelTransform, &err);
+        const bool saved = ModelPlacement::SaveSidecar(
+            modelFsPath, updated.modelTransform, updated.footprint, &err);
         m_registry.Register(updated);
         SyncUserBlocksInternal(true, true, false);
         m_mapEditor.SyncSelectedBlockById(blockId);

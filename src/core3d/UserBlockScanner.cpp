@@ -90,7 +90,7 @@ UserBlockScanner::CachedEntry UserBlockScanner::BuildEntryFromDisk(
     def.sourceKind = BlockSourceKind::UserModel;
     def.category = ExtractCategoryFromRelativeSlash(relSlash);
     def.sourceFilePath = fullPathUtf8;
-    ModelPlacement::LoadSidecar(fullPath, def.modelTransform);
+    ModelPlacement::LoadSidecar(fullPath, def.modelTransform, &def.footprint);
     return entry;
 }
 

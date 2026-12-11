@@ -32,8 +32,8 @@ DrawCameraAndStatusHeader:19, DrawToolAndHistorySection:28, DrawSelectionAndClip
 ### `src/core3d/EditorPanelSections.h` (19L)
 ns EditorPanelSections:8, DrawCameraAndStatusHeader:10, DrawToolAndHistorySection:11, DrawSelectionAndClipboardSection:12, DrawBulkFillSection:13, DrawCommonDisplayToggles:14, DrawLightingControls:15
 
-### `src/core3d/EditorWorkspace.cpp` (205L) [EditorWorkspace::]
-EditorWorkspace:10, PopulateMapDemoBlocks:21, GetActiveEditor:25, Update:29, RenderScene:47, SwitchTab:55, SyncActiveInputAfterModal:67, ForceRescanUserBlocks:74, OpenUserBlocksFolder:78, OpenUserBlockInEditor:86, BeginModelImport:94, BeginModelAdjust:103, CommitModelImport:116, CancelModelImport:164, SyncUserBlocksInternal:173
+### `src/core3d/EditorWorkspace.cpp` (208L) [EditorWorkspace::]
+EditorWorkspace:10, PopulateMapDemoBlocks:21, GetActiveEditor:25, Update:29, RenderScene:47, SwitchTab:55, SyncActiveInputAfterModal:67, ForceRescanUserBlocks:74, OpenUserBlocksFolder:78, OpenUserBlockInEditor:86, BeginModelImport:94, BeginModelAdjust:103, CommitModelImport:116, CancelModelImport:167, SyncUserBlocksInternal:176
 
 ### `src/core3d/EditorWorkspace.h` (72L)
 enum WorkspaceTab:14, class EditorWorkspace:21
@@ -53,14 +53,14 @@ ns ImGuiWidgets:13, struct CategorizedBlockGroup:15, struct CategorizedBlockCach
 ### `src/core3d/VoxelEditor3D.cpp` (179L) [VoxelEditor3D::]
 Core3D::ToolModeToDisplayName:10, Core3D::FillStepToDisplayName:23, VoxelEditor3D:33, Update:38, UpdateHoverTarget:102, GetCurrentGridCursorCoord:166
 
-### `src/core3d/VoxelEditor3D.h` (258L)
-class VoxelEditor3D:25 (pub:26, priv:138)
+### `src/core3d/VoxelEditor3D.h` (259L)
+class VoxelEditor3D:25 (pub:26, priv:139)
 
 ### `src/core3d/VoxelEditorActions.cpp` (251L) [VoxelEditor3D::]
 MakePlacementTemplateBlock:13, PlaceBlockAt:41, RemoveBlockAt:77, DeleteSelectedBlocks:96, RotateBlockAt:110, RotateSelectedBlocks:131, MoveSelectedBlocks:158, FocusCameraOnSelection:201, SelectBlockAt:208, ToggleBlockSelectionAt:225, ClearSelection:240
 
-### `src/core3d/VoxelEditorBulkOps.cpp` (285L) [VoxelEditor3D::]
-PopulateDemoBlocks:13, ClearMap:67, SaveToJson:79, LoadFromJson:85, RegisterModelBlock:97, ResolveReplaceScope:131, ForEachBlockInReplaceScope(anon):155, CountReplaceTargets:189, ReplaceBlocks:204
+### `src/core3d/VoxelEditorBulkOps.cpp` (287L) [VoxelEditor3D::]
+PopulateDemoBlocks:13, ClearMap:67, SaveToJson:79, LoadFromJson:85, RegisterModelBlock:97, ResolveReplaceScope:133, ForEachBlockInReplaceScope(anon):157, CountReplaceTargets:191, ReplaceBlocks:206
 
 ### `src/core3d/VoxelEditorClipboard.cpp` (78L) [VoxelEditor3D::]
 CopySelection:10, CutSelection:23, EnterPasteMode:39, PasteAt:50, RotateClipboard:69

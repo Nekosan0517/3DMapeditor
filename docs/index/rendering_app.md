@@ -53,14 +53,20 @@ class ModelCache:12
 ### `src/core3d/ModelData.h` (60L)
 struct MeshData3D:11, struct LocalLightEmitter:31, struct ModelData3D:37
 
-### `src/core3d/ModelImportSession.cpp` (387L) [ModelImportSession::]
-DrawPreviewGrid(anon):20, DrawAdjacentBlockGuides(anon):43, DrawUnitBlockFrame(anon):51, DrawAxesAndFrontArrow(anon):63, ModelImportSession:80, OpenForNewModel:84, OpenForExistingBlock:120, Close:155, SyncTransformCache:167, GetCachedLocalMatrix:180, GetCachedTransformedBounds:185, ResetCamera:195, SyncInputAfterModal:199, SetGizmoMode:211, ComputeGizmoPivot:217, ComputeCurrentGizmoScale:230, GetModelSourceCenter:237, ApplyAutoFit:243, FitMaxDimensionTo:251, ResetToOriginal:268, AlignToSlot:272, Update:279, RenderScene:347
+### `src/core3d/ModelImportPreviewDraw.cpp` (141L) [Core3D::ModelImportPreviewDraw::]
+DrawPreviewGrid:10, DrawAdjacentBlockGuides:53, DrawFootprintFrame:72, DrawAxesAndFrontArrow:118
 
-### `src/core3d/ModelImportSession.h` (121L)
-class ModelImportSession:16 (pub:17, priv:79)
+### `src/core3d/ModelImportPreviewDraw.h` (14L)
+ns ModelImportPreviewDraw:6, DrawPreviewGrid:8, DrawAdjacentBlockGuides:9, DrawFootprintFrame:10, DrawAxesAndFrontArrow:11
 
-### `src/core3d/ModelImportUI.cpp` (345L)
-DrawGizmoModeButtons(anon):24, RenderPreviewHud(anon):41, DrawModelInfoSection(anon):83, DrawQuickFitSection(anon):131, DrawScaleSection(anon):147, DrawPositionSection(anon):191, DrawRotationSection(anon):242, DrawPreviewDisplaySection(anon):280, Core3D::ModelImportUI::Render:297
+### `src/core3d/ModelImportSession.cpp` (352L) [ModelImportSession::]
+ModelImportSession:23, OpenForNewModel:27, OpenForExistingBlock:64, Close:100, SyncTransformCache:112, GetCachedLocalMatrix:125, GetCachedTransformedBounds:130, ResetCamera:140, SetFootprint:150, SyncInputAfterModal:163, SetGizmoMode:175, ComputeGizmoPivot:181, ComputeCurrentGizmoScale:194, GetModelSourceCenter:201, ApplyAutoFit:207, FitMaxDimensionTo:215, ResetToOriginal:232, AlignToSlot:236, Update:244, RenderScene:312
+
+### `src/core3d/ModelImportSession.h` (125L)
+class ModelImportSession:16 (pub:17, priv:82)
+
+### `src/core3d/ModelImportUI.cpp` (385L)
+DrawGizmoModeButtons(anon):24, RenderPreviewHud(anon):41, DrawModelInfoSection(anon):85, DrawFootprintSection(anon):138, DrawQuickFitSection(anon):171, DrawScaleSection(anon):186, DrawPositionSection(anon):230, DrawRotationSection(anon):281, DrawPreviewDisplaySection(anon):319, Core3D::ModelImportUI::Render:336
 
 ### `src/core3d/ModelImportUI.h` (24L)
 struct ModelImportUICallbacks:8, ns ModelImportUI:13, Render:15
@@ -71,11 +77,11 @@ IsSceneValid(anon):23, ReadAssimpSceneWithFallback(anon):27, MakeAssimpVertex(an
 ### `src/core3d/ModelLoader.h` (15L)
 class ModelLoader:10
 
-### `src/core3d/ModelPlacement.cpp` (233L) [Core3D::ModelPlacement::]
-SanitizeFinite(anon):22, SanitizeScale(anon):26, SanitizeOffset(anon):31, SanitizeRotationDeg(anon):36, ReadFloatOr(anon):44, Sanitize:53, BuildLocalMatrix:67, ComputeTransformedBounds:85, ComputeAutoFitTransform:120, AlignToBlockSlot:143, GetSidecarPath:175, LoadSidecar:179, SaveSidecar:215
+### `src/core3d/ModelPlacement.cpp` (275L) [Core3D::ModelPlacement::]
+SanitizeFinite(anon):23, SanitizeScale(anon):27, SanitizeOffset(anon):32, SanitizeRotationDeg(anon):37, ReadFloatOr(anon):45, Sanitize:54, BuildLocalMatrix:68, ComputeTransformedBounds:86, ComputeAutoFitTransform:121, AlignToBlockSlot:156, GetSidecarPath:194, LoadSidecar:198, SaveSidecar:252
 
-### `src/core3d/ModelPlacement.h` (79L)
-struct ModelPlacementTransform:11, ns ModelPlacement:32, Sanitize:38, BuildLocalMatrix:41, ComputeTransformedBounds:44, ComputeAutoFitTransform:53, AlignToBlockSlot:61, GetSidecarPath:70, LoadSidecar:71, SaveSidecar:72
+### `src/core3d/ModelPlacement.h` (87L)
+struct ModelPlacementTransform:12, ns ModelPlacement:33, Sanitize:39, BuildLocalMatrix:42, ComputeTransformedBounds:45, ComputeAutoFitTransform:55, AlignToBlockSlot:64, GetSidecarPath:74, LoadSidecar:75, SaveSidecar:79
 
 ### `src/core3d/ModelRenderer.cpp` (92L) [ModelRenderer::]
 DrawMesh(anon):13, Draw:37, DrawTransformed:50, DrawWithFaceMask:60, DrawTranslucent:82

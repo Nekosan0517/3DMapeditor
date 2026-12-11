@@ -97,7 +97,8 @@ bool VoxelEditor3D::LoadFromJson(const std::string& path) {
 bool VoxelEditor3D::RegisterModelBlock(
     const std::string& path,
     const ModelPlacementTransform& transform,
-    const std::string& displayNameOverride) {
+    const std::string& displayNameOverride,
+    BlockFootprint footprint) {
 
     std::string err;
     auto loaded = m_modelCache.GetOrLoad(path, &err);
@@ -120,6 +121,7 @@ bool VoxelEditor3D::RegisterModelBlock(
     def.defaultModelPath = path;
     def.sourceKind = BlockSourceKind::ExternalModel;
     def.sourceFilePath = path;
+    def.footprint = footprint.Sanitized();
     def.modelTransform = ModelPlacement::Sanitize(transform);
 
     m_registry.Register(def);
