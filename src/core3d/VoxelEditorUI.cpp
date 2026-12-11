@@ -67,23 +67,22 @@ void DrawPaletteRow(
         static_cast<bool>(callbacks.onAdjustModelBlock);
 
     const char* actionLabel = canEditVoxel ? "編集" : (canAdjustModel ? "調整" : nullptr);
-    std::function<void()> onAction;
-    if (canEditVoxel || canAdjustModel) {
-        onAction = pendingActionId
-            ? std::function<void()>([pendingActionId, &def]() { *pendingActionId = def.id; })
-            : std::function<void()>([&callbacks, id = def.id, canEditVoxel]() {
-                if (canEditVoxel) {
-                    callbacks.onEditUserVoxelBlock(id);
-                }
-                else {
-                    callbacks.onAdjustModelBlock(id);
-                }
-            });
+    const auto row = ImGuiWidgets::DrawBlockDefinitionRow(
+        static_cast<int>(defIndex), def, defIndex == selectedIdx, actionLabel);
+    if (row.selected) {
+        editor.SetSelectedBlockIndex(defIndex);
     }
-    ImGuiWidgets::DrawBlockDefinitionRow(
-        static_cast<int>(defIndex), def, defIndex == selectedIdx,
-        [&]() { editor.SetSelectedBlockIndex(defIndex); },
-        actionLabel, onAction);
+    if (row.actionClicked) {
+        if (pendingActionId) {
+            *pendingActionId = def.id;
+        }
+        else if (canEditVoxel) {
+            callbacks.onEditUserVoxelBlock(def.id);
+        }
+        else if (canAdjustModel) {
+            callbacks.onAdjustModelBlock(def.id);
+        }
+    }
 }
 
 void DrawPlacementOrientationSection(VoxelEditor3D& editor) {

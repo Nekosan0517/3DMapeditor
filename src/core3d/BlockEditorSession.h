@@ -45,7 +45,7 @@ public:
 
     const std::string& GetEditingSourceBlockId() const { return m_editingSourceBlockId; }
     bool IsEditingExistingBlock() const { return !m_editingSourcePathUtf8.empty(); }
-    std::string BuildPreviewRelativeSavePath() const;
+    const std::string& BuildPreviewRelativeSavePath() const;
 
     bool HasPendingOverwriteConfirm() const { return m_pendingOverwriteConfirm; }
     const std::string& GetPendingOverwriteTarget() const { return m_pendingOverwriteTargetUtf8; }
@@ -74,6 +74,11 @@ private:
 
     bool m_pendingOverwriteConfirm = false;
     std::string m_pendingOverwriteTargetUtf8;
+
+    mutable bool m_previewPathValid = false;
+    mutable std::string m_cachedPreviewCategory;
+    mutable std::string m_cachedPreviewName;
+    mutable std::string m_cachedPreviewPath;
 };
 
 } // namespace Core3D

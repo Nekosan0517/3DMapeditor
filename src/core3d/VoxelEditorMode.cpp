@@ -109,40 +109,51 @@ bool VoxelEditor3D::PickColorFromHoveredOrSelected() {
     return false;
 }
 
-bool VoxelEditor3D::PaintSelectedBlocks(const ColorRGB& color) {
-    m_paintColor = color;
-    if (!m_colorPaintMode) {
-        return false;
-    }
+namespace {
 
-    auto blocks = m_selection.CollectSelectedBlocks(m_voxelMap);
-    if (blocks.empty()) {
-        return false;
-    }
+template <typename MutatorFn>
+size_t CollectEditableMutations(
+    const VoxelSelection& selection,
+    const VoxelMap& map,
+    const std::optional<VoxelBounds>& editBounds,
+    std::vector<VoxelBlock>& outChanged,
+    MutatorFn&& mutator) {
 
-    std::vector<VoxelBlock> changedBlocks;
-    changedBlocks.reserve(blocks.size());
+    auto blocks = selection.CollectSelectedBlocks(map);
+    outChanged.reserve(blocks.size());
     for (auto& b : blocks) {
-        if (!IsCoordEditable(b.coord)) {
+        if (editBounds && !editBounds->Contains(b.coord)) {
             continue;
         }
-        if (b.blockId != BlockEditorSession::kPaintVoxelBlockId ||
-            b.hasOrientation ||
-            !b.useCustomColor ||
-            b.customColor != color) {
-            b.blockId = BlockEditorSession::kPaintVoxelBlockId;
-            b.hasOrientation = false;
-            b.useCustomColor = true;
-            b.customColor = color;
-            changedBlocks.push_back(std::move(b));
+        if (mutator(b)) {
+            outChanged.push_back(std::move(b));
         }
     }
-    if (changedBlocks.empty()) {
-        return false;
-    }
+    return outChanged.size();
+}
 
-    if (CommitMapMutations("色変更 (" + std::to_string(changedBlocks.size()) + "個)", changedBlocks, {})) {
-        m_statusMessage = "選択ブロック " + std::to_string(changedBlocks.size()) + " 個の色を変更";
+} // namespace
+
+bool VoxelEditor3D::PaintSelectedBlocks(const ColorRGB& color) {
+    m_paintColor = color;
+    if (!m_colorPaintMode) return false;
+
+    std::vector<VoxelBlock> changed;
+    CollectEditableMutations(m_selection, m_voxelMap, m_editBounds, changed, [&](VoxelBlock& b) {
+        if (b.blockId == BlockEditorSession::kPaintVoxelBlockId &&
+            !b.hasOrientation && b.useCustomColor && b.customColor == color) {
+            return false;
+        }
+        b.blockId = BlockEditorSession::kPaintVoxelBlockId;
+        b.hasOrientation = false;
+        b.useCustomColor = true;
+        b.customColor = color;
+        return true;
+    });
+    if (changed.empty()) return false;
+
+    if (CommitMapMutations("色変更 (" + std::to_string(changed.size()) + "個)", changed, {})) {
+        m_statusMessage = "選択ブロック " + std::to_string(changed.size()) + " 個の色を変更";
         return true;
     }
     return false;
@@ -150,33 +161,19 @@ bool VoxelEditor3D::PaintSelectedBlocks(const ColorRGB& color) {
 
 bool VoxelEditor3D::SetSelectedBlocksEmissive(bool emissive) {
     m_paintEmissive = emissive;
-    if (!m_colorPaintMode) {
-        return false;
-    }
+    if (!m_colorPaintMode) return false;
 
-    auto blocks = m_selection.CollectSelectedBlocks(m_voxelMap);
-    if (blocks.empty()) {
-        return false;
-    }
-
-    std::vector<VoxelBlock> changedBlocks;
-    changedBlocks.reserve(blocks.size());
-    for (auto& b : blocks) {
-        if (!IsCoordEditable(b.coord)) {
-            continue;
-        }
-        if (b.isEmissive != emissive) {
-            b.isEmissive = emissive;
-            changedBlocks.push_back(std::move(b));
-        }
-    }
-    if (changedBlocks.empty()) {
-        return false;
-    }
+    std::vector<VoxelBlock> changed;
+    CollectEditableMutations(m_selection, m_voxelMap, m_editBounds, changed, [&](VoxelBlock& b) {
+        if (b.isEmissive == emissive) return false;
+        b.isEmissive = emissive;
+        return true;
+    });
+    if (changed.empty()) return false;
 
     const std::string action = emissive ? "発光設定" : "発光解除";
-    if (CommitMapMutations(action + " (" + std::to_string(changedBlocks.size()) + "個)", changedBlocks, {})) {
-        m_statusMessage = "選択ブロック " + std::to_string(changedBlocks.size()) + " 個を" +
+    if (CommitMapMutations(action + " (" + std::to_string(changed.size()) + "個)", changed, {})) {
+        m_statusMessage = "選択ブロック " + std::to_string(changed.size()) + " 個を" +
             (emissive ? "発光に設定" : "通常に戻しました");
         return true;
     }
@@ -252,7 +249,7 @@ size_t VoxelEditor3D::TrimBlocksToEditBounds() {
         return 0;
     }
     std::vector<VoxelCoord> outside;
-    for (const auto& coord : m_voxelMap.GetAllCoords()) {
+    for (const auto& [coord, block] : m_voxelMap.GetBlockMap()) {
         if (!m_editBounds->Contains(coord)) {
             outside.push_back(coord);
         }

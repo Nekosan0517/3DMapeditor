@@ -22,8 +22,12 @@ struct CategorizedBlockCache {
     const BlockRegistry* registry = nullptr;
     uint64_t generation = 0;
     size_t sourceCount = 0;
-    uint64_t sourceSignature = 0;
     std::vector<CategorizedBlockGroup> groups;
+};
+
+struct BlockRowResult {
+    bool selected = false;
+    bool actionClicked = false;
 };
 
 inline ImVec4 ToImVec4(const ColorRGB& color, float alpha = 1.0f) {
@@ -58,14 +62,15 @@ void DrawRightToolsPanel(
 
 bool InputUtf8String(const char* label, std::string& value, const char* hint = nullptr);
 
+// Edits a ColorRGB via ImGui::ColorEdit3 (no alpha). Returns true if modified.
+bool ColorEditRgb(const char* label, ColorRGB& color);
+
 // Draws a single block palette row with swatch, selectable label, and optional trailing small action button.
-void DrawBlockDefinitionRow(
+BlockRowResult DrawBlockDefinitionRow(
     int pushId,
     const BlockDefinition& def,
     bool selected,
-    const std::function<void()>& onSelect,
-    const char* actionLabel = nullptr,
-    const std::function<void()>& onAction = nullptr);
+    const char* actionLabel = nullptr);
 
 // Groups registry indices by BlockDefinition::category into cached folder tree nodes and draws each row.
 // Deferred onAction is invoked after the loop completes so callbacks can safely mutate the registry.

@@ -169,13 +169,13 @@ void VoxelClipboard::Clear() {
 }
 
 void VoxelClipboard::CopyFrom(const std::vector<VoxelBlock>& blocks) {
-    Clear();
-    if (blocks.empty()) {
-        return;
-    }
-
     m_blocks = blocks;
-    NormalizeOriginAndDimensions();
+    if (m_blocks.empty()) {
+        m_dimensions = { 0, 0, 0 };
+    }
+    else {
+        NormalizeOriginAndDimensions();
+    }
     ++m_version;
 }
 

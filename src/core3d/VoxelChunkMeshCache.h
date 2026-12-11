@@ -45,6 +45,7 @@ struct ChunkRenderData {
     std::vector<ChunkUserVoxelInstance> emissiveUserVoxelInstances;
     std::vector<GpuMeshBuffer> orientationMeshes;
     std::vector<ChunkModelInstance> externalModels;
+    size_t lightSourceCount = 0;
 };
 
 // Caches face-culled, GPU-resident chunk meshes and frustum-culls per 16x16x16 chunk.

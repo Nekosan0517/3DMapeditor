@@ -182,9 +182,24 @@ void VoxelRenderer3D::DrawGhostBlocks(
 
     {
         ScopedBlendMode alphaBlend(DX_BLENDMODE_ALPHA, 125);
+        std::unordered_map<std::string, ColorRGB> colorCache;
+        constexpr ColorRGB kFallbackGhost{ 160, 220, 255 };
         for (size_t i = 0; i < blocks.size(); i += step) {
             const auto& block = blocks[i];
-            const ColorRGB rgb = ResolveBlockColor(block, registry, ColorRGB{ 160, 220, 255 });
+            ColorRGB rgb = kFallbackGhost;
+            if (block.useCustomColor) {
+                rgb = block.customColor;
+            }
+            else {
+                auto it = colorCache.find(block.blockId);
+                if (it != colorCache.end()) {
+                    rgb = it->second;
+                }
+                else {
+                    rgb = ResolveBlockColor(block, registry, kFallbackGhost);
+                    colorCache.emplace(block.blockId, rgb);
+                }
+            }
             const COLOR_U8 dif = GetColorU8(rgb.r, rgb.g, rgb.b, 255);
             const float cx = static_cast<float>(block.coord.x) * voxelSize;
             const float cy = static_cast<float>(block.coord.y) * voxelSize;

@@ -151,6 +151,7 @@
     <ClCompile Include="src\core3d\VoxelHistory.cpp" />
     <ClCompile Include="src\core3d\VoxelLightBaker.cpp" />
     <ClCompile Include="src\core3d\VoxelLightGrid.cpp" />
+    <ClCompile Include="src\core3d\VoxelLightRooms.cpp" />
     <ClCompile Include="src\core3d\VoxelMap.cpp" />
     <ClCompile Include="src\core3d\VoxelOperations.cpp" />
     <ClCompile Include="src\core3d\VoxelOrientation.cpp" />

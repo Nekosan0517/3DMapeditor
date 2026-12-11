@@ -49,6 +49,9 @@ int BlockEditorSession::SanitizeResolution(int resolution) {
 }
 
 std::string BlockEditorSession::FormatResolutionLabel(int resolution) {
+    if (resolution == 8) return "8x8x8";
+    if (resolution == 16) return "16x16x16";
+    if (resolution == 32) return "32x32x32";
     const std::string s = std::to_string(resolution);
     return s + "x" + s + "x" + s;
 }
@@ -185,8 +188,16 @@ void BlockEditorSession::CancelOverwriteSave() {
     m_blockEditor.SetStatusMessage("上書き保存をキャンセルしました");
 }
 
-std::string BlockEditorSession::BuildPreviewRelativeSavePath() const {
-    return m_userBlocks.BuildPreviewRelativeSavePath(m_blockCategory, m_blockName);
+const std::string& BlockEditorSession::BuildPreviewRelativeSavePath() const {
+    if (!m_previewPathValid ||
+        m_cachedPreviewCategory != m_blockCategory ||
+        m_cachedPreviewName != m_blockName) {
+        m_cachedPreviewCategory = m_blockCategory;
+        m_cachedPreviewName = m_blockName;
+        m_cachedPreviewPath = m_userBlocks.BuildPreviewRelativeSavePath(m_blockCategory, m_blockName);
+        m_previewPathValid = true;
+    }
+    return m_cachedPreviewPath;
 }
 
 bool BlockEditorSession::ExecuteSave() {

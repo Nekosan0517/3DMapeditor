@@ -75,28 +75,41 @@ size_t VoxelChunkRenderCache::Sync(
         (lightingMode == LightingDisplayMode::FullLighting) &&
         (std::abs(ambientBrightness - m_lastBakedAmbient) > 0.004f);
 
-    const bool needFullRebuild =
+    const bool computePropagation = (lightingMode == LightingDisplayMode::FullLighting);
+    const bool versionOrModeChanged =
         !m_initialized ||
         resetVer != m_lastResetVersion ||
         regVer != m_lastRegistryVersion ||
         modelVer != m_lastModelCacheVersion ||
-        lightingMode != m_lastLightingMode ||
-        bakedAmbientChanged;
+        lightingMode != m_lastLightingMode;
+    const bool needFullRebuild = versionOrModeChanged || bakedAmbientChanged;
 
-    const bool computePropagation = (lightingMode == LightingDisplayMode::FullLighting);
     size_t rebuilt = 0;
 
     if (needFullRebuild) {
+        const auto consumedDirty = map.ConsumeDirtyChunks();
         m_chunks.clear();
-        m_lightGrid.Build(map, registry, modelCache, computePropagation);
-        m_totalLights = m_lightGrid.GetSourceCount();
-        map.ConsumeDirtyChunks();
+        m_totalLights = 0;
+        if (computePropagation) {
+            if (versionOrModeChanged || !consumedDirty.empty()) {
+                m_lightGrid.Build(map, registry, modelCache, true);
+            }
+            m_totalLights = m_lightGrid.GetSourceCount();
+        }
+        else if (versionOrModeChanged) {
+            m_lightGrid.Clear();
+        }
 
         for (const auto& [cc, occ] : map.GetChunkOccupancyMap()) {
             if (occ.count > 0) {
                 RebuildChunk(cc, map, registry, modelCache, lightingMode, ambientBrightness);
                 ++rebuilt;
             }
+        }
+        if (!computePropagation) {
+            size_t totalLights = 0;
+            for (const auto& [_, data] : m_chunks) totalLights += data.lightSourceCount;
+            m_totalLights = totalLights;
         }
 
         m_initialized = true;
@@ -108,26 +121,36 @@ size_t VoxelChunkRenderCache::Sync(
         return rebuilt;
     }
 
-    const auto dirty = map.ConsumeDirtyChunks();
-    if (dirty.empty()) {
+    auto toRebuild = map.ConsumeDirtyChunks();
+    if (toRebuild.empty()) {
         return 0;
     }
 
-    std::unordered_set<VoxelChunkCoord, VoxelChunkCoordHash> toRebuild(dirty.begin(), dirty.end());
     if (computePropagation) {
-        VoxelLightGrid nextGrid;
-        nextGrid.Build(map, registry, modelCache, true);
-        nextGrid.CollectChangedChunks(m_lightGrid, map, toRebuild);
-        m_lightGrid = std::move(nextGrid);
-        m_totalLights = m_lightGrid.GetSourceCount();
-    }
-    else {
-        m_lightGrid.Build(map, registry, modelCache, false);
-        m_totalLights = m_lightGrid.GetSourceCount();
+        if (m_lightGrid.GetSourceCount() > 0 ||
+            VoxelLightGrid::HasAnyLightSourceInChunks(toRebuild, map, registry, modelCache)) {
+            VoxelLightGrid nextGrid;
+            nextGrid.Build(map, registry, modelCache, true);
+            nextGrid.CollectChangedChunks(m_lightGrid, map, toRebuild);
+            m_lightGrid = std::move(nextGrid);
+            m_totalLights = m_lightGrid.GetSourceCount();
+        }
     }
 
     for (const auto& cc : toRebuild) {
+        if (!computePropagation) {
+            if (auto it = m_chunks.find(cc); it != m_chunks.end()) {
+                m_totalLights = (m_totalLights >= it->second.lightSourceCount)
+                    ? (m_totalLights - it->second.lightSourceCount)
+                    : 0;
+            }
+        }
         RebuildChunk(cc, map, registry, modelCache, lightingMode, ambientBrightness);
+        if (!computePropagation) {
+            if (auto it = m_chunks.find(cc); it != m_chunks.end()) {
+                m_totalLights += it->second.lightSourceCount;
+            }
+        }
         ++rebuilt;
     }
     return rebuilt;
@@ -142,7 +165,10 @@ void VoxelChunkRenderCache::RebuildChunk(
     float ambientBrightness) {
 
     // Free old GPU buffers before allocating replacements to halve peak RAM/VRAM usage.
-    m_chunks.erase(chunkCoord);
+    auto existingIt = m_chunks.find(chunkCoord);
+    if (existingIt != m_chunks.end()) {
+        existingIt->second = ChunkRenderData{};
+    }
 
     ChunkBuildLightingParams lighting{};
     if (lightingMode == LightingDisplayMode::FullLighting) {
@@ -154,9 +180,17 @@ void VoxelChunkRenderCache::RebuildChunk(
 
     ChunkRenderData data;
     if (!VoxelChunkMeshBuilder::BuildChunk(chunkCoord, map, registry, modelCache, lighting, data)) {
+        if (existingIt != m_chunks.end()) {
+            m_chunks.erase(existingIt);
+        }
         return;
     }
-    m_chunks[chunkCoord] = std::move(data);
+    if (existingIt != m_chunks.end()) {
+        existingIt->second = std::move(data);
+    }
+    else {
+        m_chunks.emplace(chunkCoord, std::move(data));
+    }
 }
 
 void VoxelChunkRenderCache::Draw(
@@ -199,16 +233,19 @@ void VoxelChunkRenderCache::Draw(
         }
     }
 
+    bool worldTransformDirty = false;
     for (const ChunkRenderData* chunk : m_visibleScratch) {
         for (const auto& inst : chunk->externalModels) {
             if (!inst.model) continue;
-            const ModelDrawStats drawn = ModelRenderer::DrawTransformed(*inst.model, inst.world);
+            MATRIX w = inst.world;
+            SetTransformToWorld(&w);
+            worldTransformDirty = true;
+            const ModelDrawStats drawn = ModelRenderer::Draw(*inst.model);
             outStats.drawnTriangles += drawn.triangles;
             outStats.drawCalls += drawn.drawCalls;
         }
     }
 
-    bool worldTransformDirty = false;
     for (const ChunkRenderData* chunk : m_visibleScratch) {
         DrawUserVoxelInstances(chunk->userVoxelInstances, worldTransformDirty, outStats);
     }

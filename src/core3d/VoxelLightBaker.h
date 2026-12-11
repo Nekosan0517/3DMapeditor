@@ -29,6 +29,14 @@ void BakeBlockVertices(
     const VoxelCoord& blockCoord,
     const ChunkBuildLightingParams& params);
 
+// Fast path for a 4-vertex solid cube face with known worldFace index (avoids DominantWorldFace/bilerp).
+void BakeSolidCubeFace(
+    std::vector<VERTEX3D>& vertices,
+    size_t startIndex,
+    const VoxelCoord& blockCoord,
+    int worldFace,
+    const ChunkBuildLightingParams& params);
+
 } // namespace VoxelLightBaker
 
 } // namespace Core3D

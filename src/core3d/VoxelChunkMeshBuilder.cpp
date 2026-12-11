@@ -9,6 +9,7 @@
 #include "core3d/VoxelOrientation.h"
 #include "core3d/VoxelTransform.h"
 #include <algorithm>
+#include <array>
 #include <bit>
 
 namespace Core3D {
@@ -16,8 +17,13 @@ namespace Core3D {
 namespace {
 
 constexpr size_t kMaxVerticesPerBatch = 60000;
-// Bake tiny greedy-meshed user blocks into chunk VB (1 draw call); draw detailed ones via shared GPU VB.
-constexpr size_t kMaxBakedUserVoxelVertices = 256;
+// Bake greedy-meshed user blocks up to this vertex count into chunk VB (1 draw call + baked lighting).
+constexpr size_t kMaxBakedUserVoxelVertices = 1024;
+constexpr int kPaddedDim = VoxelMap::CHUNK_SIZE + 2; // 18x18x18 padded chunk grid
+
+inline size_t PaddedIndex(int lx, int ly, int lz) noexcept {
+    return static_cast<size_t>(((ly + 1) * kPaddedDim + (lz + 1)) * kPaddedDim + (lx + 1));
+}
 
 struct CpuMeshAccumulator {
     std::vector<VERTEX3D> vertices;
@@ -38,18 +44,17 @@ struct CpuMeshAccumulator {
     }
 };
 
-uint8_t ComputeVisibleWorldFaceMask(
-    const VoxelCoord& coord, const VoxelMap& map,
-    const BlockRegistry& registry, ModelCache& modelCache, BlockVisualCache& cache) {
+uint8_t ComputeVisibleWorldFaceMaskFromGrid(
+    int lx, int ly, int lz,
+    const std::array<uint8_t, kPaddedDim * kPaddedDim * kPaddedDim>& opaqueGrid) noexcept {
 
     uint8_t visibleMask = 0u;
     for (uint8_t wf = 0; wf < 6; ++wf) {
         const auto& f = kVoxelFaces[wf];
-        const VoxelBlock* nb = map.FindBlock({ coord.x + f.dx, coord.y + f.dy, coord.z + f.dz });
-        if (!nb) { visibleMask |= static_cast<uint8_t>(1u << wf); continue; }
-        const uint8_t localOpaque = ResolveBlockVisual(*nb, registry, modelCache, cache).localOpaqueFaceMask;
-        const uint8_t worldOpaque = RotateFaceMaskToWorld(localOpaque, nb->facing, nb->quarterTurn);
-        if ((worldOpaque & (1u << (wf ^ 1u))) == 0) visibleMask |= static_cast<uint8_t>(1u << wf);
+        const uint8_t worldOpaque = opaqueGrid[PaddedIndex(lx + f.dx, ly + f.dy, lz + f.dz)];
+        if ((worldOpaque & (1u << (wf ^ 1u))) == 0u) {
+            visibleMask |= static_cast<uint8_t>(1u << wf);
+        }
     }
     return visibleMask;
 }
@@ -74,7 +79,7 @@ void EmitSolidCube(
             acc.vertices.push_back(MakeVertex3D(pos, norm, dif, spc, kVoxelQuadCornerU[c], kVoxelQuadCornerV[c]));
         }
         if (acc.lighting && acc.lighting->bakeLighting) {
-            VoxelLightBaker::BakeBlockVertices(acc.vertices, base, coord, *acc.lighting);
+            VoxelLightBaker::BakeSolidCubeFace(acc.vertices, base, coord, static_cast<int>(wf), *acc.lighting);
         }
         for (unsigned short qi : kVoxelQuadIndices) acc.indices.push_back(static_cast<unsigned short>(base + qi));
     }
@@ -145,7 +150,7 @@ void EmitModelOrUserVoxel(
 
     MATRIX world = GetVoxelWorldMatrix(coord, s, block.facing, block.quarterTurn);
     if (!vis.isUserVoxel) {
-        MATRIX local = ModelPlacement::BuildLocalMatrix(vis.modelTransform);
+        MATRIX local = vis.localMatrix;
         if (s != 1.0f) {
             local = MMult(local, MGetScale(VGet(s, s, s)));
         }
@@ -159,28 +164,19 @@ void EmitModelOrUserVoxel(
         ? ProjectWorldFaceMaskToLocal(visibleWorldMask, block.facing, block.quarterTurn)
         : kAllVoxelFacesMask;
 
-    if (vis.model->HasEmissiveMeshes()) {
-        // Sub-voxel emissive cells stay unlit while non-emissive cells receive normal lighting.
-        if (!vis.model->meshes.empty()) {
-            if (vis.isEmissive) {
-                EmitUserVoxelMeshList(coord, vis.model, vis.model->meshes, world, invS, visibleLocalMask, false,
-                    emissiveAcc, dstEmissiveMeshes, dstEmissiveInstances);
-            }
-            else {
-                EmitUserVoxelMeshList(coord, vis.model, vis.model->meshes, world, invS, visibleLocalMask, false,
-                    litAcc, dstLitMeshes, dstLitInstances);
-            }
+    if (!vis.model->meshes.empty()) {
+        if (vis.isEmissive) {
+            EmitUserVoxelMeshList(coord, vis.model, vis.model->meshes, world, invS, visibleLocalMask, false,
+                emissiveAcc, dstEmissiveMeshes, dstEmissiveInstances);
         }
+        else {
+            EmitUserVoxelMeshList(coord, vis.model, vis.model->meshes, world, invS, visibleLocalMask, false,
+                litAcc, dstLitMeshes, dstLitInstances);
+        }
+    }
+    if (vis.model->HasEmissiveMeshes()) {
         EmitUserVoxelMeshList(coord, vis.model, vis.model->emissiveMeshes, world, invS, visibleLocalMask, true,
             emissiveAcc, dstEmissiveMeshes, dstEmissiveInstances);
-    }
-    else if (vis.isEmissive) {
-        EmitUserVoxelMeshList(coord, vis.model, vis.model->meshes, world, invS, visibleLocalMask, false,
-            emissiveAcc, dstEmissiveMeshes, dstEmissiveInstances);
-    }
-    else {
-        EmitUserVoxelMeshList(coord, vis.model, vis.model->meshes, world, invS, visibleLocalMask, false,
-            litAcc, dstLitMeshes, dstLitInstances);
     }
 }
 
@@ -249,36 +245,83 @@ bool BuildChunk(
     solidAcc.lighting = &lighting;
     userVoxelAcc.lighting = &lighting;
     BlockVisualCache visualCache;
+    ResolvedBlockVisual scratchVis;
+
+    // Pre-populate 18x18x18 padded world opaque face mask grid for O(1) neighbor face culling.
+    std::array<uint8_t, kPaddedDim * kPaddedDim * kPaddedDim> opaqueGrid{};
+    struct ActiveBlockEntry {
+        int lx, ly, lz;
+        VoxelCoord coord;
+        const VoxelBlock* block;
+    };
+    std::vector<ActiveBlockEntry> activeBlocks;
+    activeBlocks.reserve(occ->count);
 
     for (size_t w = 0; w < VoxelChunkOccupancy::WORD_COUNT; ++w) {
         for (uint64_t bits = occ->bits[w]; bits != 0; bits &= (bits - 1)) {
             const int idx = static_cast<int>(w * 64) + std::countr_zero(bits);
-            const VoxelCoord coord{ baseX + (idx & 15), baseY + ((idx >> 8) & 15), baseZ + ((idx >> 4) & 15) };
+            const int lx = idx & 15, ly = (idx >> 8) & 15, lz = (idx >> 4) & 15;
+            const VoxelCoord coord{ baseX + lx, baseY + ly, baseZ + lz };
             const VoxelBlock* block = map.FindBlock(coord);
             if (!block) continue;
+            const ResolvedBlockVisual& vis = ResolveBlockVisualRef(*block, registry, modelCache, visualCache, scratchVis);
+            opaqueGrid[PaddedIndex(lx, ly, lz)] = RotateFaceMaskToWorld(vis.localOpaqueFaceMask, block->facing, block->quarterTurn);
+            activeBlocks.push_back({ lx, ly, lz, coord, block });
+        }
+    }
 
-            const ResolvedBlockVisual vis = ResolveBlockVisual(*block, registry, modelCache, visualCache);
-            const uint8_t visibleWorldMask = ComputeVisibleWorldFaceMask(coord, map, registry, modelCache, visualCache);
-
-            if (block->hasOrientation && visibleWorldMask != 0) {
-                AppendOrientationArrow(orientationAcc, outData.orientationMeshes, coord, block->facing, block->quarterTurn, s);
+    // Populate 6 neighbor chunk border slices into the 1-cell padding.
+    for (int wf = 0; wf < 6; ++wf) {
+        const auto& f = kVoxelFaces[wf];
+        const VoxelChunkCoord ncc{ chunkCoord.cx + f.dx, chunkCoord.cy + f.dy, chunkCoord.cz + f.dz };
+        const VoxelChunkOccupancy* nOcc = map.FindChunkOccupancy(ncc);
+        if (!nOcc || nOcc->count == 0) continue;
+        const int fixedAxis = f.axis;
+        const int nLocalFixed = (f.dx + f.dy + f.dz > 0) ? 0 : (VoxelMap::CHUNK_SIZE - 1);
+        const int dstLocalFixed = (f.dx + f.dy + f.dz > 0) ? VoxelMap::CHUNK_SIZE : -1;
+        const int nBaseX = ncc.cx * VoxelMap::CHUNK_SIZE, nBaseY = ncc.cy * VoxelMap::CHUNK_SIZE, nBaseZ = ncc.cz * VoxelMap::CHUNK_SIZE;
+        for (int v = 0; v < VoxelMap::CHUNK_SIZE; ++v) {
+            for (int u = 0; u < VoxelMap::CHUNK_SIZE; ++u) {
+                int np[3]{}, dp[3]{};
+                np[fixedAxis] = nLocalFixed; np[f.uAxis] = u; np[f.vAxis] = v;
+                dp[fixedAxis] = dstLocalFixed; dp[f.uAxis] = u; dp[f.vAxis] = v;
+                if (!nOcc->Test(np[0], np[1], np[2])) continue;
+                const VoxelBlock* nb = map.FindBlock({ nBaseX + np[0], nBaseY + np[1], nBaseZ + np[2] });
+                if (!nb) continue;
+                const ResolvedBlockVisual& nVis = ResolveBlockVisualRef(*nb, registry, modelCache, visualCache, scratchVis);
+                opaqueGrid[PaddedIndex(dp[0], dp[1], dp[2])] = RotateFaceMaskToWorld(nVis.localOpaqueFaceMask, nb->facing, nb->quarterTurn);
             }
-            if (vis.isOpaqueSolidCube) {
-                if (visibleWorldMask != 0) {
-                    if (vis.isEmissive) {
-                        EmitSolidCube(emissiveSolidAcc, outData.emissiveSolidMeshes, coord, s, visibleWorldMask, vis.solidColor);
-                    }
-                    else {
-                        EmitSolidCube(solidAcc, outData.solidMeshes, coord, s, visibleWorldMask, vis.solidColor);
-                    }
+        }
+    }
+
+    for (const auto& entry : activeBlocks) {
+        const VoxelCoord& coord = entry.coord;
+        const VoxelBlock* block = entry.block;
+        const ResolvedBlockVisual& vis = ResolveBlockVisualRef(*block, registry, modelCache, visualCache, scratchVis);
+        if ((vis.isEmissive && vis.light.intensity > 1e-4f && vis.light.range > 1e-4f) ||
+            (vis.model && !vis.model->localLights.empty() && vis.light.intensity > 1e-4f && vis.light.range > 1e-4f)) {
+            ++outData.lightSourceCount;
+        }
+        const uint8_t visibleWorldMask = ComputeVisibleWorldFaceMaskFromGrid(entry.lx, entry.ly, entry.lz, opaqueGrid);
+
+        if (block->hasOrientation && visibleWorldMask != 0) {
+            AppendOrientationArrow(orientationAcc, outData.orientationMeshes, coord, block->facing, block->quarterTurn, s);
+        }
+        if (vis.isOpaqueSolidCube) {
+            if (visibleWorldMask != 0) {
+                if (vis.isEmissive) {
+                    EmitSolidCube(emissiveSolidAcc, outData.emissiveSolidMeshes, coord, s, visibleWorldMask, vis.solidColor);
+                }
+                else {
+                    EmitSolidCube(solidAcc, outData.solidMeshes, coord, s, visibleWorldMask, vis.solidColor);
                 }
             }
-            else if (vis.model) {
-                EmitModelOrUserVoxel(coord, *block, vis, visibleWorldMask, s, invS,
-                    userVoxelAcc, outData.userVoxelMeshes, outData.userVoxelInstances,
-                    emissiveUserVoxelAcc, outData.emissiveUserVoxelMeshes, outData.emissiveUserVoxelInstances,
-                    outData);
-            }
+        }
+        else if (vis.model) {
+            EmitModelOrUserVoxel(coord, *block, vis, visibleWorldMask, s, invS,
+                userVoxelAcc, outData.userVoxelMeshes, outData.userVoxelInstances,
+                emissiveUserVoxelAcc, outData.emissiveUserVoxelMeshes, outData.emissiveUserVoxelInstances,
+                outData);
         }
     }
 

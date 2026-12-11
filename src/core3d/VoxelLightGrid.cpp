@@ -22,26 +22,8 @@ constexpr float kPartialBlockPenalty = 1.5f;
 constexpr float kIndirectLightScale = 0.20f;
 constexpr float kMaxLightRange = 24.0f;
 
-constexpr size_t kMaxEnclosedRoomCells = 65536;
-constexpr float kRoomAmbientStrength = 0.55f;
-constexpr float kRoomSizeFalloff = 0.12f;
-constexpr float kMaxRoomAmbient = 0.45f;
-
 inline float BlendChannel(float existing, float incoming) noexcept {
     return (std::min)(kMaxChannelLight, (std::max)(existing, incoming) + 0.15f * (std::min)(existing, incoming));
-}
-
-inline float BlendRoomAmbientChannel(float existing, float roomAmbient) noexcept {
-    return (std::min)(kMaxChannelLight, (std::max)(existing, roomAmbient) + 0.25f * (std::min)(existing, roomAmbient));
-}
-
-inline float SoftCapRoomAmbient(float raw) noexcept {
-    return (raw <= 0.0f) ? 0.0f : kMaxRoomAmbient * (1.0f - std::exp(-raw / kMaxRoomAmbient));
-}
-
-inline int FloorDivChunk(int coord) noexcept {
-    constexpr int kSize = VoxelMap::CHUNK_SIZE;
-    return (coord >= 0) ? (coord / kSize) : ((coord - kSize + 1) / kSize);
 }
 
 inline bool LightDiffers(const LightRGB& a, const LightRGB& b) noexcept {
@@ -52,12 +34,11 @@ void MarkCellNeighborhoodChunks(
     const VoxelCoord& c,
     const VoxelMap& map,
     std::unordered_set<VoxelChunkCoord, VoxelChunkCoordHash>& outChunks) {
-    const int minCx = FloorDivChunk(c.x - 1), maxCx = FloorDivChunk(c.x + 1);
-    const int minCy = FloorDivChunk(c.y - 1), maxCy = FloorDivChunk(c.y + 1);
-    const int minCz = FloorDivChunk(c.z - 1), maxCz = FloorDivChunk(c.z + 1);
-    for (int cy = minCy; cy <= maxCy; ++cy) {
-        for (int cz = minCz; cz <= maxCz; ++cz) {
-            for (int cx = minCx; cx <= maxCx; ++cx) {
+    const VoxelChunkCoord minC = VoxelMap::ToChunkCoord({ c.x - 1, c.y - 1, c.z - 1 });
+    const VoxelChunkCoord maxC = VoxelMap::ToChunkCoord({ c.x + 1, c.y + 1, c.z + 1 });
+    for (int cy = minC.cy; cy <= maxC.cy; ++cy) {
+        for (int cz = minC.cz; cz <= maxC.cz; ++cz) {
+            for (int cx = minC.cx; cx <= maxC.cx; ++cx) {
                 const VoxelChunkCoord cc{ cx, cy, cz };
                 if (const auto* occ = map.FindChunkOccupancy(cc); occ && occ->count > 0) outChunks.insert(cc);
             }
@@ -87,6 +68,7 @@ void VoxelLightGrid::Build(
     VoxelCoord minBound{ (std::numeric_limits<int>::max)(), (std::numeric_limits<int>::max)(), (std::numeric_limits<int>::max)() };
     VoxelCoord maxBound{ (std::numeric_limits<int>::min)(), (std::numeric_limits<int>::min)(), (std::numeric_limits<int>::min)() };
     BlockVisualCache visualCache;
+    ResolvedBlockVisual scratchVis;
 
     for (const auto& [cc, occ] : occMap) {
         if (occ.count == 0) continue;
@@ -101,7 +83,7 @@ void VoxelLightGrid::Build(
                 const VoxelBlock* block = map.FindBlock(coord);
                 if (!block) continue;
 
-                const ResolvedBlockVisual vis = ResolveBlockVisual(*block, registry, modelCache, visualCache);
+                const ResolvedBlockVisual& vis = ResolveBlockVisualRef(*block, registry, modelCache, visualCache, scratchVis);
                 if (computePropagation) {
                     const uint8_t worldMask = RotateFaceMaskToWorld(vis.localOpaqueFaceMask, block->facing, block->quarterTurn);
                     if (worldMask != 0u) m_faceMasks.emplace(coord, worldMask);
@@ -209,40 +191,64 @@ void VoxelLightGrid::PropagateDirectAndIndirect() {
         bool operator>(const SearchNode& o) const noexcept { return cost > o.cost; }
     };
 
-    std::unordered_map<VoxelCoord, float, VoxelCoordHash> bestCost;
+    constexpr int kCostRadius = 36; // >= ceil(kMaxLightRange * 1.5f)
+    constexpr int kCostDim = kCostRadius * 2 + 1;
+    constexpr int kCostVolume = kCostDim * kCostDim * kCostDim;
+    std::vector<float> bestCost(kCostVolume, 0.0f);
+    std::vector<uint32_t> bestGen(kCostVolume, 0u);
+    uint32_t curGen = 0u;
     std::priority_queue<SearchNode, std::vector<SearchNode>, std::greater<SearchNode>> pq;
 
     for (const auto& src : m_sources) {
-        bestCost.clear();
+        ++curGen;
         while (!pq.empty()) pq.pop();
 
+        auto cellIndex = [&](const VoxelCoord& p) noexcept -> int {
+            const int dx = p.x - src.coord.x + kCostRadius;
+            const int dy = p.y - src.coord.y + kCostRadius;
+            const int dz = p.z - src.coord.z + kCostRadius;
+            if (static_cast<unsigned>(dx) >= static_cast<unsigned>(kCostDim) ||
+                static_cast<unsigned>(dy) >= static_cast<unsigned>(kCostDim) ||
+                static_cast<unsigned>(dz) >= static_cast<unsigned>(kCostDim)) {
+                return -1;
+            }
+            return (dy * kCostDim + dz) * kCostDim + dx;
+        };
+
         const float searchMaxCost = src.range * 1.5f;
-        bestCost[src.coord] = 0.0f;
+        const int originIdx = cellIndex(src.coord);
+        bestGen[originIdx] = curGen;
+        bestCost[originIdx] = 0.0f;
         pq.push({ 0.0f, src.coord, -1 });
 
         while (!pq.empty()) {
             const SearchNode cur = pq.top();
             pq.pop();
-            if (auto it = bestCost.find(cur.pos); it != bestCost.end() && cur.cost > it->second + 1e-4f) continue;
+            const int curIdx = cellIndex(cur.pos);
+            if (curIdx < 0 || (bestGen[curIdx] == curGen && cur.cost > bestCost[curIdx] + 1e-4f)) continue;
 
             const bool isOrigin = (cur.cost <= 1e-4f);
             float atten = 0.0f;
             if (isOrigin) {
                 atten = 1.0f;
             }
-            else if (hasLineOfSight(src.coord, cur.pos)) {
+            else {
                 const float dx = static_cast<float>(cur.pos.x - src.coord.x);
                 const float dy = static_cast<float>(cur.pos.y - src.coord.y);
                 const float dz = static_cast<float>(cur.pos.z - src.coord.z);
-                const float dist = std::sqrt(dx * dx + dy * dy + dz * dz);
-                if (dist < src.range) {
-                    const float t = (std::max)(0.0f, 1.0f - dist / src.range);
-                    atten = 0.70f * (t * t) + 0.30f * t;
+                const float distSq = dx * dx + dy * dy + dz * dz;
+                const float rangeSq = src.range * src.range;
+                if (distSq < rangeSq) {
+                    if (hasLineOfSight(src.coord, cur.pos)) {
+                        const float dist = std::sqrt(distSq);
+                        const float t = (std::max)(0.0f, 1.0f - dist / src.range);
+                        atten = 0.70f * (t * t) + 0.30f * t;
+                    }
+                    else if (cur.cost < src.range) {
+                        const float t = (std::max)(0.0f, 1.0f - cur.cost / src.range);
+                        atten = (t * t) * kIndirectLightScale;
+                    }
                 }
-            }
-            else if (cur.cost < src.range) {
-                const float t = (std::max)(0.0f, 1.0f - cur.cost / src.range);
-                atten = (t * t) * kIndirectLightScale;
             }
 
             const float factor = src.intensity * atten;
@@ -255,6 +261,8 @@ void VoxelLightGrid::PropagateDirectAndIndirect() {
                 if ((curMask & (1u << d)) != 0u) continue;
                 const auto& f = kVoxelFaces[d];
                 const VoxelCoord nextPos{ cur.pos.x + f.dx, cur.pos.y + f.dy, cur.pos.z + f.dz };
+                const int nextIdx = cellIndex(nextPos);
+                if (nextIdx < 0) continue;
                 const uint8_t nextMask = GetFaceMask(nextPos);
                 if (nextMask == kAllVoxelFacesMask || (nextMask & (1u << (d ^ 1))) != 0u) continue;
 
@@ -264,89 +272,11 @@ void VoxelLightGrid::PropagateDirectAndIndirect() {
                 const float nextCost = cur.cost + stepCost;
                 if (nextCost >= searchMaxCost) continue;
 
-                if (auto nit = bestCost.find(nextPos); nit != bestCost.end() && nit->second <= nextCost + 1e-4f) continue;
-                bestCost[nextPos] = nextCost;
+                if (bestGen[nextIdx] == curGen && bestCost[nextIdx] <= nextCost + 1e-4f) continue;
+                bestGen[nextIdx] = curGen;
+                bestCost[nextIdx] = nextCost;
                 pq.push({ nextCost, nextPos, d });
             }
-        }
-    }
-}
-
-void VoxelLightGrid::PropagateEnclosedRooms(const VoxelCoord& minBound, const VoxelCoord& maxBound) {
-    auto isInside = [&](const VoxelCoord& p) -> bool {
-        return p.x >= minBound.x && p.x <= maxBound.x && p.y >= minBound.y && p.y <= maxBound.y && p.z >= minBound.z && p.z <= maxBound.z;
-    };
-
-    std::unordered_map<VoxelCoord, uint8_t, VoxelCoordHash> cellState; // 1=enclosed, 2=escaped
-    std::unordered_set<VoxelCoord, VoxelCoordHash> localVisited;
-    std::vector<VoxelCoord> roomCells;
-    std::queue<VoxelCoord> roomQueue;
-    std::unordered_set<size_t> roomSources;
-
-    auto exploreFromSeed = [&](const VoxelCoord& seed, size_t initialSrcIdx) {
-        if (!isInside(seed) || cellState.count(seed) > 0 || GetFaceMask(seed) == kAllVoxelFacesMask) return;
-        localVisited.clear(); roomCells.clear(); roomSources.clear();
-        while (!roomQueue.empty()) roomQueue.pop();
-        roomSources.insert(initialSrcIdx); localVisited.insert(seed); roomQueue.push(seed);
-        bool escaped = false;
-
-        while (!roomQueue.empty() && !escaped) {
-            const VoxelCoord cur = roomQueue.front(); roomQueue.pop();
-            roomCells.push_back(cur);
-            if (roomCells.size() > kMaxEnclosedRoomCells) { escaped = true; break; }
-            if (auto sit = m_sourceIndexByPos.find(cur); sit != m_sourceIndexByPos.end()) roomSources.insert(sit->second);
-            const uint8_t curMask = GetFaceMask(cur);
-
-            for (int d = 0; d < 6; ++d) {
-                if ((curMask & (1u << d)) != 0u) continue;
-                const auto& f = kVoxelFaces[d];
-                const VoxelCoord next{ cur.x + f.dx, cur.y + f.dy, cur.z + f.dz };
-                if (!isInside(next)) { escaped = true; break; }
-                if (auto st = cellState.find(next); st != cellState.end()) {
-                    if (st->second == 2u) { escaped = true; break; }
-                    continue;
-                }
-                if (auto sit = m_sourceIndexByPos.find(next); sit != m_sourceIndexByPos.end()) roomSources.insert(sit->second);
-                const uint8_t nextMask = GetFaceMask(next);
-                if (nextMask == kAllVoxelFacesMask || (nextMask & (1u << (d ^ 1))) != 0u) continue;
-                if (localVisited.insert(next).second) roomQueue.push(next);
-            }
-        }
-
-        const uint8_t finalState = escaped ? 2u : 1u;
-        for (const auto& cell : roomCells) cellState[cell] = finalState;
-        if (escaped || roomCells.empty() || roomSources.empty()) return;
-
-        float energyR = 0.0f, energyG = 0.0f, energyB = 0.0f;
-        for (size_t sIdx : roomSources) {
-            const auto& s = m_sources[sIdx];
-            const float w = s.intensity * std::sqrt((std::max)(s.range, 1.0f) / 6.0f);
-            energyR += s.color.r * w; energyG += s.color.g * w; energyB += s.color.b * w;
-        }
-        const float sizeScale = kRoomAmbientStrength / (1.0f + kRoomSizeFalloff * std::cbrt(static_cast<float>(roomCells.size())));
-        const LightRGB roomAmb{ SoftCapRoomAmbient(energyR * sizeScale), SoftCapRoomAmbient(energyG * sizeScale), SoftCapRoomAmbient(energyB * sizeScale) };
-        if (roomAmb.r <= 1e-3f && roomAmb.g <= 1e-3f && roomAmb.b <= 1e-3f) return;
-
-        for (const auto& cell : roomCells) {
-            auto it = m_litCells.find(cell);
-            if (it == m_litCells.end()) m_litCells.emplace(cell, roomAmb);
-            else {
-                it->second.r = BlendRoomAmbientChannel(it->second.r, roomAmb.r);
-                it->second.g = BlendRoomAmbientChannel(it->second.g, roomAmb.g);
-                it->second.b = BlendRoomAmbientChannel(it->second.b, roomAmb.b);
-            }
-        }
-    };
-
-    for (size_t i = 0; i < m_sources.size(); ++i) {
-        const VoxelCoord& origin = m_sources[i].coord;
-        if (GetFaceMask(origin) != kAllVoxelFacesMask) exploreFromSeed(origin, i);
-        for (int d = 0; d < 6; ++d) {
-            const auto& f = kVoxelFaces[d];
-            const VoxelCoord nb{ origin.x + f.dx, origin.y + f.dy, origin.z + f.dz };
-            const uint8_t nMask = GetFaceMask(nb);
-            if (nMask == kAllVoxelFacesMask || (nMask & (1u << (d ^ 1))) != 0u) continue;
-            exploreFromSeed(nb, i);
         }
     }
 }
@@ -371,6 +301,37 @@ void VoxelLightGrid::CollectChangedChunks(
     for (const auto& [coord, prevLight] : prev.m_litCells) {
         if (m_litCells.find(coord) == m_litCells.end() && LightDiffers(prevLight, {})) MarkCellNeighborhoodChunks(coord, map, outChunks);
     }
+}
+
+bool VoxelLightGrid::HasAnyLightSourceInChunks(
+    const std::unordered_set<VoxelChunkCoord, VoxelChunkCoordHash>& chunks,
+    const VoxelMap& map,
+    const BlockRegistry& registry,
+    ModelCache& modelCache) {
+
+    BlockVisualCache visualCache;
+    ResolvedBlockVisual scratchVis;
+    for (const auto& cc : chunks) {
+        const VoxelChunkOccupancy* occ = map.FindChunkOccupancy(cc);
+        if (!occ || occ->count == 0) continue;
+        const int baseX = cc.cx * VoxelMap::CHUNK_SIZE;
+        const int baseY = cc.cy * VoxelMap::CHUNK_SIZE;
+        const int baseZ = cc.cz * VoxelMap::CHUNK_SIZE;
+        for (size_t w = 0; w < VoxelChunkOccupancy::WORD_COUNT; ++w) {
+            for (uint64_t bits = occ->bits[w]; bits != 0; bits &= (bits - 1)) {
+                const int idx = static_cast<int>(w * 64) + std::countr_zero(bits);
+                const VoxelCoord coord{ baseX + (idx & 15), baseY + ((idx >> 8) & 15), baseZ + ((idx >> 4) & 15) };
+                const VoxelBlock* block = map.FindBlock(coord);
+                if (!block) continue;
+                const ResolvedBlockVisual& vis = ResolveBlockVisualRef(*block, registry, modelCache, visualCache, scratchVis);
+                if ((vis.isEmissive && vis.light.intensity > 1e-4f && vis.light.range > 1e-4f) ||
+                    (vis.model && !vis.model->localLights.empty() && vis.light.intensity > 1e-4f && vis.light.range > 1e-4f)) {
+                    return true;
+                }
+            }
+        }
+    }
+    return false;
 }
 
 } // namespace Core3D

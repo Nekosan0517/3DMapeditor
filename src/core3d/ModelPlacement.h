@@ -77,3 +77,4 @@ bool SaveSidecar(
 } // namespace ModelPlacement
 
 } // namespace Core3D
+

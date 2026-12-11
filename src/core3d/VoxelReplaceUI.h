@@ -10,3 +10,4 @@ void DrawBlockReplaceSection(VoxelEditor3D& editor);
 
 } // namespace VoxelReplaceUI
 } // namespace Core3D
+

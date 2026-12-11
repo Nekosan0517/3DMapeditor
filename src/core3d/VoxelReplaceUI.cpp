@@ -7,6 +7,7 @@
 #include "core3d/ImGuiWidgets.h"
 #include "core3d/VoxelEditor3D.h"
 #include <cstdint>
+#include <cstdio>
 #include <imgui.h>
 #include <string>
 #include <utility>
@@ -22,8 +23,10 @@ struct ReplaceUiState {
     bool preserveOrientation = true;
 
     // Lightweight cache to avoid scanning the full map every frame.
+    uint64_t cachedRegistryGeneration = 0;
     uint64_t cachedMapMutationVersion = 0;
     uint64_t cachedMapResetVersion = 0;
+    uint64_t cachedSelectionVersion = 0;
     BlockReplaceScopeInfo cachedScope{};
     std::string cachedSourceId;
     size_t cachedMatchCount = 0;
@@ -38,6 +41,14 @@ std::string FormatBlockOptionLabel(const BlockDefinition& def) {
 }
 
 void EnsureValidBlockIds(const BlockRegistry& registry, ReplaceUiState& state) {
+    const uint64_t gen = registry.GetGeneration();
+    if (state.cachedRegistryGeneration == gen &&
+        !state.sourceBlockId.empty() &&
+        !state.targetBlockId.empty()) {
+        return;
+    }
+    state.cachedRegistryGeneration = gen;
+
     const auto& defs = registry.GetAll();
     if (defs.empty()) {
         state.sourceBlockId.clear();
@@ -66,8 +77,10 @@ void DrawBlockSelectorCombo(
         : (selectedBlockId.empty() ? "(未選択)" : selectedBlockId);
 
     if (currentDef) {
+        char swatchId[64];
+        std::snprintf(swatchId, sizeof(swatchId), "##swatch%s", comboId);
         ImGui::ColorButton(
-            (std::string("##swatch") + comboId).c_str(),
+            swatchId,
             ImGuiWidgets::ToImVec4(currentDef->color),
             ImGuiColorEditFlags_NoTooltip | ImGuiColorEditFlags_NoDragDrop,
             ImVec2(18.0f, 18.0f));
@@ -105,21 +118,19 @@ size_t GetCachedMatchCount(
     const BlockReplaceScopeInfo& scopeInfo,
     ReplaceUiState& state) {
 
-    if (scopeInfo.scope == BlockReplaceScope::SelectedBlocks) {
-        state.cacheValid = false;
-        return editor.CountReplaceTargets(state.sourceBlockId);
-    }
-
     const auto& map = editor.GetMap();
     const uint64_t mutVer = map.GetMutationVersion();
     const uint64_t rstVer = map.GetResetVersion();
+    const uint64_t selVer = editor.GetSelection().GetVersion();
     if (!state.cacheValid ||
         state.cachedMapMutationVersion != mutVer ||
         state.cachedMapResetVersion != rstVer ||
+        state.cachedSelectionVersion != selVer ||
         !(state.cachedScope == scopeInfo) ||
         state.cachedSourceId != state.sourceBlockId) {
         state.cachedMapMutationVersion = mutVer;
         state.cachedMapResetVersion = rstVer;
+        state.cachedSelectionVersion = selVer;
         state.cachedScope = scopeInfo;
         state.cachedSourceId = state.sourceBlockId;
         state.cachedMatchCount = editor.CountReplaceTargets(state.sourceBlockId);
@@ -169,10 +180,10 @@ void DrawBlockReplaceSection(VoxelEditor3D& editor) {
     const size_t matchCount = GetCachedMatchCount(editor, scopeInfo, s_state);
     DrawScopeSummary(scopeInfo, matchCount);
 
-    std::string primarySelectedBlockId;
+    const std::string* primarySelectedBlockId = nullptr;
     if (auto primary = editor.GetSelection().GetPrimaryCoord()) {
         if (const VoxelBlock* block = editor.GetMap().FindBlock(*primary)) {
-            primarySelectedBlockId = block->blockId;
+            primarySelectedBlockId = &block->blockId;
         }
     }
 
@@ -185,9 +196,9 @@ void DrawBlockReplaceSection(VoxelEditor3D& editor) {
         }
     }
     ImGui::SameLine();
-    ImGui::BeginDisabled(primarySelectedBlockId.empty());
-    if (ImGui::SmallButton("選択中##SrcSelected")) {
-        s_state.sourceBlockId = primarySelectedBlockId;
+    ImGui::BeginDisabled(primarySelectedBlockId == nullptr || primarySelectedBlockId->empty());
+    if (ImGui::SmallButton("選択中##SrcSelected") && primarySelectedBlockId) {
+        s_state.sourceBlockId = *primarySelectedBlockId;
     }
     ImGui::EndDisabled();
     DrawBlockSelectorCombo("##ReplaceSource", registry, s_state.sourceBlockId);
@@ -211,8 +222,9 @@ void DrawBlockReplaceSection(VoxelEditor3D& editor) {
     const bool sameBlock = (!s_state.sourceBlockId.empty() && s_state.sourceBlockId == s_state.targetBlockId);
     const bool canReplace = !sameBlock && matchCount > 0 && registry.Find(s_state.targetBlockId) != nullptr;
     ImGui::BeginDisabled(!canReplace);
-    const std::string buttonLabel = "一括置換を実行 (" + std::to_string(matchCount) + "個)##DoReplace";
-    if (ImGui::Button(buttonLabel.c_str())) {
+    char buttonLabel[96];
+    std::snprintf(buttonLabel, sizeof(buttonLabel), "一括置換を実行 (%zu個)##DoReplace", matchCount);
+    if (ImGui::Button(buttonLabel)) {
         editor.ReplaceBlocks(s_state.sourceBlockId, s_state.targetBlockId, s_state.preserveOrientation);
         s_state.cacheValid = false;
     }
@@ -225,3 +237,4 @@ void DrawBlockReplaceSection(VoxelEditor3D& editor) {
 
 } // namespace VoxelReplaceUI
 } // namespace Core3D
+

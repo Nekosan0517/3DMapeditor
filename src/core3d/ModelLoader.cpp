@@ -78,6 +78,21 @@ VERTEX3D MakeAssimpVertex(
     return MakeVertex3D(pos, norm, dif, spc, u, vt);
 }
 
+void ExpandModelBounds(ModelData3D& model, const VECTOR& pos) noexcept {
+    if (!model.hasBounds) {
+        model.boundsMin = pos;
+        model.boundsMax = pos;
+        model.hasBounds = true;
+        return;
+    }
+    model.boundsMin.x = (std::min)(model.boundsMin.x, pos.x);
+    model.boundsMin.y = (std::min)(model.boundsMin.y, pos.y);
+    model.boundsMin.z = (std::min)(model.boundsMin.z, pos.z);
+    model.boundsMax.x = (std::max)(model.boundsMax.x, pos.x);
+    model.boundsMax.y = (std::max)(model.boundsMax.y, pos.y);
+    model.boundsMax.z = (std::max)(model.boundsMax.z, pos.z);
+}
+
 void AppendAssimpMesh(const aiMesh* aiM, ModelData3D& outModel) {
     if (!aiM || aiM->mNumVertices == 0 || !aiM->mVertices) {
         return;
@@ -92,7 +107,9 @@ void AppendAssimpMesh(const aiMesh* aiM, ModelData3D& outModel) {
         MeshData3D mesh;
         mesh.vertices.reserve(aiM->mNumVertices);
         for (unsigned int v = 0; v < aiM->mNumVertices; ++v) {
-            mesh.vertices.push_back(MakeAssimpVertex(aiM, v, hasNormals, hasUv, dif, spc));
+            const VERTEX3D vert = MakeAssimpVertex(aiM, v, hasNormals, hasUv, dif, spc);
+            ExpandModelBounds(outModel, vert.pos);
+            mesh.vertices.push_back(vert);
         }
         if (aiM->HasFaces() && aiM->mFaces) {
             mesh.indices.reserve(static_cast<size_t>(aiM->mNumFaces) * 3);
@@ -147,7 +164,9 @@ void AppendAssimpMesh(const aiMesh* aiM, ModelData3D& outModel) {
             if (remapGen[idx] != currentGen) {
                 remapGen[idx] = currentGen;
                 remapIdx[idx] = static_cast<unsigned short>(batch.vertices.size());
-                batch.vertices.push_back(MakeAssimpVertex(aiM, idx, hasNormals, hasUv, dif, spc));
+                const VERTEX3D vert = MakeAssimpVertex(aiM, idx, hasNormals, hasUv, dif, spc);
+                ExpandModelBounds(outModel, vert.pos);
+                batch.vertices.push_back(vert);
             }
             batch.indices.push_back(remapIdx[idx]);
         }
@@ -186,26 +205,6 @@ std::optional<ModelData3D> ModelLoader::Load(const std::string& filePath, std::s
     for (unsigned int m = 0; m < scene->mNumMeshes; ++m) {
         AppendAssimpMesh(scene->mMeshes[m], model);
     }
-
-    bool firstVert = true;
-    for (const auto& mesh : model.meshes) {
-        for (const auto& v : mesh.vertices) {
-            if (firstVert) {
-                model.boundsMin = v.pos;
-                model.boundsMax = v.pos;
-                firstVert = false;
-            }
-            else {
-                model.boundsMin.x = std::min(model.boundsMin.x, v.pos.x);
-                model.boundsMin.y = std::min(model.boundsMin.y, v.pos.y);
-                model.boundsMin.z = std::min(model.boundsMin.z, v.pos.z);
-                model.boundsMax.x = std::max(model.boundsMax.x, v.pos.x);
-                model.boundsMax.y = std::max(model.boundsMax.y, v.pos.y);
-                model.boundsMax.z = std::max(model.boundsMax.z, v.pos.z);
-            }
-        }
-    }
-    model.hasBounds = !firstVert;
     return model;
 }
 

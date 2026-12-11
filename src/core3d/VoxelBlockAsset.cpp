@@ -17,7 +17,22 @@ using json = nlohmann::json;
 } // namespace
 
 bool IsVoxelBlockFile(const std::filesystem::path& path) {
-    return PathUtils::EndsWithCaseInsensitive(PathUtils::PathToUtf8(path.filename()), kExtension);
+    static constexpr std::wstring_view kExtW = L".vblock.json";
+    const auto& nativeName = path.filename().native();
+    if (nativeName.size() < kExtW.size()) {
+        return false;
+    }
+    const size_t offset = nativeName.size() - kExtW.size();
+    for (size_t i = 0; i < kExtW.size(); ++i) {
+        wchar_t c = nativeName[offset + i];
+        if (c >= L'A' && c <= L'Z') {
+            c = static_cast<wchar_t>(c - L'A' + L'a');
+        }
+        if (c != kExtW[i]) {
+            return false;
+        }
+    }
+    return true;
 }
 
 std::string StripVoxelBlockExtension(const std::string& filenameUtf8) {

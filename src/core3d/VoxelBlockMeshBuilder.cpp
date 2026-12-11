@@ -64,7 +64,7 @@ void AppendQuadToGroup(
 }
 
 size_t BuildSliceMask(
-    const std::vector<uint8_t>& occupied, const std::vector<uint32_t>& colorKeys,
+    const std::vector<uint32_t>& colorKeys,
     int res, const VoxelFaceSpec& face, int slice, std::vector<uint32_t>& outMask) {
 
     std::fill(outMask.begin(), outMask.end(), 0);
@@ -79,14 +79,15 @@ size_t BuildSliceMask(
             p[face.vAxis] = v;
 
             const size_t ci = GridIndex(p[0], p[1], p[2], res);
-            if (!occupied[ci]) continue;
+            const uint32_t key = colorKeys[ci];
+            if (key == 0u) continue;
 
             const int nx = p[0] + face.dx, ny = p[1] + face.dy, nz = p[2] + face.dz;
             if (nx >= 0 && nx < res && ny >= 0 && ny < res && nz >= 0 && nz < res &&
-                occupied[GridIndex(nx, ny, nz, res)]) {
+                colorKeys[GridIndex(nx, ny, nz, res)] != 0u) {
                 continue;
             }
-            outMask[static_cast<size_t>(v) * r + static_cast<size_t>(u)] = colorKeys[ci];
+            outMask[static_cast<size_t>(v) * r + static_cast<size_t>(u)] = key;
             ++visibleCount;
         }
     }
@@ -271,7 +272,6 @@ ModelData3D Build(const VoxelBlockAsset& asset) {
     if (asset.voxels.empty()) return model;
 
     const size_t r = static_cast<size_t>(res);
-    std::vector<uint8_t> occupied(r * r * r, 0);
     std::vector<uint32_t> colorKeys(r * r * r, 0);
     bool hasAnyEmissiveCell = false;
 
@@ -280,7 +280,6 @@ ModelData3D Build(const VoxelBlockAsset& asset) {
             continue;
         }
         const size_t idx = GridIndex(cell.coord.x, cell.coord.y, cell.coord.z, res);
-        occupied[idx] = 1;
         colorKeys[idx] = PackCellKey(cell.color, cell.emissive);
         if (cell.emissive) hasAnyEmissiveCell = true;
     }
@@ -299,7 +298,7 @@ ModelData3D Build(const VoxelBlockAsset& asset) {
 
         for (int s = 0; s < res; ++s) {
             const bool isOuterSlice = (s == outerSlice);
-            const size_t visibleCount = BuildSliceMask(occupied, colorKeys, res, face, s, mask);
+            const size_t visibleCount = BuildSliceMask(colorKeys, res, face, s, mask);
             if (visibleCount == 0) continue;
             if (isOuterSlice && visibleCount == sliceCells) {
                 model.opaqueFaceMask |= static_cast<uint8_t>(1u << d);

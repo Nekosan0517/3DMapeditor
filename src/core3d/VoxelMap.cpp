@@ -29,16 +29,63 @@ void VoxelMap::Clear() {
 
 void VoxelMap::Reserve(size_t expectedBlockCount) {
     m_blocks.reserve(expectedBlockCount);
+    if (expectedBlockCount > 0) {
+        m_chunks.reserve((expectedBlockCount / 64) + 1);
+    }
 }
 
 void VoxelMap::SetBlock(const VoxelBlock& block) {
-    m_blocks[block.coord] = block;
+    auto it = m_blocks.find(block.coord);
+    if (it != m_blocks.end()) {
+        if (it->second == block) {
+            return;
+        }
+        it->second = block;
+    }
+    else {
+        m_blocks.emplace(block.coord, block);
+    }
     const VoxelChunkCoord cc = ToChunkCoord(block.coord);
     int lx = 0, ly = 0, lz = 0;
     ToLocalCoord(block.coord, lx, ly, lz);
     m_chunks[cc].Set(lx, ly, lz);
-    MarkChunkDirty(block.coord, true);
+    MarkChunkDirty(cc, lx, ly, lz, true);
     ++m_mutationVersion;
+}
+
+void VoxelMap::SetBlock(VoxelBlock&& block) {
+    const VoxelCoord coord = block.coord;
+    auto it = m_blocks.find(coord);
+    if (it != m_blocks.end()) {
+        if (it->second == block) {
+            return;
+        }
+        it->second = std::move(block);
+    }
+    else {
+        m_blocks.emplace(coord, std::move(block));
+    }
+    const VoxelChunkCoord cc = ToChunkCoord(coord);
+    int lx = 0, ly = 0, lz = 0;
+    ToLocalCoord(coord, lx, ly, lz);
+    m_chunks[cc].Set(lx, ly, lz);
+    MarkChunkDirty(cc, lx, ly, lz, true);
+    ++m_mutationVersion;
+}
+
+void VoxelMap::LoadBlockBulk(VoxelBlock&& block) {
+    const VoxelCoord coord = block.coord;
+    m_blocks.insert_or_assign(coord, std::move(block));
+    const VoxelChunkCoord cc = ToChunkCoord(coord);
+    int lx = 0, ly = 0, lz = 0;
+    ToLocalCoord(coord, lx, ly, lz);
+    m_chunks[cc].Set(lx, ly, lz);
+}
+
+void VoxelMap::FinishBulkLoad() {
+    m_dirtyChunks.clear();
+    ++m_mutationVersion;
+    ++m_resetVersion;
 }
 
 bool VoxelMap::RemoveBlock(const VoxelCoord& coord) {
@@ -49,17 +96,17 @@ bool VoxelMap::RemoveBlock(const VoxelCoord& coord) {
     m_blocks.erase(it);
 
     const VoxelChunkCoord cc = ToChunkCoord(coord);
+    int lx = 0, ly = 0, lz = 0;
+    ToLocalCoord(coord, lx, ly, lz);
     auto chunkIt = m_chunks.find(cc);
     if (chunkIt != m_chunks.end()) {
-        int lx = 0, ly = 0, lz = 0;
-        ToLocalCoord(coord, lx, ly, lz);
         chunkIt->second.Clear(lx, ly, lz);
         if (chunkIt->second.count == 0) {
             m_chunks.erase(chunkIt);
         }
     }
 
-    MarkChunkDirty(coord, true);
+    MarkChunkDirty(cc, lx, ly, lz, true);
     ++m_mutationVersion;
     return true;
 }
@@ -217,22 +264,20 @@ void VoxelMap::ToLocalCoord(const VoxelCoord& coord, int& outLx, int& outLy, int
     outLz = FloorMod16(coord.z);
 }
 
-std::set<VoxelChunkCoord> VoxelMap::ConsumeDirtyChunks() {
-    std::set<VoxelChunkCoord> out;
+VoxelMap::DirtyChunkSet VoxelMap::ConsumeDirtyChunks() {
+    DirtyChunkSet out;
     out.swap(m_dirtyChunks);
     return out;
 }
 
-void VoxelMap::MarkChunkDirty(const VoxelCoord& coord, bool includeBoundaryNeighbors) {
-    const VoxelChunkCoord cc = ToChunkCoord(coord);
-    m_dirtyChunks.insert(cc);
+void VoxelMap::MarkChunkDirty(
+    const VoxelChunkCoord& cc, int lx, int ly, int lz, bool includeBoundaryNeighbors) {
 
+    m_dirtyChunks.insert(cc);
     if (!includeBoundaryNeighbors) {
         return;
     }
 
-    int lx = 0, ly = 0, lz = 0;
-    ToLocalCoord(coord, lx, ly, lz);
     if (lx == 0) m_dirtyChunks.insert({ cc.cx - 1, cc.cy, cc.cz });
     if (lx == CHUNK_SIZE - 1) m_dirtyChunks.insert({ cc.cx + 1, cc.cy, cc.cz });
     if (ly == 0) m_dirtyChunks.insert({ cc.cx, cc.cy - 1, cc.cz });

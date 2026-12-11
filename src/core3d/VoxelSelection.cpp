@@ -15,6 +15,7 @@ void VoxelSelection::InvalidateSelectionCache() {
     m_cachedBounds.reset();
     m_lastPrunedMap = nullptr;
     m_lastPrunedMapVersion.reset();
+    ++m_version;
 }
 
 void VoxelSelection::Clear() {
@@ -67,6 +68,7 @@ void VoxelSelection::RemoveBlock(const VoxelCoord& coord) {
 void VoxelSelection::BeginBox(const VoxelCoord& cornerA) {
     m_boxAnchorA = cornerA;
     m_boxAnchorB = cornerA;
+    ++m_version;
 }
 
 void VoxelSelection::UpdateBox(const VoxelCoord& cornerB) {
@@ -74,16 +76,21 @@ void VoxelSelection::UpdateBox(const VoxelCoord& cornerB) {
         m_boxAnchorA = cornerB;
     }
     m_boxAnchorB = cornerB;
+    ++m_version;
 }
 
 void VoxelSelection::SetBox(const VoxelCoord& cornerA, const VoxelCoord& cornerB) {
     m_boxAnchorA = cornerA;
     m_boxAnchorB = cornerB;
+    ++m_version;
 }
 
 void VoxelSelection::ClearBox() {
-    m_boxAnchorA.reset();
-    m_boxAnchorB.reset();
+    if (m_boxAnchorA.has_value() || m_boxAnchorB.has_value()) {
+        m_boxAnchorA.reset();
+        m_boxAnchorB.reset();
+        ++m_version;
+    }
 }
 
 void VoxelSelection::CaptureBlocksInBox(const VoxelMap& map) {
@@ -106,6 +113,7 @@ void VoxelSelection::CaptureBlocksInBox(const VoxelMap& map) {
     m_cachedBounds.reset();
     m_lastPrunedMap = &map;
     m_lastPrunedMapVersion = map.GetMutationVersion();
+    ++m_version;
 }
 
 void VoxelSelection::PruneMissingBlocks(const VoxelMap& map) {
@@ -127,6 +135,7 @@ void VoxelSelection::PruneMissingBlocks(const VoxelMap& map) {
     if (removedAny) {
         m_boundsCacheDirty = true;
         m_cachedBounds.reset();
+        ++m_version;
     }
     if (m_primaryCoord && !map.HasBlock(*m_primaryCoord)) {
         RefreshPrimaryCoord();
@@ -181,16 +190,14 @@ std::vector<VoxelBlock> VoxelSelection::CollectSelectedBlocks(const VoxelMap& ma
     }
 
     if (auto bounds = GetBoxBounds()) {
-        const auto coords = map.GetCoordsInBounds(*bounds);
+        auto coords = map.GetCoordsInBounds(*bounds);
+        std::sort(coords.begin(), coords.end());
         result.reserve(coords.size());
         for (const auto& coord : coords) {
             if (const VoxelBlock* blk = map.FindBlock(coord)) {
                 result.push_back(*blk);
             }
         }
-        std::sort(result.begin(), result.end(), [](const VoxelBlock& a, const VoxelBlock& b) {
-            return a.coord < b.coord;
-        });
     }
 
     return result;

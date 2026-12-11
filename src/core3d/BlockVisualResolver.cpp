@@ -37,6 +37,9 @@ const ResolvedBlockVisual& ResolveByBlockId(
             vis.isEmissive = true;
         }
         vis.modelTransform = def->modelTransform;
+        if (!vis.isUserVoxel && vis.model) {
+            vis.localMatrix = ModelPlacement::BuildLocalMatrix(vis.modelTransform);
+        }
     }
     return cache.emplace(blockId, std::move(vis)).first->second;
 }
@@ -66,43 +69,57 @@ std::string ResolveBlockModelPath(const VoxelBlock& block, const BlockRegistry& 
     return {};
 }
 
+const ResolvedBlockVisual& ResolveBlockVisualRef(
+    const VoxelBlock& block,
+    const BlockRegistry& registry,
+    ModelCache& modelCache,
+    BlockVisualCache& cache,
+    ResolvedBlockVisual& scratch) {
+
+    if (block.useCustomColor) {
+        scratch = ResolvedBlockVisual{};
+        scratch.solidColor = block.customColor;
+        if (block.isEmissive) {
+            scratch.isEmissive = true;
+            scratch.light.enabled = true;
+            scratch.light.color = block.customColor;
+            scratch.light.intensity = 1.2f;
+            scratch.light.range = 6.0f;
+        }
+        return scratch;
+    }
+    if (!block.modelPath.empty()) {
+        if (auto m = modelCache.GetOrLoad(block.modelPath)) {
+            const BlockDefinition* def = registry.Find(block.blockId);
+            scratch = ResolvedBlockVisual{};
+            scratch.isOpaqueSolidCube = false;
+            scratch.model = std::move(m);
+            scratch.isUserVoxel = (def && def->sourceKind == BlockSourceKind::UserVoxel);
+            if (def) {
+                scratch.light = SanitizeBlockLightSpec(def->light);
+                if (def->light.enabled) {
+                    scratch.isEmissive = true;
+                }
+                scratch.modelTransform = def->modelTransform;
+                if (!scratch.isUserVoxel) {
+                    scratch.localMatrix = ModelPlacement::BuildLocalMatrix(scratch.modelTransform);
+                }
+            }
+            scratch.localOpaqueFaceMask = scratch.isUserVoxel ? scratch.model->opaqueFaceMask : 0u;
+            return scratch;
+        }
+    }
+    return ResolveByBlockId(block.blockId, registry, modelCache, cache);
+}
+
 ResolvedBlockVisual ResolveBlockVisual(
     const VoxelBlock& block,
     const BlockRegistry& registry,
     ModelCache& modelCache,
     BlockVisualCache& cache) {
 
-    if (block.useCustomColor) {
-        ResolvedBlockVisual vis;
-        vis.solidColor = block.customColor;
-        if (block.isEmissive) {
-            vis.isEmissive = true;
-            vis.light.enabled = true;
-            vis.light.color = block.customColor;
-            vis.light.intensity = 1.2f;
-            vis.light.range = 6.0f;
-        }
-        return vis;
-    }
-    if (!block.modelPath.empty()) {
-        if (auto m = modelCache.GetOrLoad(block.modelPath)) {
-            const BlockDefinition* def = registry.Find(block.blockId);
-            ResolvedBlockVisual vis;
-            vis.isOpaqueSolidCube = false;
-            vis.model = std::move(m);
-            vis.isUserVoxel = (def && def->sourceKind == BlockSourceKind::UserVoxel);
-            if (def) {
-                vis.light = SanitizeBlockLightSpec(def->light);
-                if (def->light.enabled) {
-                    vis.isEmissive = true;
-                }
-                vis.modelTransform = def->modelTransform;
-            }
-            vis.localOpaqueFaceMask = vis.isUserVoxel ? vis.model->opaqueFaceMask : 0u;
-            return vis;
-        }
-    }
-    return ResolveByBlockId(block.blockId, registry, modelCache, cache);
+    ResolvedBlockVisual scratch;
+    return ResolveBlockVisualRef(block, registry, modelCache, cache, scratch);
 }
 
 } // namespace Core3D

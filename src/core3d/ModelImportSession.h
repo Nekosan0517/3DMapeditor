@@ -49,6 +49,7 @@ public:
     }
 
     const std::string& GetModelPath() const noexcept { return m_modelPath; }
+    const std::string& GetModelFileName() const noexcept { return m_modelFileName; }
     const std::string& GetEditingBlockId() const noexcept { return m_editingBlockId; }
     BlockSourceKind GetSourceKind() const noexcept { return m_sourceKind; }
     std::string& DisplayName() noexcept { return m_displayName; }
@@ -58,6 +59,10 @@ public:
     ModelPlacementTransform& Transform() noexcept { return m_transform; }
     const ModelPlacementTransform& GetTransform() const noexcept { return m_transform; }
 
+    // Returns cached local matrix and transformed bounds (recomputed only when transform changes).
+    const MATRIX& GetCachedLocalMatrix() const;
+    bool GetCachedTransformedBounds(VECTOR& outMin, VECTOR& outMax) const;
+
     bool& ShowBlockBox() noexcept { return m_showBlockBox; }
     bool& ShowSubGrid() noexcept { return m_showSubGrid; }
     bool& ShowAdjacentGuides() noexcept { return m_showAdjacentGuides; }
@@ -66,14 +71,23 @@ public:
     float& AmbientBrightness() noexcept { return m_ambientBrightness; }
 
 private:
+    void SyncTransformCache() const;
+
     bool m_active = false;
     std::string m_modelPath;
+    std::string m_modelFileName;
     std::string m_displayName;
     std::string m_editingBlockId;
     BlockSourceKind m_sourceKind = BlockSourceKind::ExternalModel;
     std::shared_ptr<const ModelData3D> m_model;
     ModelPlacementTransform m_transform{};
     Camera3D m_camera;
+
+    mutable bool m_transformCacheValid = false;
+    mutable ModelPlacementTransform m_cachedTransform{};
+    mutable MATRIX m_cachedLocalMatrix = MGetIdent();
+    mutable VECTOR m_cachedBoundsMin{};
+    mutable VECTOR m_cachedBoundsMax{};
 
     bool m_showBlockBox = true;
     bool m_showSubGrid = true;
@@ -88,3 +102,4 @@ private:
 };
 
 } // namespace Core3D
+

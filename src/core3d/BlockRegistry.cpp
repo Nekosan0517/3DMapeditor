@@ -58,20 +58,39 @@ void BlockRegistry::SyncUserBlocks(const std::vector<BlockDefinition>& userDefs)
     }
 
     ++m_version;
-    std::vector<BlockDefinition> preserved;
-    preserved.reserve(m_orderedList.size());
+    size_t nonUserCount = 0;
     for (const auto& def : m_orderedList) {
         if (!IsUserBlockSource(def.sourceKind)) {
-            preserved.push_back(def);
+            ++nonUserCount;
         }
     }
 
-    m_orderedList = std::move(preserved);
-    RebuildIndex();
-
-    for (const auto& userDef : userDefs) {
-        Register(userDef);
+    std::vector<BlockDefinition> nextList;
+    nextList.reserve(nonUserCount + userDefs.size());
+    for (auto& def : m_orderedList) {
+        if (!IsUserBlockSource(def.sourceKind)) {
+            nextList.push_back(std::move(def));
+        }
     }
+
+    std::unordered_map<std::string, size_t> seenIds;
+    seenIds.reserve(nextList.size() + userDefs.size());
+    for (size_t i = 0; i < nextList.size(); ++i) {
+        seenIds.emplace(nextList[i].id, i);
+    }
+    for (const auto& userDef : userDefs) {
+        auto it = seenIds.find(userDef.id);
+        if (it != seenIds.end()) {
+            nextList[it->second] = userDef;
+        }
+        else {
+            seenIds.emplace(userDef.id, nextList.size());
+            nextList.push_back(userDef);
+        }
+    }
+
+    m_orderedList = std::move(nextList);
+    m_indexById = std::move(seenIds);
 }
 
 const BlockDefinition* BlockRegistry::Find(const std::string& id) const {

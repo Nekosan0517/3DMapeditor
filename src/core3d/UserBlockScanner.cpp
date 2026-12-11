@@ -96,8 +96,7 @@ UserBlockScanner::CachedEntry UserBlockScanner::BuildEntryFromDisk(
 
 UserBlockScanDelta UserBlockScanner::Scan(const std::filesystem::path& rootDir, bool reloadUnchanged) {
     UserBlockScanDelta delta;
-    std::unordered_map<std::string, CachedEntry> nextEntries;
-    nextEntries.reserve(m_entries.size());
+    const uint64_t gen = ++m_scanGeneration;
 
     std::error_code iterEc;
     std::filesystem::recursive_directory_iterator it(
@@ -127,44 +126,57 @@ UserBlockScanDelta UserBlockScanner::Scan(const std::filesystem::path& rootDir, 
         const BlockSourceKind kind = isVoxel ? BlockSourceKind::UserVoxel : BlockSourceKind::UserModel;
 
         auto oldIt = m_entries.find(relSlash);
-        CachedEntry entry;
+        CachedEntry* activeEntry = nullptr;
         if (!reloadUnchanged && oldIt != m_entries.end() &&
             oldIt->second.stamp == stamp && oldIt->second.sourceKind == kind) {
-            entry = std::move(oldIt->second);
+            oldIt->second.lastSeenGen = gen;
+            activeEntry = &oldIt->second;
         }
         else {
             const std::string fullPathUtf8 = PathUtils::PathToUtf8(fullPath);
-            const bool stampOrKindChanged = (oldIt != m_entries.end()) &&
+            const bool existed = (oldIt != m_entries.end());
+            const bool stampOrKindChanged = existed &&
                 (oldIt->second.stamp != stamp || oldIt->second.sourceKind != kind);
-            if (oldIt == m_entries.end()) {
+            if (!existed) {
                 delta.changed = true;
             }
             else if (stampOrKindChanged) {
                 delta.changed = true;
                 delta.invalidatedModelPaths.push_back(oldIt->second.fullPathUtf8);
             }
-            entry = BuildEntryFromDisk(fullPath, relSlash, fullPathUtf8, kind, stamp);
+            CachedEntry entry = BuildEntryFromDisk(fullPath, relSlash, fullPathUtf8, kind, stamp);
+            entry.lastSeenGen = gen;
             if (reloadUnchanged) {
                 if (!stampOrKindChanged || oldIt->second.fullPathUtf8 != fullPathUtf8) {
                     delta.invalidatedModelPaths.push_back(fullPathUtf8);
                 }
-                if (!stampOrKindChanged && oldIt != m_entries.end() &&
+                if (!stampOrKindChanged && existed &&
                     (entry.valid != oldIt->second.valid || entry.definition != oldIt->second.definition)) {
                     delta.changed = true;
                 }
             }
+            if (existed) {
+                oldIt->second = std::move(entry);
+                activeEntry = &oldIt->second;
+            }
+            else {
+                activeEntry = &m_entries.emplace(relSlash, std::move(entry)).first->second;
+            }
         }
 
-        if (!entry.valid) { ++delta.skippedCount; }
-        else if (entry.sourceKind == BlockSourceKind::UserVoxel) { ++delta.voxelBlockCount; }
+        if (!activeEntry->valid) { ++delta.skippedCount; }
+        else if (activeEntry->sourceKind == BlockSourceKind::UserVoxel) { ++delta.voxelBlockCount; }
         else { ++delta.modelBlockCount; }
-        nextEntries.emplace(relSlash, std::move(entry));
     }
 
-    for (const auto& [relKey, oldEntry] : m_entries) {
-        if (nextEntries.find(relKey) == nextEntries.end()) {
+    for (auto entryIt = m_entries.begin(); entryIt != m_entries.end(); ) {
+        if (entryIt->second.lastSeenGen != gen) {
             delta.changed = true;
-            delta.invalidatedModelPaths.push_back(oldEntry.fullPathUtf8);
+            delta.invalidatedModelPaths.push_back(entryIt->second.fullPathUtf8);
+            entryIt = m_entries.erase(entryIt);
+        }
+        else {
+            ++entryIt;
         }
     }
 
@@ -172,7 +184,6 @@ UserBlockScanDelta UserBlockScanner::Scan(const std::filesystem::path& rootDir, 
         delta.changed = true;
     }
 
-    m_entries = std::move(nextEntries);
     m_hasScannedOnce = true;
     m_voxelBlockCount = delta.voxelBlockCount;
     m_modelBlockCount = delta.modelBlockCount;

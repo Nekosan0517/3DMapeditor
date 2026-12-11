@@ -36,6 +36,7 @@ void EditorWorkspace::Update(bool allowMouseInput, bool allowKeyboardInput) {
     }
 
     SyncUserBlocksInternal(false, false, true);
+    m_blockEditor.GetMapRenderOptions().forceAllEmissive = m_blockSession.GetLightSpec().enabled;
 
     const bool modalOpen = m_blockSession.HasPendingOverwriteConfirm();
     const bool mouseAllowed = allowMouseInput && !modalOpen;
@@ -173,6 +174,13 @@ UserBlockScanResult EditorWorkspace::SyncUserBlocksInternal(
     bool force,
     bool reloadUnchanged,
     bool showStatusOnChange) {
+
+    if (!force && !reloadUnchanged && !m_userBlocks.IsPollDue()) {
+        UserBlockScanResult cached{};
+        cached.voxelBlockCount = m_userBlocks.GetVoxelBlockCount();
+        cached.modelBlockCount = m_userBlocks.GetModelBlockCount();
+        return cached;
+    }
 
     const std::string prevSelectedId = m_mapEditor.GetSelectedBlockId();
     const auto scan = m_userBlocks.PollAndSync(m_registry, m_modelCache, force, reloadUnchanged);

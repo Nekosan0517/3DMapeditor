@@ -4,6 +4,7 @@
 #include "core3d/ImGuiWidgets.h"
 
 #include <algorithm>
+#include <cstdio>
 #include <cstring>
 #include <map>
 
@@ -17,19 +18,9 @@ constexpr float kRightPanelMargin = 10.0f;
 constexpr float kRightPanelMinHeight = 400.0f;
 constexpr float kRightPanelFallbackHeight = 640.0f;
 
-uint64_t ComputeIndexSignature(const std::vector<size_t>& indices) {
-    uint64_t hash = 14695981039346656037ULL;
-    for (size_t idx : indices) {
-        hash ^= static_cast<uint64_t>(idx) + 0x9e3779b97f4a7c15ULL;
-        hash *= 1099511628211ULL;
-    }
-    return hash;
-}
-
 void RebuildCategorizedCache(
     const BlockRegistry& registry,
     const std::vector<size_t>& indices,
-    uint64_t signature,
     CategorizedBlockCache& cache) {
 
     const auto& defs = registry.GetAll();
@@ -55,7 +46,6 @@ void RebuildCategorizedCache(
     cache.registry = &registry;
     cache.generation = registry.GetGeneration();
     cache.sourceCount = indices.size();
-    cache.sourceSignature = signature;
 }
 
 } // namespace
@@ -136,41 +126,62 @@ bool InputUtf8String(const char* label, std::string& value, const char* hint) {
     return changed;
 }
 
-void DrawBlockDefinitionRow(
+bool ColorEditRgb(const char* label, ColorRGB& color) {
+    float rgb[3] = {
+        static_cast<float>(color.r) / 255.0f,
+        static_cast<float>(color.g) / 255.0f,
+        static_cast<float>(color.b) / 255.0f
+    };
+    if (!ImGui::ColorEdit3(label, rgb, ImGuiColorEditFlags_NoAlpha)) {
+        return false;
+    }
+    auto toByte = [](float v) {
+        return static_cast<uint8_t>(std::clamp(static_cast<int>(v * 255.0f + 0.5f), 0, 255));
+    };
+    color = { toByte(rgb[0]), toByte(rgb[1]), toByte(rgb[2]) };
+    return true;
+}
+
+BlockRowResult DrawBlockDefinitionRow(
     int pushId,
     const BlockDefinition& def,
     bool selected,
-    const std::function<void()>& onSelect,
-    const char* actionLabel,
-    const std::function<void()>& onAction) {
+    const char* actionLabel) {
 
-    const bool hasAction = (actionLabel != nullptr && onAction != nullptr);
+    BlockRowResult result{};
+    const bool hasAction = (actionLabel != nullptr);
     ImGui::PushID(pushId);
     ImGui::ColorButton("##swatch", ToImVec4(def.color), ImGuiColorEditFlags_NoTooltip, ImVec2(14.0f, 14.0f));
     ImGui::SameLine();
 
-    std::string label = def.displayName;
-    if (def.sourceKind == BlockSourceKind::UserModel) {
-        label += " [3D]";
-    }
-    if (def.light.enabled || def.hasEmissiveCells) {
-        label += " [光]";
+    const bool isUserModel = (def.sourceKind == BlockSourceKind::UserModel);
+    const bool isLit = (def.light.enabled || def.hasEmissiveCells);
+    char labelBuf[256];
+    const char* labelPtr = def.displayName.c_str();
+    if (isUserModel || isLit) {
+        std::snprintf(
+            labelBuf,
+            sizeof(labelBuf),
+            "%s%s%s",
+            def.displayName.c_str(),
+            isUserModel ? " [3D]" : "",
+            isLit ? " [光]" : "");
+        labelPtr = labelBuf;
     }
 
     const float rowWidth = hasAction ? (ImGui::GetContentRegionAvail().x - 52.0f) : 0.0f;
-    if (ImGui::Selectable(label.c_str(), selected, 0, ImVec2((rowWidth > 40.0f ? rowWidth : 0.0f), 0.0f))) {
-        if (onSelect) {
-            onSelect();
-        }
+    if (ImGui::Selectable(labelPtr, selected, 0, ImVec2((rowWidth > 40.0f ? rowWidth : 0.0f), 0.0f))) {
+        result.selected = true;
     }
 
     if (hasAction) {
         ImGui::SameLine();
         if (ImGui::SmallButton(actionLabel)) {
-            onAction();
+            result.actionClicked = true;
         }
     }
     ImGui::PopID();
+    return result;
 }
 
 void DrawCategorizedBlockGroups(
@@ -181,12 +192,10 @@ void DrawCategorizedBlockGroups(
     const std::function<void(const std::string& blockId)>& onAction) {
 
     const uint64_t generation = registry.GetGeneration();
-    const uint64_t signature = ComputeIndexSignature(indices);
     if (cache.registry != &registry ||
         cache.generation != generation ||
-        cache.sourceCount != indices.size() ||
-        cache.sourceSignature != signature) {
-        RebuildCategorizedCache(registry, indices, signature, cache);
+        cache.sourceCount != indices.size()) {
+        RebuildCategorizedCache(registry, indices, cache);
     }
 
     std::string pendingActionId;

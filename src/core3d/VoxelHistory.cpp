@@ -36,9 +36,42 @@ std::unique_ptr<VoxelBatchCommand> VoxelBatchCommand::CreateFromMutations(
     const std::vector<VoxelBlock>& blocksToSet,
     const std::vector<VoxelCoord>& coordsToRemove) {
 
+    const size_t totalOps = blocksToSet.size() + coordsToRemove.size();
+    if (totalOps == 0) {
+        return nullptr;
+    }
+
+    // Fast path for single-block placement/removal (avoids unordered_map allocation).
+    if (totalOps == 1) {
+        if (!blocksToSet.empty()) {
+            const VoxelBlock& target = blocksToSet[0];
+            const VoxelBlock* existing = map.FindBlock(target.coord);
+            if (existing && *existing == target) {
+                return nullptr;
+            }
+            std::vector<VoxelChange> changes;
+            changes.reserve(1);
+            changes.push_back(VoxelChange{
+                target.coord,
+                existing ? std::optional<VoxelBlock>(*existing) : std::nullopt,
+                target
+            });
+            return std::make_unique<VoxelBatchCommand>(std::move(label), std::move(changes));
+        }
+        const VoxelCoord& coord = coordsToRemove[0];
+        const VoxelBlock* existing = map.FindBlock(coord);
+        if (!existing) {
+            return nullptr;
+        }
+        std::vector<VoxelChange> changes;
+        changes.reserve(1);
+        changes.push_back(VoxelChange{ coord, *existing, std::nullopt });
+        return std::make_unique<VoxelBatchCommand>(std::move(label), std::move(changes));
+    }
+
     // Deduplicate final target state per coordinate (removals first, then sets).
     std::unordered_map<VoxelCoord, std::optional<VoxelBlock>, VoxelCoordHash> targetByCoord;
-    targetByCoord.reserve(blocksToSet.size() + coordsToRemove.size());
+    targetByCoord.reserve(totalOps);
 
     for (const auto& coord : coordsToRemove) {
         targetByCoord[coord] = std::nullopt;
@@ -51,10 +84,14 @@ std::unique_ptr<VoxelBatchCommand> VoxelBatchCommand::CreateFromMutations(
     changes.reserve(targetByCoord.size());
 
     for (auto& kv : targetByCoord) {
-        std::optional<VoxelBlock> before = map.GetBlock(kv.first);
-        if (before == kv.second) {
+        const VoxelBlock* existing = map.FindBlock(kv.first);
+        if (!existing && !kv.second.has_value()) {
             continue;
         }
+        if (existing && kv.second.has_value() && *existing == *kv.second) {
+            continue;
+        }
+        std::optional<VoxelBlock> before = existing ? std::optional<VoxelBlock>(*existing) : std::nullopt;
         changes.push_back(VoxelChange{ kv.first, std::move(before), std::move(kv.second) });
     }
 

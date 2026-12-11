@@ -79,12 +79,12 @@ void DrawBlockRegistrationSection(
 
     const int currentRes = session.GetResolution();
     ImGui::Text("解像度: %s", BlockEditorSession::FormatResolutionLabel(currentRes).c_str());
-    constexpr std::array<int, 3> kResolutions = { 8, 16, 32 };
+    static constexpr std::array<int, 3> kResolutions = { 8, 16, 32 };
+    static constexpr std::array<const char*, 3> kResolutionLabels = { "8x8x8", "16x16x16", "32x32x32" };
     for (size_t i = 0; i < kResolutions.size(); ++i) {
         if (i > 0) ImGui::SameLine();
         const int res = kResolutions[i];
-        const std::string resLabel = BlockEditorSession::FormatResolutionLabel(res);
-        if (ImGuiWidgets::DrawHighlightButton(resLabel.c_str(), currentRes == res, kActiveResolutionColor)) {
+        if (ImGuiWidgets::DrawHighlightButton(kResolutionLabels[i], currentRes == res, kActiveResolutionColor)) {
             session.ChangeResolution(res);
         }
     }
@@ -101,13 +101,7 @@ void DrawBlockRegistrationSection(
     if (light.enabled || emissiveCellCount > 0) {
         ImGui::Indent(12.0f);
         if (light.enabled) {
-            float lightRgb[3] = { light.color.r / 255.0f, light.color.g / 255.0f, light.color.b / 255.0f };
-            if (ImGui::ColorEdit3("発光色", lightRgb, ImGuiColorEditFlags_NoAlpha)) {
-                auto toByte = [](float v) {
-                    return static_cast<uint8_t>(std::clamp(static_cast<int>(v * 255.0f + 0.5f), 0, 255));
-                };
-                light.color = { toByte(lightRgb[0]), toByte(lightRgb[1]), toByte(lightRgb[2]) };
-            }
+            ImGuiWidgets::ColorEditRgb("発光色", light.color);
         }
         ImGui::SliderFloat("明るさ", &light.intensity, BlockLightSpec::kMinIntensity, BlockLightSpec::kMaxIntensity, "%.2f");
         ImGui::SliderFloat("到達範囲", &light.range, BlockLightSpec::kMinRange, BlockLightSpec::kMaxRange, "%.1f ブロック");
@@ -131,11 +125,7 @@ void DrawColorPaletteSection(VoxelEditor3D& editor) {
     }
 
     ColorRGB& paint = editor.PaintColor();
-    float rgb[3] = { paint.r / 255.0f, paint.g / 255.0f, paint.b / 255.0f };
-    if (ImGui::ColorEdit3("描画色", rgb, ImGuiColorEditFlags_NoAlpha)) {
-        auto toByte = [](float v) { return static_cast<uint8_t>(std::clamp(static_cast<int>(v * 255.0f + 0.5f), 0, 255)); };
-        paint = { toByte(rgb[0]), toByte(rgb[1]), toByte(rgb[2]) };
-    }
+    ImGuiWidgets::ColorEditRgb("描画色", paint);
     ImGui::Checkbox("発光セル（1ブロック単位の光源）として配置", &editor.PaintEmissive());
 
     static constexpr std::array<ColorRGB, 16> kPresetColors = {{
@@ -188,9 +178,9 @@ void DrawSavedUserBlocksSection(BlockEditorSession& session, const BlockRegistry
         cache.userVoxelIndices,
         cache.userVoxelGroups,
         [&](size_t idx, const BlockDefinition& def, std::string& pendingActionId) {
-            ImGuiWidgets::DrawBlockDefinitionRow(
-                static_cast<int>(idx), def, def.id == editingId,
-                [&]() { pendingActionId = def.id; });
+            if (ImGuiWidgets::DrawBlockDefinitionRow(static_cast<int>(idx), def, def.id == editingId).selected) {
+                pendingActionId = def.id;
+            }
         },
         [&](const std::string& blockId) { session.OpenUserBlock(blockId); });
 }
@@ -243,7 +233,6 @@ void RenderBlockToolsWindow(
 
     static BlockEditorRegistryCache s_cache;
     SyncRegistryCache(registry, s_cache);
-    editor.GetMapRenderOptions().forceAllEmissive = session.GetLightSpec().enabled;
 
     ImGuiWidgets::DrawRightToolsPanel("ブロック編集ツール", screenWidth, screenHeight, topOffsetY, [&]() {
         EditorPanelSections::DrawCameraAndStatusHeader(editor);      ImGui::Separator();

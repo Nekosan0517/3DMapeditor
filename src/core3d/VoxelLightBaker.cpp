@@ -174,5 +174,40 @@ void BakeBlockVertices(
     }
 }
 
+void BakeSolidCubeFace(
+    std::vector<VERTEX3D>& vertices,
+    size_t startIndex,
+    const VoxelCoord& blockCoord,
+    int worldFace,
+    const ChunkBuildLightingParams& params) {
+
+    if (!params.bakeLighting || startIndex + 4 > vertices.size()) {
+        return;
+    }
+
+    const float ambient = 0.06f + 0.94f * std::clamp(params.ambientBrightness, 0.05f, 1.0f);
+    const auto& f = kVoxelFaces[worldFace];
+    const float base = ComputeDirectionalShade(f.Normal()) * ambient;
+    const bool hasGrid = (params.lightGrid != nullptr && params.lightGrid->HasLitCells());
+
+    for (size_t c = 0; c < 4; ++c) {
+        VERTEX3D& v = vertices[startIndex + c];
+        float lr = base;
+        float lg = base;
+        float lb = base;
+        if (hasGrid) {
+            const int du = (f.corners[c][f.uAxis] != 0) ? 1 : -1;
+            const int dv = (f.corners[c][f.vAxis] != 0) ? 1 : -1;
+            const LightRGB bl = SampleSmoothCornerLight(*params.lightGrid, blockCoord, worldFace, du, dv);
+            lr += bl.r;
+            lg += bl.g;
+            lb += bl.b;
+        }
+        v.dif.r = static_cast<BYTE>(std::clamp(static_cast<int>(static_cast<float>(v.dif.r) * lr + 0.5f), 0, 255));
+        v.dif.g = static_cast<BYTE>(std::clamp(static_cast<int>(static_cast<float>(v.dif.g) * lg + 0.5f), 0, 255));
+        v.dif.b = static_cast<BYTE>(std::clamp(static_cast<int>(static_cast<float>(v.dif.b) * lb + 0.5f), 0, 255));
+    }
+}
+
 } // namespace VoxelLightBaker
 } // namespace Core3D

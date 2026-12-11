@@ -94,8 +94,9 @@ bool MapJsonSerializer::LoadVoxelMap(const std::string& filePath, VoxelMap& outV
                 }
             }
 
-            outVoxelMap.SetBlock(block);
+            outVoxelMap.LoadBlockBulk(std::move(block));
         }
+        outVoxelMap.FinishBulkLoad();
         return true;
     }
     catch (const nlohmann::json::exception&) {

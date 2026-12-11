@@ -31,6 +31,13 @@ std::string UserBlockManager::GetRootDirectoryUtf8() const {
     return PathUtils::PathToUtf8(m_rootDir);
 }
 
+bool UserBlockManager::IsPollDue() const {
+    if (!m_scanner.HasScannedOnce()) {
+        return true;
+    }
+    return (std::chrono::steady_clock::now() - m_lastPollTime) >= kAutoScanInterval;
+}
+
 UserBlockScanResult UserBlockManager::PollAndSync(
     BlockRegistry& registry,
     ModelCache& modelCache,

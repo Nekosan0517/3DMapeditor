@@ -149,6 +149,43 @@ BlockReplaceScopeInfo VoxelEditor3D::ResolveReplaceScope() const {
     return { BlockReplaceScope::AllMap, std::nullopt, 0 };
 }
 
+namespace {
+
+template <typename Fn>
+void ForEachBlockInReplaceScope(
+    const BlockReplaceScopeInfo& scopeInfo,
+    const VoxelMap& map,
+    const VoxelSelection& selection,
+    Fn&& fn) {
+
+    switch (scopeInfo.scope) {
+        case BlockReplaceScope::FillRange:
+        case BlockReplaceScope::SelectionBox:
+            if (scopeInfo.bounds) {
+                for (const VoxelCoord& coord : map.GetCoordsInBounds(*scopeInfo.bounds)) {
+                    if (const VoxelBlock* block = map.FindBlock(coord)) {
+                        fn(*block);
+                    }
+                }
+            }
+            break;
+        case BlockReplaceScope::SelectedBlocks:
+            for (const VoxelCoord& coord : selection.GetSelectedCoordSet()) {
+                if (const VoxelBlock* block = map.FindBlock(coord)) {
+                    fn(*block);
+                }
+            }
+            break;
+        case BlockReplaceScope::AllMap:
+            for (const auto& [coord, block] : map.GetBlockMap()) {
+                fn(block);
+            }
+            break;
+    }
+}
+
+} // namespace
+
 size_t VoxelEditor3D::CountReplaceTargets(const std::string& sourceBlockId) const {
     if (m_colorPaintMode || sourceBlockId.empty()) {
         return 0;
@@ -156,39 +193,11 @@ size_t VoxelEditor3D::CountReplaceTargets(const std::string& sourceBlockId) cons
 
     const BlockReplaceScopeInfo scopeInfo = ResolveReplaceScope();
     size_t count = 0;
-    auto inspectCoord = [&](const VoxelCoord& coord) {
-        if (!IsCoordEditable(coord)) {
-            return;
+    ForEachBlockInReplaceScope(scopeInfo, m_voxelMap, m_selection, [&](const VoxelBlock& block) {
+        if (block.blockId == sourceBlockId && IsCoordEditable(block.coord)) {
+            ++count;
         }
-        if (const VoxelBlock* block = m_voxelMap.FindBlock(coord)) {
-            if (block->blockId == sourceBlockId) {
-                ++count;
-            }
-        }
-    };
-
-    switch (scopeInfo.scope) {
-        case BlockReplaceScope::FillRange:
-        case BlockReplaceScope::SelectionBox:
-            if (scopeInfo.bounds) {
-                for (const VoxelCoord& coord : m_voxelMap.GetCoordsInBounds(*scopeInfo.bounds)) {
-                    inspectCoord(coord);
-                }
-            }
-            break;
-        case BlockReplaceScope::SelectedBlocks:
-            for (const VoxelCoord& coord : m_selection.GetSelectedCoordSet()) {
-                inspectCoord(coord);
-            }
-            break;
-        case BlockReplaceScope::AllMap:
-            for (const auto& [coord, block] : m_voxelMap.GetBlockMap()) {
-                if (block.blockId == sourceBlockId && IsCoordEditable(coord)) {
-                    ++count;
-                }
-            }
-            break;
-    }
+    });
     return count;
 }
 
@@ -223,7 +232,7 @@ size_t VoxelEditor3D::ReplaceBlocks(
     const BlockReplaceScopeInfo scopeInfo = ResolveReplaceScope();
     std::vector<VoxelBlock> replaced;
 
-    auto tryCollect = [&](const VoxelBlock& src) {
+    ForEachBlockInReplaceScope(scopeInfo, m_voxelMap, m_selection, [&](const VoxelBlock& src) {
         if (src.blockId != sourceBlockId || !IsCoordEditable(src.coord)) {
             return;
         }
@@ -246,32 +255,7 @@ size_t VoxelEditor3D::ReplaceBlocks(
         }
         next.metadata = src.metadata;
         replaced.push_back(std::move(next));
-    };
-
-    switch (scopeInfo.scope) {
-        case BlockReplaceScope::FillRange:
-        case BlockReplaceScope::SelectionBox:
-            if (scopeInfo.bounds) {
-                for (const VoxelCoord& coord : m_voxelMap.GetCoordsInBounds(*scopeInfo.bounds)) {
-                    if (const VoxelBlock* block = m_voxelMap.FindBlock(coord)) {
-                        tryCollect(*block);
-                    }
-                }
-            }
-            break;
-        case BlockReplaceScope::SelectedBlocks:
-            for (const VoxelCoord& coord : m_selection.GetSelectedCoordSet()) {
-                if (const VoxelBlock* block = m_voxelMap.FindBlock(coord)) {
-                    tryCollect(*block);
-                }
-            }
-            break;
-        case BlockReplaceScope::AllMap:
-            for (const auto& [coord, block] : m_voxelMap.GetBlockMap()) {
-                tryCollect(block);
-            }
-            break;
-    }
+    });
 
     if (replaced.empty()) {
         m_statusMessage = "置換対象なし: 指定範囲内に「" + sourceLabel + "」がありません";

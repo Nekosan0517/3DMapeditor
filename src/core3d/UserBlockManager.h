@@ -29,6 +29,9 @@ public:
     const std::filesystem::path& GetRootDirectory() const { return m_rootDir; }
     std::string GetRootDirectoryUtf8() const;
 
+    // Returns true if the periodic auto-scan interval has elapsed (or no scan has run yet).
+    bool IsPollDue() const;
+
     // Periodically checks user_blocks/ for added/modified/deleted assets and syncs BlockRegistry & ModelCache.
     // Set force=true to bypass the polling interval; set reloadUnchanged=true to re-parse even if timestamps match.
     UserBlockScanResult PollAndSync(

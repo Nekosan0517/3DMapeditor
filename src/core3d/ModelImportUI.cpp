@@ -46,9 +46,7 @@ void DrawModelInfoSection(ModelImportSession& session) {
         return;
     }
 
-    const std::string fileName = PathUtils::PathToUtf8(
-        PathUtils::PathFromUtf8(session.GetModelPath()).filename());
-    ImGui::Text("ファイル: %s", fileName.c_str());
+    ImGui::Text("ファイル: %s", session.GetModelFileName().c_str());
 
     if (!session.IsEditingExistingBlock()) {
         ImGuiWidgets::InputUtf8String("表示名", session.DisplayName(), "ブロック表示名");
@@ -71,8 +69,9 @@ void DrawModelInfoSection(ModelImportSession& session) {
     ImGui::TextDisabled("元サイズ: %.3f x %.3f x %.3f", srcSize.x, srcSize.y, srcSize.z);
 
     VECTOR tMin{}, tMax{};
-    ModelPlacement::ComputeTransformedBounds(
-        model->boundsMin, model->boundsMax, session.GetTransform(), tMin, tMax);
+    if (!session.GetCachedTransformedBounds(tMin, tMax)) {
+        return;
+    }
     const VECTOR tSize = VSub(tMax, tMin);
     ImGui::Text("配置後サイズ: %.2f x %.2f x %.2f (ブロック比)", tSize.x, tSize.y, tSize.z);
 
@@ -136,14 +135,15 @@ void DrawScaleSection(ModelImportSession& session) {
     }
 
     ImGui::TextDisabled("最大辺をブロック比率に合わせる:");
-    constexpr float kPresets[] = { 0.25f, 0.5f, 0.75f, 1.0f, 1.5f, 2.0f };
+    static constexpr float kPresets[] = { 0.25f, 0.5f, 0.75f, 1.0f, 1.5f, 2.0f };
+    static constexpr const char* kPresetLabels[] = {
+        "0.25ブロック", "0.5ブロック", "0.75ブロック", "1ブロック", "1.5ブロック", "2ブロック"
+    };
     for (int i = 0; i < 6; ++i) {
         if (i > 0 && i != 3) {
             ImGui::SameLine();
         }
-        char label[32];
-        snprintf(label, sizeof(label), "%.2gブロック", kPresets[i]);
-        if (ImGui::Button(label, ImVec2(92.0f, 0.0f))) {
+        if (ImGui::Button(kPresetLabels[i], ImVec2(92.0f, 0.0f))) {
             session.FitMaxDimensionTo(kPresets[i]);
         }
     }

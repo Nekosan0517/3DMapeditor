@@ -53,6 +53,7 @@ public:
     bool IsEmpty() const { return m_selectedCoords.empty() && !m_boxAnchorA.has_value(); }
     bool HasSelectedBlocks() const { return !m_selectedCoords.empty(); }
     size_t GetSelectedBlockCount() const { return m_selectedCoords.size(); }
+    uint64_t GetVersion() const noexcept { return m_version; }
 
     // Primary block coordinate used as camera orbit pivot or single-block fallback.
     std::optional<VoxelCoord> GetPrimaryCoord() const { return m_primaryCoord; }
@@ -77,6 +78,7 @@ private:
     mutable std::optional<VoxelBounds> m_cachedBounds;
     const VoxelMap* m_lastPrunedMap = nullptr;
     std::optional<uint64_t> m_lastPrunedMapVersion;
+    uint64_t m_version = 1;
 };
 
 } // namespace Core3D

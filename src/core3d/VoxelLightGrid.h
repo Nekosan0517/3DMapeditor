@@ -49,6 +49,13 @@ public:
     size_t GetSourceCount() const noexcept { return m_sources.size(); }
     bool HasLitCells() const noexcept { return !m_litCells.empty(); }
 
+    // Fast check whether any block inside the specified chunks emits light.
+    static bool HasAnyLightSourceInChunks(
+        const std::unordered_set<VoxelChunkCoord, VoxelChunkCoordHash>& chunks,
+        const VoxelMap& map,
+        const BlockRegistry& registry,
+        ModelCache& modelCache);
+
 private:
     void PropagateDirectAndIndirect();
     void PropagateEnclosedRooms(const VoxelCoord& minBound, const VoxelCoord& maxBound);

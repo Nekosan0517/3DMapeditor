@@ -93,9 +93,12 @@ bool ModelImportSession::OpenForNewModel(
 
     m_model = std::move(loaded);
     m_modelPath = filePath;
-    m_displayName = PathUtils::PathToUtf8(PathUtils::PathFromUtf8(filePath).stem());
+    const auto fsPath = PathUtils::PathFromUtf8(filePath);
+    m_modelFileName = PathUtils::PathToUtf8(fsPath.filename());
+    m_displayName = PathUtils::PathToUtf8(fsPath.stem());
     m_editingBlockId.clear();
     m_sourceKind = BlockSourceKind::ExternalModel;
+    m_transformCacheValid = false;
 
     if (m_model->hasBounds) {
         m_transform = ModelPlacement::ComputeAutoFitTransform(
@@ -131,10 +134,12 @@ bool ModelImportSession::OpenForExistingBlock(
 
     m_model = std::move(loaded);
     m_modelPath = def.defaultModelPath;
+    m_modelFileName = PathUtils::PathToUtf8(PathUtils::PathFromUtf8(def.defaultModelPath).filename());
     m_displayName = def.displayName;
     m_editingBlockId = def.id;
     m_sourceKind = def.sourceKind;
     m_transform = ModelPlacement::Sanitize(def.modelTransform);
+    m_transformCacheValid = false;
 
     m_active = true;
     m_cancelRequested = false;
@@ -147,9 +152,39 @@ void ModelImportSession::Close() {
     m_active = false;
     m_model.reset();
     m_modelPath.clear();
+    m_modelFileName.clear();
     m_displayName.clear();
     m_editingBlockId.clear();
     m_cancelRequested = false;
+    m_transformCacheValid = false;
+}
+
+void ModelImportSession::SyncTransformCache() const {
+    if (m_transformCacheValid && m_cachedTransform == m_transform) {
+        return;
+    }
+    m_cachedTransform = m_transform;
+    m_cachedLocalMatrix = ModelPlacement::BuildLocalMatrix(m_transform);
+    if (m_model && m_model->hasBounds) {
+        ModelPlacement::ComputeTransformedBounds(
+            m_model->boundsMin, m_model->boundsMax, m_transform, m_cachedBoundsMin, m_cachedBoundsMax);
+    }
+    m_transformCacheValid = true;
+}
+
+const MATRIX& ModelImportSession::GetCachedLocalMatrix() const {
+    SyncTransformCache();
+    return m_cachedLocalMatrix;
+}
+
+bool ModelImportSession::GetCachedTransformedBounds(VECTOR& outMin, VECTOR& outMax) const {
+    if (!m_model || !m_model->hasBounds) {
+        return false;
+    }
+    SyncTransformCache();
+    outMin = m_cachedBoundsMin;
+    outMax = m_cachedBoundsMax;
+    return true;
 }
 
 void ModelImportSession::ResetCamera() {
@@ -234,15 +269,15 @@ void ModelImportSession::RenderScene() const {
         DrawAdjacentBlockGuides();
     }
 
-    const MATRIX localMat = ModelPlacement::BuildLocalMatrix(m_transform);
-    ModelRenderer::DrawTransformed(*m_model, localMat);
+    ModelRenderer::DrawTransformed(*m_model, GetCachedLocalMatrix());
 
-    if (m_showModelBounds && m_model->hasBounds) {
+    if (m_showModelBounds) {
         VECTOR tMin{}, tMax{};
-        ModelPlacement::ComputeTransformedBounds(m_model->boundsMin, m_model->boundsMax, m_transform, tMin, tMax);
-        ScopedLighting noLight(false);
-        const unsigned int bColor = GetColor(255, 175, 55);
-        DrawCube3D(tMin, tMax, bColor, bColor, FALSE);
+        if (GetCachedTransformedBounds(tMin, tMax)) {
+            ScopedLighting noLight(false);
+            const unsigned int bColor = GetColor(255, 175, 55);
+            DrawCube3D(tMin, tMax, bColor, bColor, FALSE);
+        }
     }
 
     if (m_showBlockBox) {
@@ -256,3 +291,4 @@ void ModelImportSession::RenderScene() const {
 }
 
 } // namespace Core3D
+

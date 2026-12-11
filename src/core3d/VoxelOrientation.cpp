@@ -47,22 +47,20 @@ VoxelCoord RotateCoordAroundAxis(const VoxelCoord& v, RotateAxis axis, int quart
     return cur;
 }
 
-BlockOrientationBasis OrientationToBasis(BlockFacing facing, BlockQuarterTurn turn) {
-    const int turnSteps = static_cast<int>(turn) & 3;
+namespace {
 
+BlockOrientationBasis ComputeOrientationBasisRaw(BlockFacing facing, BlockQuarterTurn turn) {
+    const int turnSteps = static_cast<int>(turn) & 3;
     if (facing == BlockFacing::Up) {
-        // MGetRotX(-pi/2) maps local +Z -> +Y, local +Y -> -Z; then world MGetRotY(roll).
         BlockOrientationBasis basis{ { 0, 1, 0 }, { 0, 0, -1 } };
         basis.up = RotateCoordAroundAxis(basis.up, RotateAxis::Y, turnSteps);
         return basis;
     }
     if (facing == BlockFacing::Down) {
-        // MGetRotX(+pi/2) maps local +Z -> -Y, local +Y -> +Z; then world MGetRotY(roll).
         BlockOrientationBasis basis{ { 0, -1, 0 }, { 0, 0, 1 } };
         basis.up = RotateCoordAroundAxis(basis.up, RotateAxis::Y, turnSteps);
         return basis;
     }
-
     int yawSteps = 0;
     switch (facing) {
         case BlockFacing::North: yawSteps = 0; break;
@@ -71,13 +69,53 @@ BlockOrientationBasis OrientationToBasis(BlockFacing facing, BlockQuarterTurn tu
         case BlockFacing::West:  yawSteps = 3; break;
         default:                 yawSteps = 0; break;
     }
+    const VoxelCoord localUp = RotateCoordAroundAxis({ 0, 1, 0 }, RotateAxis::Z, turnSteps);
+    return {
+        RotateCoordAroundAxis({ 0, 0, 1 }, RotateAxis::Y, yawSteps),
+        RotateCoordAroundAxis(localUp, RotateAxis::Y, yawSteps)
+    };
+}
 
-    // Local roll around +Z first, then yaw around +Y.
-    VoxelCoord localUp = RotateCoordAroundAxis({ 0, 1, 0 }, RotateAxis::Z, turnSteps);
-    BlockOrientationBasis basis;
-    basis.forward = RotateCoordAroundAxis({ 0, 0, 1 }, RotateAxis::Y, yawSteps);
-    basis.up = RotateCoordAroundAxis(localUp, RotateAxis::Y, yawSteps);
-    return basis;
+struct OrientationTables {
+    std::array<BlockOrientationBasis, 24> basis{};
+    std::array<std::array<std::array<uint8_t, 4>, 3>, 24> rotateLut{};
+};
+
+const OrientationTables& GetOrientationTables() {
+    static const OrientationTables kTables = []() {
+        OrientationTables tbl{};
+        for (uint8_t f = 0; f < 6; ++f) {
+            for (uint8_t t = 0; t < 4; ++t) {
+                tbl.basis[static_cast<size_t>(f * 4 + t)] =
+                    ComputeOrientationBasisRaw(static_cast<BlockFacing>(f), static_cast<BlockQuarterTurn>(t));
+            }
+        }
+        for (uint8_t ori = 0; ori < 24; ++ori) {
+            for (int a = 0; a < 3; ++a) {
+                const RotateAxis axis = static_cast<RotateAxis>(a);
+                for (int s = 0; s < 4; ++s) {
+                    BlockOrientationBasis b = tbl.basis[ori];
+                    b.forward = RotateCoordAroundAxis(b.forward, axis, s);
+                    b.up = RotateCoordAroundAxis(b.up, axis, s);
+                    uint8_t matched = ori;
+                    for (uint8_t cand = 0; cand < 24; ++cand) {
+                        if (tbl.basis[cand] == b) { matched = cand; break; }
+                    }
+                    tbl.rotateLut[ori][static_cast<size_t>(a)][static_cast<size_t>(s)] = matched;
+                }
+            }
+        }
+        return tbl;
+    }();
+    return kTables;
+}
+
+} // namespace
+
+BlockOrientationBasis OrientationToBasis(BlockFacing facing, BlockQuarterTurn turn) {
+    const size_t f = static_cast<size_t>(facing) < 6 ? static_cast<size_t>(facing) : 0u;
+    const size_t t = static_cast<size_t>(turn) & 3u;
+    return GetOrientationTables().basis[f * 4u + t];
 }
 
 void BasisToOrientation(
@@ -85,15 +123,12 @@ void BasisToOrientation(
     BlockFacing& outFacing,
     BlockQuarterTurn& outTurn) {
 
-    for (uint8_t f = 0; f < 6; ++f) {
-        const BlockFacing facing = static_cast<BlockFacing>(f);
-        for (uint8_t t = 0; t < 4; ++t) {
-            const BlockQuarterTurn turn = static_cast<BlockQuarterTurn>(t);
-            if (OrientationToBasis(facing, turn) == basis) {
-                outFacing = facing;
-                outTurn = turn;
-                return;
-            }
+    const auto& table = GetOrientationTables().basis;
+    for (uint8_t i = 0; i < 24; ++i) {
+        if (table[i] == basis) {
+            outFacing = static_cast<BlockFacing>(i >> 2);
+            outTurn = static_cast<BlockQuarterTurn>(i & 3u);
+            return;
         }
     }
 }
@@ -108,10 +143,12 @@ void RotateBlockAroundWorldAxis(
     if (steps == 0) {
         return;
     }
-    BlockOrientationBasis basis = OrientationToBasis(facing, turn);
-    basis.forward = RotateCoordAroundAxis(basis.forward, axis, steps);
-    basis.up = RotateCoordAroundAxis(basis.up, axis, steps);
-    BasisToOrientation(basis, facing, turn);
+    const size_t f = static_cast<size_t>(facing) < 6 ? static_cast<size_t>(facing) : 0u;
+    const size_t t = static_cast<size_t>(turn) & 3u;
+    const size_t a = static_cast<size_t>(axis) < 3 ? static_cast<size_t>(axis) : 0u;
+    const uint8_t next = GetOrientationTables().rotateLut[f * 4u + t][a][static_cast<size_t>(steps)];
+    facing = static_cast<BlockFacing>(next >> 2);
+    turn = static_cast<BlockQuarterTurn>(next & 3u);
 }
 
 void RotateBlockClockwise(BlockFacing& facing, BlockQuarterTurn& turn) {
@@ -152,6 +189,9 @@ std::vector<VoxelBlock> RotateBlocksAroundBoundsCenter(
     bool enableOrientationForSingle) {
 
     const int steps = NormalizeQuarterSteps(quarterSteps);
+    if (steps == 0 && (!enableOrientationForSingle || blocks.size() != 1)) {
+        return blocks;
+    }
     const VoxelCoord sum{
         bounds.min.x + bounds.max.x,
         bounds.min.y + bounds.max.y,

@@ -44,7 +44,7 @@ flowchart TD
 - **vcpkg**: `vcpkg.json`（ImGui DX11/Win32, nlohmann/json, Assimp）はマニフェストモード（`x64-windows`）で `vcpkg_installed/` へ自動展開、依存 DLL を `x64/Debug/`・`x64/Release/` へ自動配置
 - **インクルードパス**: `src/` のみ登録（ファイル名単体 `#include` はビルドエラー）
 - **編集履歴原則**: `VoxelMap` 変更は `VoxelBatchCommand` + `VoxelHistory::Execute()`（エディタ内では `CommitMapMutations` / `CommitStateChange`）経由必須
-- **大量ブロック描画・レイキャスト最適化**: `VoxelMap` の 16×16×16 ビットセット空間索引と `ConsumeDirtyChunks()` を用い、`VoxelChunkMeshBuilder` / `VoxelChunkRenderCache` で面カリング＋向き矢印統合済みの `GpuMeshBuffer` 常駐バッファを構築（枠線テクスチャで追加ドローコール 0、チャンク単位フラスタムカリング、`VoxelRaycast.cpp` で 3D DDA 化）。自作ブロック (`UserVoxel`) は `VoxelBlockMeshBuilder` で 2D Greedy Meshing＋外周 6 面不透明マスク／7 パート分割し、24 姿勢対応のブロック間面カリングと共有 GPU バッファ描画（低ポリのみチャンク統合）を適用。動的プレビュー/ギズモは `DynamicMeshBatch` の再利用バッファで毎フレーム確保を回避
+- **大量ブロック描画・ライティング・レイキャスト最適化**: `VoxelMap` の 16×16×16 ビットセット空間索引・`unordered_set` dirty 追跡・一括ロード (`LoadBlockBulk`) を用い、`VoxelChunkMeshBuilder` / `VoxelChunkRenderCache` で 18³ パディング配列による O(1) 6面カリング・`ResolveBlockVisualRef` ゼロコピー参照・向き矢印統合済みの `GpuMeshBuffer` 常駐バッファを構築（枠線テクスチャで追加ドローコール 0、チャンク単位フラスタムカリング、`VoxelRaycast.cpp` で 3D DDA 化）。ライティングは `VoxelLightGrid`（固定 3D 配列＋世代番号 Dijkstra・距離先行 LOS・光源なし時再構築スキップ）＋`VoxelLightRooms`（閉空間 BFS 分離）＋`VoxelLightBaker::BakeSolidCubeFace` 高速パスで処理。自作ブロック (`UserVoxel`) は `VoxelBlockMeshBuilder` で 2D Greedy Meshing＋外周 6 面不透明マスク／7 パート分割し、24 姿勢 LUT (`VoxelOrientation`) 対応のブロック間面カリングと 1024 頂点以下のチャンク統合／共有 GPU バッファ描画を適用。動的プレビュー/ギズモは `DynamicMeshBatch` の再利用バッファで毎フレーム確保を回避
 
 ## 拡張ポイント
 

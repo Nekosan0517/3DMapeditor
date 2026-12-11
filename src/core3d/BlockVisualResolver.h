@@ -32,6 +32,7 @@ struct ResolvedBlockVisual {
     BlockLightSpec light{};
     uint8_t localOpaqueFaceMask = kAllVoxelFacesMask;
     ModelPlacementTransform modelTransform{};
+    MATRIX localMatrix = MGetIdent();
 };
 
 using BlockVisualCache = std::unordered_map<std::string, ResolvedBlockVisual>;
@@ -46,6 +47,15 @@ ColorRGB ResolveBlockColor(
 std::string ResolveBlockModelPath(const VoxelBlock& block, const BlockRegistry& registry);
 
 // Resolves full render visual (solid cube vs user voxel vs external model) using a per-build cache.
+// Returns a reference to either the cache entry (zero copy) or scratch (for custom-colored/override blocks).
+const ResolvedBlockVisual& ResolveBlockVisualRef(
+    const VoxelBlock& block,
+    const BlockRegistry& registry,
+    ModelCache& modelCache,
+    BlockVisualCache& cache,
+    ResolvedBlockVisual& scratch);
+
+// Convenience value-returning wrapper around ResolveBlockVisualRef.
 ResolvedBlockVisual ResolveBlockVisual(
     const VoxelBlock& block,
     const BlockRegistry& registry,

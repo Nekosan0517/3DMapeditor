@@ -4,8 +4,8 @@
 #include <array>
 #include <cstdint>
 #include <optional>
-#include <set>
 #include <unordered_map>
+#include <unordered_set>
 #include <vector>
 
 namespace Core3D {
@@ -61,11 +61,16 @@ public:
     static constexpr int CHUNK_SIZE = 16;
     using BlockMap = std::unordered_map<VoxelCoord, VoxelBlock, VoxelCoordHash>;
     using ChunkOccupancyMap = std::unordered_map<VoxelChunkCoord, VoxelChunkOccupancy, VoxelChunkCoordHash>;
+    using DirtyChunkSet = std::unordered_set<VoxelChunkCoord, VoxelChunkCoordHash>;
 
     void Clear();
     void Reserve(size_t expectedBlockCount);
 
     void SetBlock(const VoxelBlock& block);
+    void SetBlock(VoxelBlock&& block);
+    // Bulk-load API (avoids per-block dirty-set updates); call FinishBulkLoad() after inserting all blocks.
+    void LoadBlockBulk(VoxelBlock&& block);
+    void FinishBulkLoad();
     bool RemoveBlock(const VoxelCoord& coord);
     std::optional<VoxelBlock> GetBlock(const VoxelCoord& coord) const;
     const VoxelBlock* FindBlock(const VoxelCoord& coord) const;
@@ -88,14 +93,14 @@ public:
 
     static VoxelChunkCoord ToChunkCoord(const VoxelCoord& coord) noexcept;
     static void ToLocalCoord(const VoxelCoord& coord, int& outLx, int& outLy, int& outLz) noexcept;
-    std::set<VoxelChunkCoord> ConsumeDirtyChunks();
+    DirtyChunkSet ConsumeDirtyChunks();
 
 private:
-    void MarkChunkDirty(const VoxelCoord& coord, bool includeBoundaryNeighbors);
+    void MarkChunkDirty(const VoxelChunkCoord& cc, int lx, int ly, int lz, bool includeBoundaryNeighbors);
 
     BlockMap m_blocks;
     ChunkOccupancyMap m_chunks;
-    std::set<VoxelChunkCoord> m_dirtyChunks;
+    DirtyChunkSet m_dirtyChunks;
     float m_voxelSize = 1.0f;
     uint64_t m_mutationVersion = 0;
     uint64_t m_resetVersion = 0;

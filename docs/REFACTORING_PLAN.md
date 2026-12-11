@@ -74,3 +74,27 @@
 7. **60FPS アイドル選択・プレビューキャッシュ最適化**: `VoxelSelection` に遅延キャッシュ `GetSelectedBounds()`・`O(1)` バージョン照合 `PruneMissingBlocks`・`RestoreSnapshot` の `reserve()`・チャンク限定 `GetCoordsInBounds` を実装。`ClearFillRegion` もチャンク限定化、RotateGizmo / Paste プレビューの毎フレーム再計算を `EditorPreviewCache` / ゼロコピー描画化
 8. **履歴メモリ上限保護**: `VoxelHistory` に `DEFAULT_MAX_TOTAL_CHANGES = 500000` 上限を導入し大量一括編集時のメモリ肥大を防止
 9. **UI コールバック遅延実行**: `DrawCategorizedBlockGroups` で編集ボタン押下 ID をループ後に実行し、レジストリ更新時のダングリング参照を防止
+
+## 5. パフォーマンス最適化・肥大化解消記録（Step 1〜4 完了）
+
+- **Step 1（ライティング・UI・履歴 即効最適化）**:
+  - `VoxelLightGrid::PropagateDirectAndIndirect` で距離二乗判定を 3D DDA (`hasLineOfSight`) より先行化
+  - `VoxelChunkMeshCache::Sync` で `EmissiveOnly` 時の全マップ再走査を廃止（チャンク単位 `lightSourceCount` 差分管理）、`ambientBrightness` のみ変更時のライト再伝播スキップ（dirty 同時発生時は安全に再構築）
+  - `VoxelHistory::CreateFromMutations` に `FindBlock` ポインタ比較＋単一変更高速パス導入
+  - `VoxelSelection::GetVersion()` 追加により `VoxelReplaceUI` の個別選択モードでもキャッシュ有効化
+  - `ImGuiWidgets::DrawBlockDefinitionRow` の `std::function`/文字列結合廃止（戻り値構造体＋スタック `snprintf`）、`ComputeIndexSignature` 毎フレーム走査廃止、`ImGuiWidgets::ColorEditRgb` 共通化
+  - `BlockEditorSession::BuildPreviewRelativeSavePath`・`ModelImportSession`（ファイル名・ローカル行列・変換後 AABB）・`UserBlockManager::IsPollDue` のキャッシュ化
+- **Step 2（ライティング・描画パイプライン最適化）**:
+  - `VoxelLightGrid::PropagateDirectAndIndirect` の `bestCost` を固定 3D 配列＋世代番号化（光源ごとのハッシュ確保/解放ゼロ）、`VoxelLightRooms.cpp` へ閉空間 BFS 分離、`HasAnyLightSourceInChunks` で光源 0 時の再計算スキップ
+  - `BlockVisualResolver::ResolveBlockVisualRef`（ゼロコピー参照返し・`localMatrix` 事前計算）導入、`VoxelLightBaker::BakeSolidCubeFace` ソリッド面高速パス追加
+  - `VoxelChunkMeshBuilder` で 18×18×18 パディング配列による O(1) 6面カリング化、`kMaxBakedUserVoxelVertices` を 1024 へ拡張、`VoxelChunkMeshCache` の外部モデル描画を `worldTransformDirty` へ統合＋チャンクノード再利用
+  - `VoxelBlockMeshBuilder` の冗長 `occupied` 配列削除
+- **Step 3（重複排除・LUT 化）**:
+  - `VoxelOrientation` の 24 姿勢・軸回転を静的 LUT で O(1) 化＋`steps == 0` 早期リターン
+  - `VoxelEditorBulkOps`（置換スコープ走査 `ForEachBlockInReplaceScope` 統合）、`VoxelEditorMode`（`CollectEditableMutations` 統合・`GetBlockMap()` 直接走査）、`ModelLoader`（頂点追加同時 AABB 更新で二重走査廃止）、`VoxelPreviewRenderer`（ゴースト描画色キャッシュ）、`ModelImportUI`（静的プリセットラベル）を整理、`BlockEditorUI` の副作用同期を `EditorWorkspace::Update` へ移設
+- **Step 4（コアデータ構造・スキャナ最適化）**:
+  - `VoxelMap`: `m_dirtyChunks` を `unordered_set` 化、`SetBlock(VoxelBlock&&)` ムーブ版＋同一値早期リターン、`LoadBlockBulk`/`FinishBulkLoad` 追加（`MapJsonSerializer` 適用）
+  - `BlockRegistry::SyncUserBlocks` の一括構築化、`VoxelBlockAssetIO::IsVoxelBlockFile` のワイド文字末尾比較ゼロアロケーション化、`UserBlockScanner::Scan` の世代番号 in-place 更新化、`VoxelClipboard::CopyFrom` 二重バージョン加算修正
+- **今後の長期アーキテクチャ検討課題**:
+  - `VoxelBlock` の `blockId` 整数 ID (`BlockTypeId`) 化＋疎属性 (`modelPath`/`metadata`) サイドテーブル分離によるメモリ圧縮
+  - `VoxelMap` のチャンク内フラット配列統合、`UserBlockScanner` のバックグラウンド非同期化、`ModelData3D` の `meshes`/`fullMeshes` 単一 VB 統合

@@ -56,6 +56,7 @@ private:
         std::string fullPathUtf8;
         BlockSourceKind sourceKind = BlockSourceKind::UserVoxel;
         bool valid = false;
+        uint64_t lastSeenGen = 0;
         BlockDefinition definition;
     };
 
@@ -77,6 +78,7 @@ private:
     void RecountEntries();
 
     std::unordered_map<std::string, CachedEntry> m_entries;
+    uint64_t m_scanGeneration = 0;
     bool m_hasScannedOnce = false;
     size_t m_voxelBlockCount = 0;
     size_t m_modelBlockCount = 0;
