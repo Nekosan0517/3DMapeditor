@@ -16,12 +16,22 @@ namespace {
 
 void DrawTranslucentModelIfLoaded(
     ModelCache& cache, const std::string& modelPath, const VoxelCoord& coord,
-    float voxelSize, BlockFacing facing, BlockQuarterTurn turn, int alpha, bool isUserVoxel) {
+    float voxelSize, BlockFacing facing, BlockQuarterTurn turn, int alpha, bool isUserVoxel,
+    const ModelPlacementTransform& placement = {}) {
     if (modelPath.empty()) { return; }
     if (const auto model = cache.GetOrLoad(modelPath)) {
         MATRIX worldMat = GetVoxelWorldMatrix(coord, voxelSize, facing, turn);
-        if (isUserVoxel && voxelSize != 1.0f) {
-            worldMat = MMult(MGetScale(VGet(voxelSize, voxelSize, voxelSize)), worldMat);
+        if (isUserVoxel) {
+            if (voxelSize != 1.0f) {
+                worldMat = MMult(MGetScale(VGet(voxelSize, voxelSize, voxelSize)), worldMat);
+            }
+        }
+        else {
+            MATRIX local = ModelPlacement::BuildLocalMatrix(placement);
+            if (voxelSize != 1.0f) {
+                local = MMult(local, MGetScale(VGet(voxelSize, voxelSize, voxelSize)));
+            }
+            worldMat = MMult(local, worldMat);
         }
         ModelRenderer::DrawTranslucent(*model, worldMat, alpha);
     }
@@ -185,7 +195,8 @@ void VoxelEditor3D::RenderRotateGizmoOverlay() {
         if (const BlockDefinition* def = GetSelectedBlockDefinition()) {
             if (!def->defaultModelPath.empty()) {
                 DrawTranslucentModelIfLoaded(m_modelCache, def->defaultModelPath, anchor, voxelSize,
-                    previewFacing, previewTurn, 185, def->sourceKind == BlockSourceKind::UserVoxel);
+                    previewFacing, previewTurn, 185, def->sourceKind == BlockSourceKind::UserVoxel,
+                    def->modelTransform);
             }
             else {
                 VoxelBlock ghost = MakePlacementTemplateBlock(anchor);
@@ -214,7 +225,8 @@ void VoxelEditor3D::RenderRotateGizmoOverlay() {
                 const VoxelBlock& b = m_previewCache.rotatedBlocks.front();
                 const BlockDefinition* def = m_registry.Find(b.blockId);
                 DrawTranslucentModelIfLoaded(m_modelCache, ResolveBlockModelPath(b, m_registry), b.coord, voxelSize,
-                    b.facing, b.quarterTurn, 175, def && def->sourceKind == BlockSourceKind::UserVoxel);
+                    b.facing, b.quarterTurn, 175, def && def->sourceKind == BlockSourceKind::UserVoxel,
+                    def ? def->modelTransform : ModelPlacementTransform{});
             }
             if (m_previewCache.rotatedBounds) {
                 VoxelRenderer3D::DrawBoundsBox(*m_previewCache.rotatedBounds, voxelSize, GetColor(95, 255, 165), false);

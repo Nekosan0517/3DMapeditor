@@ -31,6 +31,7 @@ struct ResolvedBlockVisual {
     bool isEmissive = false;
     BlockLightSpec light{};
     uint8_t localOpaqueFaceMask = kAllVoxelFacesMask;
+    ModelPlacementTransform modelTransform{};
 };
 
 using BlockVisualCache = std::unordered_map<std::string, ResolvedBlockVisual>;

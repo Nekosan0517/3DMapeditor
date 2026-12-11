@@ -44,6 +44,10 @@ struct ModelData3D {
     // Local-space point light emitters extracted from emissive sub-voxel clusters.
     std::vector<LocalLightEmitter> localLights;
     size_t totalTriangles = 0;
+    // Axis-aligned bounding box of the raw loaded model vertices (before ModelPlacementTransform).
+    VECTOR boundsMin{ -0.5f, -0.5f, -0.5f };
+    VECTOR boundsMax{ 0.5f, 0.5f, 0.5f };
+    bool hasBounds = false;
     // Local-space 6-bit mask of fully opaque outer boundary planes (-Z,+Z,-X,+X,+Y,-Y).
     uint8_t opaqueFaceMask = 0;
     bool isVoxelFacePartitioned = false;

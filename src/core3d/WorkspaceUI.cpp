@@ -8,6 +8,7 @@
 #include "core3d/EditorWorkspace.h"
 #include "core3d/ImGuiManager.h"
 #include "core3d/ImGuiWidgets.h"
+#include "core3d/ModelImportUI.h"
 #include "core3d/VoxelEditorUI.h"
 #include <imgui.h>
 
@@ -93,6 +94,19 @@ void Render(
 
     RenderWorkspaceTabBar(workspace, screenWidth, kWorkspaceTopBarHeight);
 
+    if (workspace.IsModelImportActive()) {
+        ModelImportUICallbacks importCallbacks;
+        importCallbacks.onConfirm = [&workspace]() { workspace.CommitModelImport(); };
+        importCallbacks.onCancel = [&workspace]() { workspace.CancelModelImport(); };
+        ModelImportUI::Render(
+            workspace.GetModelImportSession(),
+            screenWidth,
+            screenHeight,
+            importCallbacks,
+            kWorkspaceContentTopY);
+        return;
+    }
+
     if (workspace.GetActiveTab() == WorkspaceTab::MapEditor) {
         MapEditorUICallbacks callbacks;
         callbacks.onEditUserVoxelBlock = [&workspace](const std::string& blockId) {
@@ -101,6 +115,12 @@ void Render(
         callbacks.onCreateNewUserBlock = [&workspace]() {
             workspace.GetBlockSession().StartNewBlock(workspace.GetBlockSession().GetResolution());
             workspace.SwitchTab(WorkspaceTab::BlockEditor);
+        };
+        callbacks.onImportModelFile = [&workspace](const std::string& filePath) {
+            workspace.BeginModelImport(filePath);
+        };
+        callbacks.onAdjustModelBlock = [&workspace](const std::string& blockId) {
+            workspace.BeginModelAdjust(blockId);
         };
         callbacks.userVoxelCount = workspace.GetUserBlockManager().GetVoxelBlockCount();
         callbacks.userModelCount = workspace.GetUserBlockManager().GetModelBlockCount();

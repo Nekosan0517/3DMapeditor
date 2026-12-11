@@ -3,6 +3,7 @@
 #include "core3d/BlockEditorSession.h"
 #include "core3d/BlockRegistry.h"
 #include "core3d/ModelCache.h"
+#include "core3d/ModelImportSession.h"
 #include "core3d/UserBlockManager.h"
 #include "core3d/VoxelEditor3D.h"
 #include <cstdint>
@@ -45,6 +46,15 @@ public:
     // Opens a user voxel block in the Block Editor session and activates the Block Editor tab.
     bool OpenUserBlockInEditor(const std::string& blockId);
 
+    // 3D model import / placement adjustment preview session
+    bool IsModelImportActive() const { return m_modelImport.IsActive(); }
+    ModelImportSession& GetModelImportSession() { return m_modelImport; }
+    const ModelImportSession& GetModelImportSession() const { return m_modelImport; }
+    bool BeginModelImport(const std::string& filePath);
+    bool BeginModelAdjust(const std::string& blockId);
+    bool CommitModelImport();
+    void CancelModelImport();
+
 private:
     UserBlockScanResult SyncUserBlocksInternal(bool force, bool reloadUnchanged, bool showStatusOnChange);
 
@@ -55,6 +65,7 @@ private:
     VoxelEditor3D m_mapEditor;
     VoxelEditor3D m_blockEditor;
     BlockEditorSession m_blockSession;
+    ModelImportSession m_modelImport;
     WorkspaceTab m_activeTab = WorkspaceTab::MapEditor;
 };
 

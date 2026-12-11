@@ -186,6 +186,26 @@ std::optional<ModelData3D> ModelLoader::Load(const std::string& filePath, std::s
     for (unsigned int m = 0; m < scene->mNumMeshes; ++m) {
         AppendAssimpMesh(scene->mMeshes[m], model);
     }
+
+    bool firstVert = true;
+    for (const auto& mesh : model.meshes) {
+        for (const auto& v : mesh.vertices) {
+            if (firstVert) {
+                model.boundsMin = v.pos;
+                model.boundsMax = v.pos;
+                firstVert = false;
+            }
+            else {
+                model.boundsMin.x = std::min(model.boundsMin.x, v.pos.x);
+                model.boundsMin.y = std::min(model.boundsMin.y, v.pos.y);
+                model.boundsMin.z = std::min(model.boundsMin.z, v.pos.z);
+                model.boundsMax.x = std::max(model.boundsMax.x, v.pos.x);
+                model.boundsMax.y = std::max(model.boundsMax.y, v.pos.y);
+                model.boundsMax.z = std::max(model.boundsMax.z, v.pos.z);
+            }
+        }
+    }
+    model.hasBounds = !firstVert;
     return model;
 }
 

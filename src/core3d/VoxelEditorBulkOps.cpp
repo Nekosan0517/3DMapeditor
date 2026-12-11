@@ -94,7 +94,11 @@ bool VoxelEditor3D::LoadFromJson(const std::string& path) {
     return ok;
 }
 
-bool VoxelEditor3D::RegisterModelBlock(const std::string& path) {
+bool VoxelEditor3D::RegisterModelBlock(
+    const std::string& path,
+    const ModelPlacementTransform& transform,
+    const std::string& displayNameOverride) {
+
     std::string err;
     auto loaded = m_modelCache.GetOrLoad(path, &err);
     if (!loaded) {
@@ -104,16 +108,21 @@ bool VoxelEditor3D::RegisterModelBlock(const std::string& path) {
 
     const std::string stem = PathUtils::PathToUtf8(PathUtils::PathFromUtf8(path).stem());
     const std::string blockId = "model_" + stem;
-    m_registry.Register({
-        blockId,
-        "モデル: " + stem + "（向き対応）",
-        { 230, 210, 140 },
-        true,
-        path,
-        BlockSourceKind::ExternalModel,
-        "",
-        path
-    });
+    const std::string displayName = displayNameOverride.empty()
+        ? ("モデル: " + stem + "（向き対応）")
+        : displayNameOverride;
+
+    BlockDefinition def;
+    def.id = blockId;
+    def.displayName = displayName;
+    def.color = { 230, 210, 140 };
+    def.hasOrientation = true;
+    def.defaultModelPath = path;
+    def.sourceKind = BlockSourceKind::ExternalModel;
+    def.sourceFilePath = path;
+    def.modelTransform = ModelPlacement::Sanitize(transform);
+
+    m_registry.Register(def);
     SyncSelectedBlockById(blockId);
     m_statusMessage = "モデル登録完了 (" + std::to_string(loaded->totalTriangles) + " 三角形): " + stem;
     return true;

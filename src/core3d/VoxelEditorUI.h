@@ -9,6 +9,8 @@ namespace Core3D {
 struct MapEditorUICallbacks {
     std::function<void(const std::string& blockId)> onEditUserVoxelBlock;
     std::function<void()> onCreateNewUserBlock;
+    std::function<void(const std::string& filePath)> onImportModelFile;
+    std::function<void(const std::string& blockId)> onAdjustModelBlock;
     size_t userVoxelCount = 0;
     size_t userModelCount = 0;
 };

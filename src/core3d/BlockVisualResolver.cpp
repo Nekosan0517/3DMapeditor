@@ -36,6 +36,7 @@ const ResolvedBlockVisual& ResolveByBlockId(
         if (def->light.enabled) {
             vis.isEmissive = true;
         }
+        vis.modelTransform = def->modelTransform;
     }
     return cache.emplace(blockId, std::move(vis)).first->second;
 }
@@ -95,6 +96,7 @@ ResolvedBlockVisual ResolveBlockVisual(
                 if (def->light.enabled) {
                     vis.isEmissive = true;
                 }
+                vis.modelTransform = def->modelTransform;
             }
             vis.localOpaqueFaceMask = vis.isUserVoxel ? vis.model->opaqueFaceMask : 0u;
             return vis;

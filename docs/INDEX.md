@@ -28,6 +28,7 @@
 | マップ編集 ImGui パネル（パレット・向き・保存） | `VoxelEditorUI.h` / `.cpp` | `ImGuiWidgets.h`, `EditorPanelSections.h`, `VoxelReplaceUI.h`, `VoxelEditor3D.h` | [`editor`](index/editor.md) |
 | ブロック一括置換 ImGui セクション（範囲自動判定・一致数キャッシュ・置換元/先選択） | `VoxelReplaceUI.h` / `.cpp` | `VoxelEditor3D.h`, `BlockRegistry.h`, `ImGuiWidgets.h` | [`editor`](index/editor.md) |
 | ブロック編集 ImGui パネル（登録/保存・カラー・再編集・上書き確認モーダル） | `BlockEditorUI.h` / `.cpp` | `BlockEditorSession.h`, `ImGuiWidgets.h`, `EditorPanelSections.h` | [`editor`](index/editor.md) |
+| 3Dモデル読込・1ブロック配置プレビュー（セッション・3D枠描画・設定 UI） | `ModelImportSession.h` / `.cpp`, `ModelImportUI.h` / `.cpp` | `ModelPlacement.h`, `ModelRenderer.h`, `Camera3D.h`, `EditorWorkspace.h` | [`rendering_app`](index/rendering_app.md) |
 | ImGui (DX11 + Win32) 初期化・フレーム管理 | `ImGuiManager.h` / `.cpp` | `src/app/Win.cpp` | [`editor`](index/editor.md) |
 | 複数選択・3D範囲ボックス (`VoxelSelection`) | `VoxelSelection.h` / `.cpp` | `VoxelBounds.h`, `VoxelMap.h` | [`voxel_core`](index/voxel_core.md) |
 | 整数3D境界ボックス (`VoxelBounds`・DxLib非依存) | `VoxelBounds.h` / `.cpp` | `VoxelTypes.h` | [`voxel_core`](index/voxel_core.md) |
@@ -55,7 +56,7 @@
 | 編集グリッド描画（通常XZ・ブロック編集枠＋正面矢印・Fillグリッド・`VoxelGridOptions`） | `VoxelGridRenderer.h` / `.cpp` | `VoxelTypes.h`, `VoxelBounds.h`, `DxRenderUtil.h` | [`rendering_app`](index/rendering_app.md) |
 | オービットカメラ・レイ変換 | `Camera3D.h` / `.cpp` | `DxLib.h` | [`rendering_app`](index/rendering_app.md) |
 | 3D DDA レイキャスト・編集平面交差 (`VoxelRaycast`) | `VoxelRaycast.h` / `.cpp` | `Camera3D.h`, `VoxelMap.h`, `VoxelTransform.h` | [`rendering_app`](index/rendering_app.md) |
-| 3Dモデルデータ・Assimp読込・DxLib描画・キャッシュ | `ModelData.h`, `ModelLoader.h` / `.cpp`, `ModelRenderer.h` / `.cpp`, `ModelCache.h` / `.cpp` | `GpuMeshBuffer.h`, `VoxelBlockMeshBuilder.h`, `DxRenderUtil.h` | [`rendering_app`](index/rendering_app.md) |
+| 3Dモデルデータ・Assimp読込・1ブロック配置変換・DxLib描画・キャッシュ | `ModelData.h`, `ModelLoader.h` / `.cpp`, `ModelPlacement.h` / `.cpp`, `ModelRenderer.h` / `.cpp`, `ModelCache.h` / `.cpp` | `GpuMeshBuffer.h`, `VoxelBlockMeshBuilder.h`, `DxRenderUtil.h` | [`rendering_app`](index/rendering_app.md) |
 
 ### `src/app/`・ビルド
 | 対象 | 主ファイル | 関連 | 索引 |

@@ -20,11 +20,11 @@ ns GpuSelector:3, SelectBestD3D11AdapterIndex:7
 ### `src/app/Win.cpp` (95L)
 WinMain:22
 
-### `src/core3d/BlockVisualResolver.cpp` (106L) [Core3D::]
-ResolveByBlockId(anon):10, ResolveBlockColor:45, ResolveBlockModelPath:55, ResolveBlockVisual:68
+### `src/core3d/BlockVisualResolver.cpp` (108L) [Core3D::]
+ResolveByBlockId(anon):10, ResolveBlockColor:46, ResolveBlockModelPath:56, ResolveBlockVisual:69
 
-### `src/core3d/BlockVisualResolver.h` (54L)
-ns OrientationArrowLayout:15, struct ResolvedBlockVisual:26, ResolveBlockColor:39, ResolveBlockModelPath:45, ResolveBlockVisual:48
+### `src/core3d/BlockVisualResolver.h` (55L)
+ns OrientationArrowLayout:15, struct ResolvedBlockVisual:26, ResolveBlockColor:40, ResolveBlockModelPath:46, ResolveBlockVisual:49
 
 ### `src/core3d/Camera3D.cpp` (164L) [Camera3D::]
 Camera3D:24, Reset:28, ResetTo:32, FocusOn:40, UpdateFocusTransition:50, ResetInputAnchor:66, Update:70, GetPosition:132, ApplyToDxLib:145, ScreenToRay:150
@@ -50,14 +50,32 @@ GetOrLoad:10, Invalidate:43, Clear:49
 ### `src/core3d/ModelCache.h` (24L)
 class ModelCache:12
 
-### `src/core3d/ModelData.h` (56L)
+### `src/core3d/ModelData.h` (60L)
 struct MeshData3D:11, struct LocalLightEmitter:31, struct ModelData3D:37
 
-### `src/core3d/ModelLoader.cpp` (192L)
+### `src/core3d/ModelImportSession.cpp` (258L) [ModelImportSession::]
+DrawPreviewGrid(anon):20, DrawAdjacentBlockGuides(anon):43, DrawUnitBlockFrame(anon):51, DrawAxesAndFrontArrow(anon):63, ModelImportSession:80, OpenForNewModel:84, OpenForExistingBlock:115, Close:146, ResetCamera:155, SyncInputAfterModal:159, ApplyAutoFit:165, FitMaxDimensionTo:173, ResetToOriginal:190, AlignToSlot:194, Update:201, RenderScene:222
+
+### `src/core3d/ModelImportSession.h` (90L)
+class ModelImportSession:15 (pub:16, priv:68)
+
+### `src/core3d/ModelImportUI.cpp` (298L)
+RenderPreviewHud(anon):22, DrawModelInfoSection(anon):44, DrawQuickFitSection(anon):93, DrawScaleSection(anon):109, DrawPositionSection(anon):152, DrawRotationSection(anon):198, DrawPreviewDisplaySection(anon):236, Core3D::ModelImportUI::Render:253
+
+### `src/core3d/ModelImportUI.h` (24L)
+struct ModelImportUICallbacks:8, ns ModelImportUI:13, Render:15
+
+### `src/core3d/ModelLoader.cpp` (212L)
 IsSceneValid(anon):23, ReadAssimpSceneWithFallback(anon):27, MakeAssimpVertex(anon):69, AppendAssimpMesh(anon):81, ModelLoader::Load:160
 
 ### `src/core3d/ModelLoader.h` (15L)
 class ModelLoader:10
+
+### `src/core3d/ModelPlacement.cpp` (233L) [Core3D::ModelPlacement::]
+SanitizeFinite(anon):22, SanitizeScale(anon):26, SanitizeOffset(anon):31, SanitizeRotationDeg(anon):36, ReadFloatOr(anon):44, Sanitize:53, BuildLocalMatrix:67, ComputeTransformedBounds:85, ComputeAutoFitTransform:120, AlignToBlockSlot:143, GetSidecarPath:175, LoadSidecar:179, SaveSidecar:215
+
+### `src/core3d/ModelPlacement.h` (79L)
+struct ModelPlacementTransform:11, ns ModelPlacement:32, Sanitize:38, BuildLocalMatrix:41, ComputeTransformedBounds:44, ComputeAutoFitTransform:53, AlignToBlockSlot:61, GetSidecarPath:70, LoadSidecar:71, SaveSidecar:72
 
 ### `src/core3d/ModelRenderer.cpp` (92L) [ModelRenderer::]
 DrawMesh(anon):13, Draw:37, DrawTransformed:50, DrawWithFaceMask:60, DrawTranslucent:82
@@ -65,8 +83,8 @@ DrawMesh(anon):13, Draw:37, DrawTransformed:50, DrawWithFaceMask:60, DrawTranslu
 ### `src/core3d/ModelRenderer.h` (44L)
 struct ModelDrawStats:10, class ModelRenderer:16
 
-### `src/core3d/VoxelChunkMeshBuilder.cpp` (295L)
-struct CpuMeshAccumulator:22, ComputeVisibleWorldFaceMask(anon):44, EmitSolidCube(anon):60, AppendTransformedMeshListMasked(anon):83, CountVisibleVertices(anon):107, EmitUserVoxelMeshList(anon):115, EmitModelOrUserVoxel(anon):132, AppendArrowPrism(anon):175, AppendOrientationArrow(anon):184, Core3D::VoxelChunkMeshBuilder::BuildChunk:218
+### `src/core3d/VoxelChunkMeshBuilder.cpp` (302L)
+struct CpuMeshAccumulator:22, ComputeVisibleWorldFaceMask(anon):44, EmitSolidCube(anon):60, AppendTransformedMeshListMasked(anon):83, CountVisibleVertices(anon):107, EmitUserVoxelMeshList(anon):115, EmitModelOrUserVoxel(anon):132, AppendArrowPrism(anon):182, AppendOrientationArrow(anon):191, Core3D::VoxelChunkMeshBuilder::BuildChunk:225
 
 ### `src/core3d/VoxelChunkMeshBuilder.h` (23L)
 ns VoxelChunkMeshBuilder:10, BuildChunk:13

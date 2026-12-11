@@ -27,6 +27,14 @@ VoxelEditor3D& EditorWorkspace::GetActiveEditor() {
 }
 
 void EditorWorkspace::Update(bool allowMouseInput, bool allowKeyboardInput) {
+    if (m_modelImport.IsActive()) {
+        m_modelImport.Update(allowMouseInput, allowKeyboardInput);
+        if (m_modelImport.ConsumeCancelRequest()) {
+            CancelModelImport();
+        }
+        return;
+    }
+
     SyncUserBlocksInternal(false, false, true);
 
     const bool modalOpen = m_blockSession.HasPendingOverwriteConfirm();
@@ -36,10 +44,17 @@ void EditorWorkspace::Update(bool allowMouseInput, bool allowKeyboardInput) {
 }
 
 void EditorWorkspace::RenderScene() {
+    if (m_modelImport.IsActive()) {
+        m_modelImport.RenderScene();
+        return;
+    }
     GetActiveEditor().RenderScene();
 }
 
 void EditorWorkspace::SwitchTab(WorkspaceTab tab) {
+    if (m_modelImport.IsActive()) {
+        CancelModelImport();
+    }
     if (m_activeTab == tab) {
         return;
     }
@@ -49,6 +64,9 @@ void EditorWorkspace::SwitchTab(WorkspaceTab tab) {
 }
 
 void EditorWorkspace::SyncActiveInputAfterModal() {
+    if (m_modelImport.IsActive()) {
+        m_modelImport.SyncInputAfterModal();
+    }
     GetActiveEditor().SyncInputAfterModal();
 }
 
@@ -70,6 +88,85 @@ bool EditorWorkspace::OpenUserBlockInEditor(const std::string& blockId) {
     }
     SwitchTab(WorkspaceTab::BlockEditor);
     return true;
+}
+
+bool EditorWorkspace::BeginModelImport(const std::string& filePath) {
+    std::string err;
+    if (!m_modelImport.OpenForNewModel(filePath, m_modelCache, &err)) {
+        m_mapEditor.SetStatusMessage("モデル読込失敗: " + err);
+        return false;
+    }
+    return true;
+}
+
+bool EditorWorkspace::BeginModelAdjust(const std::string& blockId) {
+    const BlockDefinition* def = m_registry.Find(blockId);
+    if (!def || def->defaultModelPath.empty()) {
+        return false;
+    }
+    std::string err;
+    if (!m_modelImport.OpenForExistingBlock(*def, m_modelCache, &err)) {
+        m_mapEditor.SetStatusMessage("モデル読込失敗: " + err);
+        return false;
+    }
+    return true;
+}
+
+bool EditorWorkspace::CommitModelImport() {
+    if (!m_modelImport.IsActive()) {
+        return false;
+    }
+
+    if (!m_modelImport.IsEditingExistingBlock()) {
+        const bool ok = m_mapEditor.RegisterModelBlock(
+            m_modelImport.GetModelPath(),
+            m_modelImport.GetTransform(),
+            m_modelImport.GetDisplayName());
+        m_modelImport.Close();
+        m_mapEditor.SyncInputAfterModal();
+        return ok;
+    }
+
+    const std::string blockId = m_modelImport.GetEditingBlockId();
+    const BlockDefinition* existing = m_registry.Find(blockId);
+    if (!existing) {
+        m_modelImport.Close();
+        m_mapEditor.SyncInputAfterModal();
+        return false;
+    }
+
+    BlockDefinition updated = *existing;
+    updated.modelTransform = ModelPlacement::Sanitize(m_modelImport.GetTransform());
+
+    if (updated.sourceKind == BlockSourceKind::UserModel) {
+        std::string err;
+        const auto modelFsPath = PathUtils::PathFromUtf8(updated.defaultModelPath);
+        const bool saved = ModelPlacement::SaveSidecar(modelFsPath, updated.modelTransform, &err);
+        m_registry.Register(updated);
+        SyncUserBlocksInternal(true, true, false);
+        m_mapEditor.SyncSelectedBlockById(blockId);
+        m_mapEditor.SetStatusMessage(saved
+            ? ("モデル配置設定を保存: " + updated.displayName)
+            : ("設定適用（保存失敗: " + err + "）"));
+    }
+    else {
+        m_registry.Register(updated);
+        m_mapEditor.SyncSelectedBlockById(blockId);
+        m_mapEditor.SetStatusMessage("モデル配置設定を更新: " + updated.displayName);
+    }
+
+    m_modelImport.Close();
+    m_mapEditor.SyncInputAfterModal();
+    return true;
+}
+
+void EditorWorkspace::CancelModelImport() {
+    if (!m_modelImport.IsActive()) {
+        return;
+    }
+    m_modelImport.Close();
+    GetActiveEditor().SyncInputAfterModal();
+    m_mapEditor.SetStatusMessage("モデル設定をキャンセルしました");
 }
 
 UserBlockScanResult EditorWorkspace::SyncUserBlocksInternal(

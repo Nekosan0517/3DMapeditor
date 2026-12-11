@@ -57,20 +57,33 @@ void SyncPaletteCache(const BlockRegistry& registry, MapPaletteCache& cache) {
 
 void DrawPaletteRow(
     VoxelEditor3D& editor, size_t defIndex, const BlockDefinition& def,
-    size_t selectedIdx, const MapEditorUICallbacks& callbacks, std::string* pendingEditId = nullptr) {
+    size_t selectedIdx, const MapEditorUICallbacks& callbacks, std::string* pendingActionId = nullptr) {
 
-    const bool canEdit = (def.sourceKind == BlockSourceKind::UserVoxel) &&
+    const bool canEditVoxel = (def.sourceKind == BlockSourceKind::UserVoxel) &&
         static_cast<bool>(callbacks.onEditUserVoxelBlock);
+    const bool canAdjustModel =
+        (def.sourceKind == BlockSourceKind::UserModel || def.sourceKind == BlockSourceKind::ExternalModel) &&
+        !def.defaultModelPath.empty() &&
+        static_cast<bool>(callbacks.onAdjustModelBlock);
+
+    const char* actionLabel = canEditVoxel ? "編集" : (canAdjustModel ? "調整" : nullptr);
     std::function<void()> onAction;
-    if (canEdit) {
-        onAction = pendingEditId
-            ? std::function<void()>([pendingEditId, &def]() { *pendingEditId = def.id; })
-            : std::function<void()>([&callbacks, &def]() { callbacks.onEditUserVoxelBlock(def.id); });
+    if (canEditVoxel || canAdjustModel) {
+        onAction = pendingActionId
+            ? std::function<void()>([pendingActionId, &def]() { *pendingActionId = def.id; })
+            : std::function<void()>([&callbacks, id = def.id, canEditVoxel]() {
+                if (canEditVoxel) {
+                    callbacks.onEditUserVoxelBlock(id);
+                }
+                else {
+                    callbacks.onAdjustModelBlock(id);
+                }
+            });
     }
     ImGuiWidgets::DrawBlockDefinitionRow(
         static_cast<int>(defIndex), def, defIndex == selectedIdx,
         [&]() { editor.SetSelectedBlockIndex(defIndex); },
-        canEdit ? "編集" : nullptr, onAction);
+        actionLabel, onAction);
 }
 
 void DrawPlacementOrientationSection(VoxelEditor3D& editor) {
@@ -144,7 +157,18 @@ void DrawPaletteSection(
                 [&](size_t idx, const BlockDefinition& def, std::string& pendingActionId) {
                     DrawPaletteRow(editor, idx, def, selectedIdx, callbacks, &pendingActionId);
                 },
-                callbacks.onEditUserVoxelBlock);
+                [&](const std::string& blockId) {
+                    const BlockDefinition* targetDef = registry.Find(blockId);
+                    if (!targetDef) {
+                        return;
+                    }
+                    if (targetDef->sourceKind == BlockSourceKind::UserVoxel && callbacks.onEditUserVoxelBlock) {
+                        callbacks.onEditUserVoxelBlock(blockId);
+                    }
+                    else if (targetDef->sourceKind == BlockSourceKind::UserModel && callbacks.onAdjustModelBlock) {
+                        callbacks.onAdjustModelBlock(blockId);
+                    }
+                });
         }
         ImGui::TreePop();
     }
@@ -161,7 +185,12 @@ void DrawPaletteSection(
     if (ImGui::Button("3Dモデルを直接登録...") && openFileDialog) {
         std::string path;
         if (openFileDialog(false, FileDialogKind::Model3D, path) && !path.empty()) {
-            editor.RegisterModelBlock(path);
+            if (callbacks.onImportModelFile) {
+                callbacks.onImportModelFile(path);
+            }
+            else {
+                editor.RegisterModelBlock(path);
+            }
         }
     }
 

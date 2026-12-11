@@ -139,7 +139,14 @@ void EmitModelOrUserVoxel(
     ChunkRenderData& outData) {
 
     MATRIX world = GetVoxelWorldMatrix(coord, s, block.facing, block.quarterTurn);
-    if (!vis.isUserVoxel) { outData.externalModels.push_back({ vis.model, world }); return; }
+    if (!vis.isUserVoxel) {
+        MATRIX local = ModelPlacement::BuildLocalMatrix(vis.modelTransform);
+        if (s != 1.0f) {
+            local = MMult(local, MGetScale(VGet(s, s, s)));
+        }
+        outData.externalModels.push_back({ vis.model, MMult(local, world) });
+        return;
+    }
     if (visibleWorldMask == 0) return;
     if (s != 1.0f) world = MMult(MGetScale(VGet(s, s, s)), world);
 

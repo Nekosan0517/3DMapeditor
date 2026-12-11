@@ -1,0 +1,298 @@
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include "core3d/ModelImportUI.h"
+
+#include "core3d/ImGuiWidgets.h"
+#include "core3d/PathUtils.h"
+#include <algorithm>
+#include <cmath>
+#include <imgui.h>
+#include <string>
+
+namespace Core3D {
+namespace ModelImportUI {
+
+namespace {
+
+constexpr ImVec4 kConfirmBtnColor(0.18f, 0.58f, 0.36f, 1.0f);
+constexpr ImVec4 kCancelBtnColor(0.55f, 0.24f, 0.24f, 1.0f);
+constexpr ImVec4 kWarnColor(1.0f, 0.78f, 0.30f, 1.0f);
+
+void RenderPreviewHud(const ModelImportSession& session, float topOffsetY) {
+    ImGui::SetNextWindowPos(ImVec2(10.0f, topOffsetY), ImGuiCond_Always);
+    ImGui::SetNextWindowBgAlpha(0.75f);
+    const ImGuiWindowFlags flags =
+        ImGuiWindowFlags_NoDecoration |
+        ImGuiWindowFlags_AlwaysAutoResize |
+        ImGuiWindowFlags_NoFocusOnAppearing |
+        ImGuiWindowFlags_NoNav |
+        ImGuiWindowFlags_NoMove;
+
+    if (ImGui::Begin("##ModelImportHud", nullptr, flags)) {
+        const char* title = session.IsEditingExistingBlock()
+            ? "3Dモデル配置・サイズ調整プレビュー"
+            : "3Dモデル読込プレビュー（1ブロック配置設定）";
+        ImGui::Text("%s", title);
+        ImGui::Separator();
+        ImGui::Text("カメラ: 右ドラッグ 回転 | 中ドラッグ 移動 | ホイール 拡大縮小 | R 視点リセット");
+        ImGui::Text("水色枠 = 1ブロック (1.0 x 1.0 x 1.0) | 黄矢印 = 正面 (+Z) | Esc キャンセル");
+    }
+    ImGui::End();
+}
+
+void DrawModelInfoSection(ModelImportSession& session) {
+    if (!ImGui::CollapsingHeader("モデル情報・配置範囲", ImGuiTreeNodeFlags_DefaultOpen)) {
+        return;
+    }
+
+    const std::string fileName = PathUtils::PathToUtf8(
+        PathUtils::PathFromUtf8(session.GetModelPath()).filename());
+    ImGui::Text("ファイル: %s", fileName.c_str());
+
+    if (!session.IsEditingExistingBlock()) {
+        ImGuiWidgets::InputUtf8String("表示名", session.DisplayName(), "ブロック表示名");
+    }
+    else {
+        ImGui::Text("対象ブロック: %s", session.GetDisplayName().c_str());
+    }
+
+    const auto& model = session.GetModel();
+    if (!model) {
+        return;
+    }
+
+    ImGui::Text("三角形数: %zu", model->totalTriangles);
+    if (!model->hasBounds) {
+        return;
+    }
+
+    const VECTOR srcSize = VSub(model->boundsMax, model->boundsMin);
+    ImGui::TextDisabled("元サイズ: %.3f x %.3f x %.3f", srcSize.x, srcSize.y, srcSize.z);
+
+    VECTOR tMin{}, tMax{};
+    ModelPlacement::ComputeTransformedBounds(
+        model->boundsMin, model->boundsMax, session.GetTransform(), tMin, tMax);
+    const VECTOR tSize = VSub(tMax, tMin);
+    ImGui::Text("配置後サイズ: %.2f x %.2f x %.2f (ブロック比)", tSize.x, tSize.y, tSize.z);
+
+    const bool overflows =
+        tMin.x < -0.505f || tMax.x > 0.505f ||
+        tMin.y < -0.505f || tMax.y > 0.505f ||
+        tMin.z < -0.505f || tMax.z > 0.505f;
+    if (overflows) {
+        ImGui::TextColored(kWarnColor, "1ブロック枠 (-0.50..+0.50) からはみ出しています");
+    }
+    else {
+        ImGui::TextDisabled("1ブロック枠内に収まっています");
+    }
+    ImGui::TextDisabled("X[%.2f..%.2f] Y[%.2f..%.2f] Z[%.2f..%.2f]",
+        tMin.x, tMax.x, tMin.y, tMax.y, tMin.z, tMax.z);
+}
+
+void DrawQuickFitSection(ModelImportSession& session) {
+    if (!ImGui::CollapsingHeader("自動フィット・プリセット", ImGuiTreeNodeFlags_DefaultOpen)) {
+        return;
+    }
+
+    if (ImGui::Button("1ブロックにフィット（底面接地）", ImVec2(-1.0f, 0.0f))) {
+        session.ApplyAutoFit(true, 1.0f);
+    }
+    if (ImGui::Button("1ブロックにフィット（中央）", ImVec2(-1.0f, 0.0f))) {
+        session.ApplyAutoFit(false, 1.0f);
+    }
+    if (ImGui::Button("原寸・原点にリセット", ImVec2(-1.0f, 0.0f))) {
+        session.ResetToOriginal();
+    }
+}
+
+void DrawScaleSection(ModelImportSession& session) {
+    if (!ImGui::CollapsingHeader("サイズ（スケール）", ImGuiTreeNodeFlags_DefaultOpen)) {
+        return;
+    }
+
+    auto& t = session.Transform();
+    if (ImGui::Checkbox("縦横比を固定 (Uniform)", &t.uniformScale) && t.uniformScale) {
+        t.scaleY = t.scaleX;
+        t.scaleZ = t.scaleX;
+    }
+
+    if (t.uniformScale) {
+        const float speed = std::max(0.001f, t.scaleX * 0.02f);
+        if (ImGui::DragFloat("倍率", &t.scaleX, speed, 0.0001f, 1000.0f, "%.4f")) {
+            t.scaleX = std::clamp(t.scaleX, 0.0001f, 1000.0f);
+            t.scaleY = t.scaleX;
+            t.scaleZ = t.scaleX;
+        }
+    }
+    else {
+        float sc[3] = { t.scaleX, t.scaleY, t.scaleZ };
+        const float maxS = std::max({ sc[0], sc[1], sc[2], 0.05f });
+        if (ImGui::DragFloat3("倍率 XYZ", sc, maxS * 0.02f, 0.0001f, 1000.0f, "%.4f")) {
+            t.scaleX = std::clamp(sc[0], 0.0001f, 1000.0f);
+            t.scaleY = std::clamp(sc[1], 0.0001f, 1000.0f);
+            t.scaleZ = std::clamp(sc[2], 0.0001f, 1000.0f);
+        }
+    }
+
+    ImGui::TextDisabled("最大辺をブロック比率に合わせる:");
+    constexpr float kPresets[] = { 0.25f, 0.5f, 0.75f, 1.0f, 1.5f, 2.0f };
+    for (int i = 0; i < 6; ++i) {
+        if (i > 0 && i != 3) {
+            ImGui::SameLine();
+        }
+        char label[32];
+        snprintf(label, sizeof(label), "%.2gブロック", kPresets[i]);
+        if (ImGui::Button(label, ImVec2(92.0f, 0.0f))) {
+            session.FitMaxDimensionTo(kPresets[i]);
+        }
+    }
+}
+
+void DrawPositionSection(ModelImportSession& session) {
+    if (!ImGui::CollapsingHeader("1ブロック内の位置", ImGuiTreeNodeFlags_DefaultOpen)) {
+        return;
+    }
+
+    auto& t = session.Transform();
+    float off[3] = { t.offsetX, t.offsetY, t.offsetZ };
+    if (ImGui::DragFloat3("オフセット XYZ", off, 0.01f, -8.0f, 8.0f, "%.3f")) {
+        t.offsetX = off[0];
+        t.offsetY = off[1];
+        t.offsetZ = off[2];
+    }
+
+    ImGui::TextDisabled("高さ合わせ (Y):");
+    if (ImGui::Button("底面 (-0.5)", ImVec2(92.0f, 0.0f))) {
+        session.AlignToSlot(ModelPlacement::kAlignKeep, -1, ModelPlacement::kAlignKeep);
+    }
+    ImGui::SameLine();
+    if (ImGui::Button("Y中央 (0)", ImVec2(92.0f, 0.0f))) {
+        session.AlignToSlot(ModelPlacement::kAlignKeep, 0, ModelPlacement::kAlignKeep);
+    }
+    ImGui::SameLine();
+    if (ImGui::Button("上面 (+0.5)", ImVec2(92.0f, 0.0f))) {
+        session.AlignToSlot(ModelPlacement::kAlignKeep, 1, ModelPlacement::kAlignKeep);
+    }
+
+    ImGui::TextDisabled("水平配置スナップ (XZ: 上=正面+Z):");
+    const char* labels[3][3] = {
+        { "左正面", "正面", "右正面" },
+        { "左",     "中央", "右"     },
+        { "左背面", "背面", "右背面" }
+    };
+    const int zSlots[3] = { 1, 0, -1 };
+    const int xSlots[3] = { -1, 0, 1 };
+    for (int row = 0; row < 3; ++row) {
+        for (int col = 0; col < 3; ++col) {
+            if (col > 0) {
+                ImGui::SameLine();
+            }
+            if (ImGui::Button(labels[row][col], ImVec2(92.0f, 0.0f))) {
+                session.AlignToSlot(xSlots[col], ModelPlacement::kAlignKeep, zSlots[row]);
+            }
+        }
+    }
+}
+
+void DrawRotationSection(ModelImportSession& session) {
+    if (!ImGui::CollapsingHeader("初期向き（回転）")) {
+        return;
+    }
+
+    auto& t = session.Transform();
+    auto drawAxisRow = [&](const char* axisName, float& deg) {
+        ImGui::PushID(axisName);
+        ImGui::AlignTextToFramePadding();
+        ImGui::Text("%s:", axisName);
+        ImGui::SameLine(28.0f);
+        if (ImGui::SmallButton("-90°")) {
+            deg -= 90.0f;
+            t = ModelPlacement::Sanitize(t);
+        }
+        ImGui::SameLine();
+        if (ImGui::SmallButton("+90°")) {
+            deg += 90.0f;
+            t = ModelPlacement::Sanitize(t);
+        }
+        ImGui::SameLine();
+        ImGui::SetNextItemWidth(-1.0f);
+        if (ImGui::DragFloat("##deg", &deg, 1.0f, -180.0f, 180.0f, "%.1f°")) {
+            t = ModelPlacement::Sanitize(t);
+        }
+        ImGui::PopID();
+    };
+
+    drawAxisRow("X", t.rotDegX);
+    drawAxisRow("Y", t.rotDegY);
+    drawAxisRow("Z", t.rotDegZ);
+    if (ImGui::SmallButton("回転を0°に戻す")) {
+        t.rotDegX = 0.0f;
+        t.rotDegY = 0.0f;
+        t.rotDegZ = 0.0f;
+    }
+}
+
+void DrawPreviewDisplaySection(ModelImportSession& session) {
+    if (!ImGui::CollapsingHeader("プレビュー表示")) {
+        return;
+    }
+    ImGui::Checkbox("1ブロック基準枠を表示", &session.ShowBlockBox());
+    ImGui::Checkbox("底面グリッド (0.25刻み)", &session.ShowSubGrid());
+    ImGui::Checkbox("隣接ブロック比較枠", &session.ShowAdjacentGuides());
+    ImGui::Checkbox("XYZ軸・正面(+Z)矢印", &session.ShowAxesAndFront());
+    ImGui::Checkbox("モデル境界枠 (AABB)", &session.ShowModelBounds());
+    ImGui::SliderFloat("明るさ", &session.AmbientBrightness(), 0.2f, 1.0f, "%.2f");
+    if (ImGui::SmallButton("カメラ視点をリセット (R)")) {
+        session.ResetCamera();
+    }
+}
+
+} // namespace
+
+void Render(
+    ModelImportSession& session,
+    int screenWidth,
+    int screenHeight,
+    const ModelImportUICallbacks& callbacks,
+    float topOffsetY) {
+
+    if (!session.IsActive()) {
+        return;
+    }
+
+    RenderPreviewHud(session, topOffsetY);
+
+    const char* panelTitle = session.IsEditingExistingBlock()
+        ? "モデル配置設定"
+        : "3Dモデル読込設定";
+    ImGuiWidgets::DrawRightToolsPanel(panelTitle, screenWidth, screenHeight, topOffsetY, [&]() {
+        const char* confirmLabel = session.IsEditingExistingBlock()
+            ? "変更を適用"
+            : "この設定で登録";
+        if (ImGuiWidgets::DrawHighlightButton(confirmLabel, true, kConfirmBtnColor, ImVec2(146.0f, 30.0f))) {
+            if (callbacks.onConfirm) {
+                callbacks.onConfirm();
+            }
+            return;
+        }
+        ImGui::SameLine();
+        if (ImGuiWidgets::DrawHighlightButton("キャンセル", true, kCancelBtnColor, ImVec2(130.0f, 30.0f))) {
+            if (callbacks.onCancel) {
+                callbacks.onCancel();
+            }
+            return;
+        }
+
+        ImGui::Separator();
+        DrawModelInfoSection(session);
+        DrawQuickFitSection(session);
+        DrawScaleSection(session);
+        DrawPositionSection(session);
+        DrawRotationSection(session);
+        DrawPreviewDisplaySection(session);
+    });
+}
+
+} // namespace ModelImportUI
+} // namespace Core3D

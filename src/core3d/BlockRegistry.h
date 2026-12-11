@@ -1,5 +1,6 @@
 #pragma once
 
+#include "core3d/ModelPlacement.h"
 #include "core3d/VoxelTypes.h"
 #include <cstdint>
 #include <string>
@@ -31,6 +32,7 @@ struct BlockDefinition {
     std::string sourceFilePath;
     BlockLightSpec light{};
     bool hasEmissiveCells = false;
+    ModelPlacementTransform modelTransform{};
 
     bool operator==(const BlockDefinition&) const = default;
 };

@@ -68,7 +68,10 @@ public:
     void ClearMap();
     bool SaveToJson(const std::string& path);
     bool LoadFromJson(const std::string& path);
-    bool RegisterModelBlock(const std::string& path);
+    bool RegisterModelBlock(
+        const std::string& path,
+        const ModelPlacementTransform& transform = {},
+        const std::string& displayNameOverride = {});
 
     void ResetCameraAndSelection();
     void ResetCameraToDefault();
