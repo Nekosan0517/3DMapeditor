@@ -54,7 +54,7 @@ VoxelChunkRenderCache::~VoxelChunkRenderCache() {
 
 void VoxelChunkRenderCache::Release() {
     m_chunks.clear();
-    m_chunkLights.clear();
+    m_lightGrid.Clear();
     m_visibleScratch.clear();
     m_visibleScratch.shrink_to_fit();
     m_totalLights = 0;
@@ -83,29 +83,18 @@ size_t VoxelChunkRenderCache::Sync(
         lightingMode != m_lastLightingMode ||
         bakedAmbientChanged;
 
-    std::vector<ChunkLightSource> affectingScratch;
+    const bool computePropagation = (lightingMode == LightingDisplayMode::FullLighting);
     size_t rebuilt = 0;
 
     if (needFullRebuild) {
         m_chunks.clear();
-        m_chunkLights.clear();
-        m_totalLights = 0;
+        m_lightGrid.Build(map, registry, modelCache, computePropagation);
+        m_totalLights = m_lightGrid.GetSourceCount();
         map.ConsumeDirtyChunks();
-
-        std::vector<ChunkLightSource> chunkLights;
-        for (const auto& [cc, occ] : map.GetChunkOccupancyMap()) {
-            if (occ.count == 0) continue;
-            VoxelLightBaker::CollectChunkLights(cc, map, registry, modelCache, chunkLights);
-            if (!chunkLights.empty()) {
-                m_totalLights += chunkLights.size();
-                m_chunkLights.emplace(cc, std::move(chunkLights));
-                chunkLights.clear();
-            }
-        }
 
         for (const auto& [cc, occ] : map.GetChunkOccupancyMap()) {
             if (occ.count > 0) {
-                RebuildChunk(cc, map, registry, modelCache, lightingMode, ambientBrightness, affectingScratch);
+                RebuildChunk(cc, map, registry, modelCache, lightingMode, ambientBrightness);
                 ++rebuilt;
             }
         }
@@ -125,30 +114,20 @@ size_t VoxelChunkRenderCache::Sync(
     }
 
     std::unordered_set<VoxelChunkCoord, VoxelChunkCoordHash> toRebuild(dirty.begin(), dirty.end());
-    std::vector<ChunkLightSource> newLights;
-    std::vector<ChunkLightSource> oldLights;
-
-    for (const auto& cc : dirty) {
-        oldLights.clear();
-        if (auto it = m_chunkLights.find(cc); it != m_chunkLights.end()) {
-            oldLights = std::move(it->second);
-            m_totalLights -= oldLights.size();
-            m_chunkLights.erase(it);
-        }
-
-        VoxelLightBaker::CollectChunkLights(cc, map, registry, modelCache, newLights);
-        if (!newLights.empty()) {
-            m_totalLights += newLights.size();
-            m_chunkLights.emplace(cc, newLights);
-        }
-
-        if (lightingMode == LightingDisplayMode::FullLighting && oldLights != newLights) {
-            VoxelLightBaker::CollectAffectedChunks(oldLights, newLights, map, toRebuild);
-        }
+    if (computePropagation) {
+        VoxelLightGrid nextGrid;
+        nextGrid.Build(map, registry, modelCache, true);
+        nextGrid.CollectChangedChunks(m_lightGrid, map, toRebuild);
+        m_lightGrid = std::move(nextGrid);
+        m_totalLights = m_lightGrid.GetSourceCount();
+    }
+    else {
+        m_lightGrid.Build(map, registry, modelCache, false);
+        m_totalLights = m_lightGrid.GetSourceCount();
     }
 
     for (const auto& cc : toRebuild) {
-        RebuildChunk(cc, map, registry, modelCache, lightingMode, ambientBrightness, affectingScratch);
+        RebuildChunk(cc, map, registry, modelCache, lightingMode, ambientBrightness);
         ++rebuilt;
     }
     return rebuilt;
@@ -160,27 +139,17 @@ void VoxelChunkRenderCache::RebuildChunk(
     const BlockRegistry& registry,
     ModelCache& modelCache,
     LightingDisplayMode lightingMode,
-    float ambientBrightness,
-    std::vector<ChunkLightSource>& affectingScratch) {
+    float ambientBrightness) {
 
     // Free old GPU buffers before allocating replacements to halve peak RAM/VRAM usage.
     m_chunks.erase(chunkCoord);
 
     ChunkBuildLightingParams lighting{};
     if (lightingMode == LightingDisplayMode::FullLighting) {
-        const float s = map.GetVoxelSize();
-        const VECTOR cMin = VGet(
-            (static_cast<float>(chunkCoord.cx * VoxelMap::CHUNK_SIZE) - 0.75f) * s,
-            (static_cast<float>(chunkCoord.cy * VoxelMap::CHUNK_SIZE) - 0.75f) * s,
-            (static_cast<float>(chunkCoord.cz * VoxelMap::CHUNK_SIZE) - 0.75f) * s);
-        const VECTOR cMax = VGet(
-            (static_cast<float>((chunkCoord.cx + 1) * VoxelMap::CHUNK_SIZE) + 0.25f) * s,
-            (static_cast<float>((chunkCoord.cy + 1) * VoxelMap::CHUNK_SIZE) + 0.25f) * s,
-            (static_cast<float>((chunkCoord.cz + 1) * VoxelMap::CHUNK_SIZE) + 0.25f) * s);
-        VoxelLightBaker::GatherLightsAffectingChunk(cMin, cMax, m_chunkLights, affectingScratch);
         lighting.bakeLighting = true;
         lighting.ambientBrightness = ambientBrightness;
-        lighting.affectingLights = &affectingScratch;
+        lighting.voxelSize = map.GetVoxelSize();
+        lighting.lightGrid = &m_lightGrid;
     }
 
     ChunkRenderData data;

@@ -3,10 +3,8 @@
 #endif
 #include "core3d/VoxelLightBaker.h"
 
-#include "core3d/BlockVisualResolver.h"
-#include "core3d/VoxelTransform.h"
+#include "core3d/VoxelFaceTable.h"
 #include <algorithm>
-#include <bit>
 #include <cmath>
 
 namespace Core3D {
@@ -24,176 +22,147 @@ float ComputeDirectionalShade(const VECTOR& n) noexcept {
     return std::clamp(0.84f + 0.24f * up + side, 0.56f, 1.0f);
 }
 
-bool IntersectsSphereAABB(const VECTOR& center, float radius, const VECTOR& boxMin, const VECTOR& boxMax) noexcept {
-    const float cx = std::clamp(center.x, boxMin.x, boxMax.x);
-    const float cy = std::clamp(center.y, boxMin.y, boxMax.y);
-    const float cz = std::clamp(center.z, boxMin.z, boxMax.z);
-    const float dx = center.x - cx;
-    const float dy = center.y - cy;
-    const float dz = center.z - cz;
-    return (dx * dx + dy * dy + dz * dz) <= (radius * radius);
+inline int VecToFaceDir(int dx, int dy, int dz) noexcept {
+    if (dx > 0) return 3; // +X
+    if (dx < 0) return 2; // -X
+    if (dy > 0) return 4; // +Y
+    if (dy < 0) return 5; // -Y
+    if (dz > 0) return 1; // +Z
+    return 0;             // -Z
 }
 
-void MarkLightRangeChunks(
-    const ChunkLightSource& light,
-    float invChunkWorldSize,
-    const VoxelMap& map,
-    std::unordered_set<VoxelChunkCoord, VoxelChunkCoordHash>& outChunks) {
+inline int DominantWorldFace(const VECTOR& n) noexcept {
+    const float ax = std::abs(n.x);
+    const float ay = std::abs(n.y);
+    const float az = std::abs(n.z);
+    if (ax >= ay && ax >= az) return (n.x >= 0.0f) ? 3 : 2;
+    if (ay >= az)             return (n.y >= 0.0f) ? 4 : 5;
+    return (n.z >= 0.0f) ? 1 : 0;
+}
 
-    const float r = (std::max)(light.worldRange, 0.5f);
-    const int minCx = static_cast<int>(std::floor((light.worldPos.x - r) * invChunkWorldSize));
-    const int maxCx = static_cast<int>(std::floor((light.worldPos.x + r) * invChunkWorldSize));
-    const int minCy = static_cast<int>(std::floor((light.worldPos.y - r) * invChunkWorldSize));
-    const int maxCy = static_cast<int>(std::floor((light.worldPos.y + r) * invChunkWorldSize));
-    const int minCz = static_cast<int>(std::floor((light.worldPos.z - r) * invChunkWorldSize));
-    const int maxCz = static_cast<int>(std::floor((light.worldPos.z + r) * invChunkWorldSize));
+// Occlusion-aware 4-cell average at a face corner (du, dv in {-1, +1}) matching 3DUpGame.
+LightRGB SampleSmoothCornerLight(
+    const VoxelLightGrid& grid,
+    const VoxelCoord& blockCoord,
+    int worldFace,
+    int du,
+    int dv) noexcept {
 
-    for (int cy = minCy; cy <= maxCy; ++cy) {
-        for (int cz = minCz; cz <= maxCz; ++cz) {
-            for (int cx = minCx; cx <= maxCx; ++cx) {
-                const VoxelChunkCoord cc{ cx, cy, cz };
-                if (const auto* occ = map.FindChunkOccupancy(cc); occ && occ->count > 0) {
-                    outChunks.insert(cc);
-                }
-            }
-        }
+    const auto& f = kVoxelFaces[worldFace];
+    const VoxelCoord base{ blockCoord.x + f.dx, blockCoord.y + f.dy, blockCoord.z + f.dz };
+
+    int uOff[3] = { 0, 0, 0 };
+    int vOff[3] = { 0, 0, 0 };
+    uOff[f.uAxis] = du;
+    vOff[f.vAxis] = dv;
+    const int dirU = VecToFaceDir(uOff[0], uOff[1], uOff[2]);
+    const int dirV = VecToFaceDir(vOff[0], vOff[1], vOff[2]);
+
+    const VoxelCoord cU{ base.x + uOff[0], base.y + uOff[1], base.z + uOff[2] };
+    const VoxelCoord cV{ base.x + vOff[0], base.y + vOff[1], base.z + vOff[2] };
+    const VoxelCoord cUV{ base.x + uOff[0] + vOff[0], base.y + uOff[1] + vOff[1], base.z + uOff[2] + vOff[2] };
+
+    const uint8_t baseMask = grid.GetFaceMask(base);
+    const uint8_t maskU = grid.GetFaceMask(cU);
+    const uint8_t maskV = grid.GetFaceMask(cV);
+    const uint8_t maskUV = grid.GetFaceMask(cUV);
+
+    const bool sideUBlocked = (maskU == kAllVoxelFacesMask) ||
+        ((baseMask & (1u << dirU)) != 0u) || ((maskU & (1u << (dirU ^ 1))) != 0u);
+    const bool sideVBlocked = (maskV == kAllVoxelFacesMask) ||
+        ((baseMask & (1u << dirV)) != 0u) || ((maskV & (1u << (dirV ^ 1))) != 0u);
+
+    bool diagBlocked = (sideUBlocked && sideVBlocked) || (maskUV == kAllVoxelFacesMask);
+    if (!diagBlocked) {
+        const bool viaUOpen = !sideUBlocked &&
+            ((maskU & (1u << dirV)) == 0u) && ((maskUV & (1u << (dirV ^ 1))) == 0u);
+        const bool viaVOpen = !sideVBlocked &&
+            ((maskV & (1u << dirU)) == 0u) && ((maskUV & (1u << (dirU ^ 1))) == 0u);
+        diagBlocked = !(viaUOpen || viaVOpen);
     }
+
+    LightRGB sum = grid.GetCellLight(base);
+    float count = 1.0f;
+    if (!sideUBlocked) { const LightRGB l = grid.GetCellLight(cU); sum.r += l.r; sum.g += l.g; sum.b += l.b; count += 1.0f; }
+    if (!sideVBlocked) { const LightRGB l = grid.GetCellLight(cV); sum.r += l.r; sum.g += l.g; sum.b += l.b; count += 1.0f; }
+    if (!diagBlocked)  { const LightRGB l = grid.GetCellLight(cUV); sum.r += l.r; sum.g += l.g; sum.b += l.b; count += 1.0f; }
+
+    const float inv = 1.0f / count;
+    return { sum.r * inv, sum.g * inv, sum.b * inv };
+}
+
+inline LightRGB BilerpLight(
+    const LightRGB& c00, const LightRGB& c01,
+    const LightRGB& c10, const LightRGB& c11,
+    float tu, float tv) noexcept {
+    const float w00 = (1.0f - tu) * (1.0f - tv);
+    const float w01 = (1.0f - tu) * tv;
+    const float w10 = tu * (1.0f - tv);
+    const float w11 = tu * tv;
+    return {
+        c00.r * w00 + c01.r * w01 + c10.r * w10 + c11.r * w11,
+        c00.g * w00 + c01.g * w01 + c10.g * w10 + c11.g * w11,
+        c00.b * w00 + c01.b * w01 + c10.b * w10 + c11.b * w11
+    };
 }
 
 } // namespace
 
-void CollectChunkLights(
-    const VoxelChunkCoord& chunkCoord,
-    const VoxelMap& map,
-    const BlockRegistry& registry,
-    ModelCache& modelCache,
-    std::vector<ChunkLightSource>& outLights) {
-
-    outLights.clear();
-    const VoxelChunkOccupancy* occ = map.FindChunkOccupancy(chunkCoord);
-    if (!occ || occ->count == 0) {
-        return;
-    }
-
-    const float s = map.GetVoxelSize();
-    const int baseX = chunkCoord.cx * VoxelMap::CHUNK_SIZE;
-    const int baseY = chunkCoord.cy * VoxelMap::CHUNK_SIZE;
-    const int baseZ = chunkCoord.cz * VoxelMap::CHUNK_SIZE;
-    BlockVisualCache visualCache;
-
-    for (size_t w = 0; w < VoxelChunkOccupancy::WORD_COUNT; ++w) {
-        for (uint64_t bits = occ->bits[w]; bits != 0; bits &= (bits - 1)) {
-            const int idx = static_cast<int>(w * 64) + std::countr_zero(bits);
-            const VoxelCoord coord{ baseX + (idx & 15), baseY + ((idx >> 8) & 15), baseZ + ((idx >> 4) & 15) };
-            const VoxelBlock* block = map.FindBlock(coord);
-            if (!block) continue;
-
-            const ResolvedBlockVisual vis = ResolveBlockVisual(*block, registry, modelCache, visualCache);
-            if (vis.isEmissive) {
-                outLights.push_back({
-                    VoxelToWorldCenter(coord, s),
-                    vis.light.color,
-                    vis.light.intensity,
-                    vis.light.range * s
-                });
-            }
-            else if (vis.model && !vis.model->localLights.empty()) {
-                MATRIX world = GetVoxelWorldMatrix(coord, s, block->facing, block->quarterTurn);
-                if (s != 1.0f) {
-                    world = MMult(MGetScale(VGet(s, s, s)), world);
-                }
-                const float worldRange = vis.light.range * s;
-                for (const auto& emitter : vis.model->localLights) {
-                    outLights.push_back({
-                        VTransform(emitter.localPos, world),
-                        emitter.color,
-                        vis.light.intensity * emitter.intensityScale,
-                        worldRange
-                    });
-                }
-            }
-        }
-    }
-}
-
-void GatherLightsAffectingChunk(
-    const VECTOR& chunkMin,
-    const VECTOR& chunkMax,
-    const ChunkLightMap& allChunkLights,
-    std::vector<ChunkLightSource>& outAffecting) {
-
-    outAffecting.clear();
-    for (const auto& [cc, lights] : allChunkLights) {
-        for (const auto& light : lights) {
-            const float r = (std::max)(light.worldRange, 0.5f);
-            if (IntersectsSphereAABB(light.worldPos, r, chunkMin, chunkMax)) {
-                outAffecting.push_back(light);
-            }
-        }
-    }
-}
-
-void CollectAffectedChunks(
-    const std::vector<ChunkLightSource>& oldLights,
-    const std::vector<ChunkLightSource>& newLights,
-    const VoxelMap& map,
-    std::unordered_set<VoxelChunkCoord, VoxelChunkCoordHash>& outChunks) {
-
-    const float chunkWorldSize = static_cast<float>(VoxelMap::CHUNK_SIZE) * (std::max)(map.GetVoxelSize(), 1e-4f);
-    const float invChunkWorldSize = 1.0f / chunkWorldSize;
-
-    for (const auto& light : oldLights) {
-        MarkLightRangeChunks(light, invChunkWorldSize, map, outChunks);
-    }
-    for (const auto& light : newLights) {
-        MarkLightRangeChunks(light, invChunkWorldSize, map, outChunks);
-    }
-}
-
-void BakeVertices(
+void BakeBlockVertices(
     std::vector<VERTEX3D>& vertices,
+    size_t startIndex,
+    const VoxelCoord& blockCoord,
     const ChunkBuildLightingParams& params) {
 
-    if (!params.bakeLighting || vertices.empty()) {
+    if (!params.bakeLighting || startIndex >= vertices.size()) {
         return;
     }
 
     const float ambient = 0.06f + 0.94f * std::clamp(params.ambientBrightness, 0.05f, 1.0f);
-    const bool hasLights = (params.affectingLights != nullptr && !params.affectingLights->empty());
+    const bool hasGrid = (params.lightGrid != nullptr && params.lightGrid->HasLitCells());
+    const float invS = (params.voxelSize > 1e-6f) ? (1.0f / params.voxelSize) : 1.0f;
 
-    for (VERTEX3D& v : vertices) {
+    bool faceCached[6] = {};
+    LightRGB corners[6][4]{};
+    LightRGB selfLight{};
+    if (hasGrid) {
+        selfLight = params.lightGrid->GetCellLight(blockCoord);
+    }
+
+    for (size_t i = startIndex; i < vertices.size(); ++i) {
+        VERTEX3D& v = vertices[i];
         const float base = ComputeDirectionalShade(v.norm) * ambient;
         float lr = base;
         float lg = base;
         float lb = base;
 
-        if (hasLights) {
-            for (const auto& light : *params.affectingLights) {
-                const float range = (std::max)(light.worldRange, 0.5f);
-                const float dx = light.worldPos.x - v.pos.x;
-                const float dy = light.worldPos.y - v.pos.y;
-                const float dz = light.worldPos.z - v.pos.z;
-                const float d2 = dx * dx + dy * dy + dz * dz;
-                if (d2 >= range * range) {
-                    continue;
-                }
-
-                const float dist = std::sqrt(d2);
-                const float t = 1.0f - (dist / range);
-                const float atten = t * t;
-
-                float ndotl = 1.0f;
-                if (dist > 1e-4f) {
-                    const float invD = 1.0f / dist;
-                    const float dot = (v.norm.x * dx + v.norm.y * dy + v.norm.z * dz) * invD;
-                    ndotl = std::clamp(0.32f + 0.68f * (std::max)(dot, 0.0f), 0.32f, 1.0f);
-                }
-
-                const float weight = light.intensity * atten * ndotl;
-                lr += (light.color.r / 255.0f) * weight;
-                lg += (light.color.g / 255.0f) * weight;
-                lb += (light.color.b / 255.0f) * weight;
+        if (hasGrid) {
+            const int wf = DominantWorldFace(v.norm);
+            if (!faceCached[wf]) {
+                corners[wf][0] = SampleSmoothCornerLight(*params.lightGrid, blockCoord, wf, -1, -1);
+                corners[wf][1] = SampleSmoothCornerLight(*params.lightGrid, blockCoord, wf, -1,  1);
+                corners[wf][2] = SampleSmoothCornerLight(*params.lightGrid, blockCoord, wf,  1, -1);
+                corners[wf][3] = SampleSmoothCornerLight(*params.lightGrid, blockCoord, wf,  1,  1);
+                faceCached[wf] = true;
             }
+
+            const float rel[3] = {
+                v.pos.x * invS - static_cast<float>(blockCoord.x),
+                v.pos.y * invS - static_cast<float>(blockCoord.y),
+                v.pos.z * invS - static_cast<float>(blockCoord.z)
+            };
+            const auto& f = kVoxelFaces[wf];
+            const float tu = std::clamp(rel[f.uAxis] + 0.5f, 0.0f, 1.0f);
+            const float tv = std::clamp(rel[f.vAxis] + 0.5f, 0.0f, 1.0f);
+            LightRGB bl = BilerpLight(corners[wf][0], corners[wf][1], corners[wf][2], corners[wf][3], tu, tv);
+            if (std::abs(rel[f.axis]) < 0.49f) {
+                bl.r = (std::max)(bl.r, selfLight.r);
+                bl.g = (std::max)(bl.g, selfLight.g);
+                bl.b = (std::max)(bl.b, selfLight.b);
+            }
+            lr += bl.r;
+            lg += bl.g;
+            lb += bl.b;
         }
 
         const float r = static_cast<float>(v.dif.r) * lr;

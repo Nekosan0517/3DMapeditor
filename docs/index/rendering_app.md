@@ -83,16 +83,16 @@ DrawMesh(anon):13, Draw:37, DrawTransformed:50, DrawWithFaceMask:60, DrawTranslu
 ### `src/core3d/ModelRenderer.h` (44L)
 struct ModelDrawStats:10, class ModelRenderer:16
 
-### `src/core3d/VoxelChunkMeshBuilder.cpp` (302L)
-struct CpuMeshAccumulator:22, ComputeVisibleWorldFaceMask(anon):44, EmitSolidCube(anon):60, AppendTransformedMeshListMasked(anon):83, CountVisibleVertices(anon):107, EmitUserVoxelMeshList(anon):115, EmitModelOrUserVoxel(anon):132, AppendArrowPrism(anon):182, AppendOrientationArrow(anon):191, Core3D::VoxelChunkMeshBuilder::BuildChunk:225
+### `src/core3d/VoxelChunkMeshBuilder.cpp` (307L)
+struct CpuMeshAccumulator:22, ComputeVisibleWorldFaceMask(anon):41, EmitSolidCube(anon):57, AppendTransformedMeshListMasked(anon):83, CountVisibleVertices(anon):111, EmitUserVoxelMeshList(anon):119, EmitModelOrUserVoxel(anon):137, AppendArrowPrism(anon):187, AppendOrientationArrow(anon):196, Core3D::VoxelChunkMeshBuilder::BuildChunk:230
 
 ### `src/core3d/VoxelChunkMeshBuilder.h` (23L)
 ns VoxelChunkMeshBuilder:10, BuildChunk:13
 
-### `src/core3d/VoxelChunkMeshCache.cpp` (293L) [VoxelChunkRenderCache::]
-DrawSubMeshList(anon):18, DrawUserVoxelInstances(anon):31, ~VoxelChunkRenderCache:51, Release:55, Sync:64, RebuildChunk:157, Draw:193
+### `src/core3d/VoxelChunkMeshCache.cpp` (262L) [VoxelChunkRenderCache::]
+DrawSubMeshList(anon):18, DrawUserVoxelInstances(anon):31, ~VoxelChunkRenderCache:51, Release:55, Sync:64, RebuildChunk:136, Draw:162
 
-### `src/core3d/VoxelChunkMeshCache.h` (100L)
+### `src/core3d/VoxelChunkMeshCache.h` (99L)
 struct VoxelRenderStats:16, struct ChunkModelInstance:25, struct ChunkUserVoxelInstance:30, struct ChunkRenderData:37, class VoxelChunkRenderCache:51 (pub:52, priv:78)
 
 ### `src/core3d/VoxelFaceTable.h` (41L)
@@ -104,11 +104,17 @@ DrawGridPlaneQuad(anon):15, DrawOriginAxes(anon):32, DrawHorizontalGrid(anon):43
 ### `src/core3d/VoxelGridRenderer.h` (28L)
 struct VoxelGridOptions:8, class VoxelGridRenderer:14
 
-### `src/core3d/VoxelLightBaker.cpp` (209L) [Core3D::VoxelLightBaker::]
-ComputeDirectionalShade(anon):18, IntersectsSphereAABB(anon):27, MarkLightRangeChunks(anon):37, CollectChunkLights:65, GatherLightsAffectingChunk:119, CollectAffectedChunks:136, BakeVertices:153
+### `src/core3d/VoxelLightBaker.cpp` (178L)
+ComputeDirectionalShade(anon):16, VecToFaceDir(anon):25, DominantWorldFace(anon):34, SampleSmoothCornerLight(anon):44, BilerpLight(anon):94, Core3D::VoxelLightBaker::BakeBlockVertices:111
 
-### `src/core3d/VoxelLightBaker.h` (72L)
-enum LightingDisplayMode:15, struct ChunkLightSource:20, struct ChunkBuildLightingParams:36, ns VoxelLightBaker:45, CollectChunkLights:47, GatherLightsAffectingChunk:54, CollectAffectedChunks:60, BakeVertices:66
+### `src/core3d/VoxelLightBaker.h` (34L)
+enum LightingDisplayMode:11, struct ChunkBuildLightingParams:16, ns VoxelLightBaker:24, BakeBlockVertices:26
+
+### `src/core3d/VoxelLightGrid.cpp` (376L) [VoxelLightGrid::]
+BlendChannel(anon):30, BlendRoomAmbientChannel(anon):34, SoftCapRoomAmbient(anon):38, FloorDivChunk(anon):42, LightDiffers(anon):47, MarkCellNeighborhoodChunks(anon):51, Clear:70, Build:77, PropagateDirectAndIndirect:155, PropagateEnclosedRooms:275, GetCellLight:354, GetFaceMask:359, CollectChangedChunks:364
+
+### `src/core3d/VoxelLightGrid.h` (62L)
+struct LightRGB:14, struct GridLightSource:20, class VoxelLightGrid:29
 
 ### `src/core3d/VoxelPreviewRenderer.cpp` (217L) [VoxelRenderer3D::]
 DrawOrientationIndicator(anon):16, DrawHoverPreview:48, DrawSimpleHoverPreview:74, DrawSelectedBlocks:82, DrawBoundsBox:132, DrawGhostBlocks:151

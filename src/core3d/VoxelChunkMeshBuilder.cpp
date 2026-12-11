@@ -26,9 +26,6 @@ struct CpuMeshAccumulator {
 
     void FlushTo(std::vector<GpuMeshBuffer>& dst) {
         if (!vertices.empty() && indices.size() >= 3) {
-            if (lighting && lighting->bakeLighting) {
-                VoxelLightBaker::BakeVertices(vertices, *lighting);
-            }
             GpuMeshBuffer sub;
             if (sub.Upload(vertices, indices)) dst.push_back(std::move(sub));
         }
@@ -76,12 +73,16 @@ void EmitSolidCube(
             const VECTOR pos = VGet(xs[face.corners[c][0]], ys[face.corners[c][1]], zs[face.corners[c][2]]);
             acc.vertices.push_back(MakeVertex3D(pos, norm, dif, spc, kVoxelQuadCornerU[c], kVoxelQuadCornerV[c]));
         }
+        if (acc.lighting && acc.lighting->bakeLighting) {
+            VoxelLightBaker::BakeBlockVertices(acc.vertices, base, coord, *acc.lighting);
+        }
         for (unsigned short qi : kVoxelQuadIndices) acc.indices.push_back(static_cast<unsigned short>(base + qi));
     }
 }
 
 void AppendTransformedMeshListMasked(
     CpuMeshAccumulator& acc, std::vector<GpuMeshBuffer>& dstMeshes,
+    const VoxelCoord& coord,
     const std::vector<MeshData3D>& meshList, const MATRIX& world, float invScale, uint8_t visibleLocalFaceMask) {
 
     for (const auto& mesh : meshList) {
@@ -100,6 +101,9 @@ void AppendTransformedMeshListMasked(
             v.norm = (invScale == 1.0f) ? n : VScale(n, invScale);
             acc.vertices.push_back(v);
         }
+        if (acc.lighting && acc.lighting->bakeLighting) {
+            VoxelLightBaker::BakeBlockVertices(acc.vertices, base, coord, *acc.lighting);
+        }
         for (unsigned short idx : mesh.indices) acc.indices.push_back(static_cast<unsigned short>(base + idx));
     }
 }
@@ -113,6 +117,7 @@ size_t CountVisibleVertices(const std::vector<MeshData3D>& meshList, uint8_t vis
 }
 
 void EmitUserVoxelMeshList(
+    const VoxelCoord& coord,
     const std::shared_ptr<const ModelData3D>& model,
     const std::vector<MeshData3D>& meshList,
     const MATRIX& world, float invS, uint8_t visibleLocalMask, bool emissiveMeshesOnly,
@@ -122,7 +127,7 @@ void EmitUserVoxelMeshList(
     const size_t visibleVerts = CountVisibleVertices(meshList, visibleLocalMask);
     if (visibleVerts == 0) return;
     if (visibleVerts <= kMaxBakedUserVoxelVertices) {
-        AppendTransformedMeshListMasked(acc, dstMeshes, meshList, world, invS, visibleLocalMask);
+        AppendTransformedMeshListMasked(acc, dstMeshes, coord, meshList, world, invS, visibleLocalMask);
     }
     else {
         dstInstances.push_back({ model, world, visibleLocalMask, emissiveMeshesOnly });
@@ -158,23 +163,23 @@ void EmitModelOrUserVoxel(
         // Sub-voxel emissive cells stay unlit while non-emissive cells receive normal lighting.
         if (!vis.model->meshes.empty()) {
             if (vis.isEmissive) {
-                EmitUserVoxelMeshList(vis.model, vis.model->meshes, world, invS, visibleLocalMask, false,
+                EmitUserVoxelMeshList(coord, vis.model, vis.model->meshes, world, invS, visibleLocalMask, false,
                     emissiveAcc, dstEmissiveMeshes, dstEmissiveInstances);
             }
             else {
-                EmitUserVoxelMeshList(vis.model, vis.model->meshes, world, invS, visibleLocalMask, false,
+                EmitUserVoxelMeshList(coord, vis.model, vis.model->meshes, world, invS, visibleLocalMask, false,
                     litAcc, dstLitMeshes, dstLitInstances);
             }
         }
-        EmitUserVoxelMeshList(vis.model, vis.model->emissiveMeshes, world, invS, visibleLocalMask, true,
+        EmitUserVoxelMeshList(coord, vis.model, vis.model->emissiveMeshes, world, invS, visibleLocalMask, true,
             emissiveAcc, dstEmissiveMeshes, dstEmissiveInstances);
     }
     else if (vis.isEmissive) {
-        EmitUserVoxelMeshList(vis.model, vis.model->meshes, world, invS, visibleLocalMask, false,
+        EmitUserVoxelMeshList(coord, vis.model, vis.model->meshes, world, invS, visibleLocalMask, false,
             emissiveAcc, dstEmissiveMeshes, dstEmissiveInstances);
     }
     else {
-        EmitUserVoxelMeshList(vis.model, vis.model->meshes, world, invS, visibleLocalMask, false,
+        EmitUserVoxelMeshList(coord, vis.model, vis.model->meshes, world, invS, visibleLocalMask, false,
             litAcc, dstLitMeshes, dstLitInstances);
     }
 }

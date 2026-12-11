@@ -82,11 +82,10 @@ private:
         const BlockRegistry& registry,
         ModelCache& modelCache,
         LightingDisplayMode lightingMode,
-        float ambientBrightness,
-        std::vector<ChunkLightSource>& affectingScratch);
+        float ambientBrightness);
 
     std::unordered_map<VoxelChunkCoord, ChunkRenderData, VoxelChunkCoordHash> m_chunks;
-    ChunkLightMap m_chunkLights;
+    VoxelLightGrid m_lightGrid;
     size_t m_totalLights = 0;
     mutable std::vector<const ChunkRenderData*> m_visibleScratch;
     bool m_initialized = false;
