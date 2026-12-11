@@ -5,6 +5,7 @@
 
 #include "core3d/MapJsonSerializer.h"
 #include "core3d/PathUtils.h"
+#include "core3d/VoxelFootprint.h"
 #include <string>
 #include <vector>
 
@@ -164,7 +165,7 @@ void ForEachBlockInReplaceScope(
         case BlockReplaceScope::FillRange:
         case BlockReplaceScope::SelectionBox:
             if (scopeInfo.bounds) {
-                for (const VoxelCoord& coord : map.GetCoordsInBounds(*scopeInfo.bounds)) {
+                for (const VoxelCoord& coord : map.GetAnchorsInBounds(*scopeInfo.bounds)) {
                     if (const VoxelBlock* block = map.FindBlock(coord)) {
                         fn(*block);
                     }
@@ -233,6 +234,7 @@ size_t VoxelEditor3D::ReplaceBlocks(
 
     const BlockReplaceScopeInfo scopeInfo = ResolveReplaceScope();
     std::vector<VoxelBlock> replaced;
+    size_t outOfBoundsCount = 0;
 
     ForEachBlockInReplaceScope(scopeInfo, m_voxelMap, m_selection, [&](const VoxelBlock& src) {
         if (src.blockId != sourceBlockId || !IsCoordEditable(src.coord)) {
@@ -241,11 +243,12 @@ size_t VoxelEditor3D::ReplaceBlocks(
         VoxelBlock next;
         next.coord = src.coord;
         next.blockId = targetDef->id;
+        next.footprint = targetDef->footprint.Sanitized();
         if (targetDef->sourceKind == BlockSourceKind::ExternalModel) {
             next.modelPath = targetDef->defaultModelPath;
         }
-        next.hasOrientation = targetDef->hasOrientation;
-        if (targetDef->hasOrientation) {
+        next.hasOrientation = targetDef->hasOrientation || !next.footprint.IsUnit();
+        if (next.hasOrientation) {
             if (preserveOrientation && src.hasOrientation) {
                 next.facing = src.facing;
                 next.quarterTurn = src.quarterTurn;
@@ -255,12 +258,32 @@ size_t VoxelEditor3D::ReplaceBlocks(
                 next.quarterTurn = m_placementTurn;
             }
         }
+        VoxelBounds nextBounds;
+        if (!TryComputeOccupiedBounds(next.coord, next.footprint, next.facing, next.quarterTurn, nextBounds) ||
+            !IsBoundsEditable(nextBounds)) {
+            ++outOfBoundsCount;
+            return;
+        }
         next.metadata = src.metadata;
         replaced.push_back(std::move(next));
     });
 
+    if (outOfBoundsCount > 0) {
+        m_statusMessage = "ブロック置換失敗: 置換後のサイズが編集範囲をはみ出します (" +
+            std::to_string(outOfBoundsCount) + " 件)";
+        return 0;
+    }
+
     if (replaced.empty()) {
         m_statusMessage = "置換対象なし: 指定範囲内に「" + sourceLabel + "」がありません";
+        return 0;
+    }
+
+    const BatchValidationResult val = m_voxelMap.ValidateBatchMutation(replaced, {});
+    if (!val.valid) {
+        m_statusMessage = "ブロック置換失敗: 置換後のサイズが他ブロックと衝突します (既存衝突 " +
+            std::to_string(val.mapConflictCount) + " / 相互衝突 " +
+            std::to_string(val.selfConflictCount) + ")";
         return 0;
     }
 

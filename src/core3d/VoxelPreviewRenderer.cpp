@@ -7,6 +7,7 @@
 #include "core3d/BlockVisualResolver.h"
 #include "core3d/DxRenderUtil.h"
 #include "core3d/VoxelFaceTable.h"
+#include "core3d/VoxelFootprint.h"
 #include "core3d/VoxelTransform.h"
 
 namespace Core3D {
@@ -15,13 +16,14 @@ namespace {
 
 void DrawOrientationIndicator(
     const VoxelCoord& coord,
+    BlockFootprint footprint,
     BlockFacing facing,
     BlockQuarterTurn quarterTurn,
     float voxelSize,
     unsigned int arrowColor) {
 
     using namespace OrientationArrowLayout;
-    const MATRIX world = GetVoxelWorldMatrix(coord, voxelSize, facing, quarterTurn);
+    const MATRIX world = GetVoxelWorldMatrix(coord, footprint, voxelSize, facing, quarterTurn);
 
     // Local forward is +Z, local up is +Y, local right is +X.
     const float stemLen = voxelSize * kStemLenRatio;
@@ -51,10 +53,18 @@ void VoxelRenderer3D::DrawHoverPreview(
     BlockQuarterTurn quarterTurn,
     bool hasOrientation,
     float voxelSize,
-    HoverPreviewMode mode) {
+    HoverPreviewMode mode,
+    BlockFootprint footprint) {
 
+    const BlockFootprint fp = footprint.Sanitized();
     VECTOR pos1{}, pos2{};
-    MakeVoxelWorldAABB(coord, voxelSize, voxelSize * 0.51f, pos1, pos2);
+    if (fp.IsUnit()) {
+        MakeVoxelWorldAABB(coord, voxelSize, voxelSize * 0.51f, pos1, pos2);
+    }
+    else {
+        const VoxelBounds occ = GetOccupiedBounds(coord, fp, facing, quarterTurn);
+        BoundsToWorldAABB(occ, voxelSize, voxelSize * 0.51f, pos1, pos2);
+    }
 
     unsigned int color = GetColor(80, 235, 255);
     switch (mode) {
@@ -66,8 +76,8 @@ void VoxelRenderer3D::DrawHoverPreview(
 
     ScopedLighting noLight(false);
     DrawCube3D(pos1, pos2, color, color, FALSE);
-    if (mode == HoverPreviewMode::Normal && hasOrientation) {
-        DrawOrientationIndicator(coord, facing, quarterTurn, voxelSize, GetColor(80, 255, 160));
+    if (mode == HoverPreviewMode::Normal && (hasOrientation || !fp.IsUnit())) {
+        DrawOrientationIndicator(coord, fp, facing, quarterTurn, voxelSize, GetColor(80, 255, 160));
     }
 }
 
@@ -77,6 +87,42 @@ void VoxelRenderer3D::DrawSimpleHoverPreview(
     HoverPreviewMode mode) {
 
     DrawHoverPreview(coord, BlockFacing::North, BlockQuarterTurn::Deg0, false, voxelSize, mode);
+}
+
+void VoxelRenderer3D::DrawSelectedBlocks(
+    const std::unordered_set<VoxelCoord, VoxelCoordHash>& coords,
+    const VoxelMap& map,
+    float voxelSize) {
+
+    if (coords.empty()) {
+        return;
+    }
+
+    std::unordered_set<VoxelCoord, VoxelCoordHash> unitCoords;
+    std::vector<VoxelBounds> multiBounds;
+    for (const auto& coord : coords) {
+        const VoxelBlock* blk = map.FindBlock(coord);
+        if (blk && !blk->footprint.IsUnit()) {
+            multiBounds.push_back(GetBlockOccupiedBounds(*blk));
+        }
+        else {
+            unitCoords.insert(coord);
+        }
+    }
+
+    if (!unitCoords.empty()) {
+        DrawSelectedBlocks(unitCoords, voxelSize);
+    }
+    if (!multiBounds.empty()) {
+        const float pad = voxelSize * 0.53f;
+        const unsigned int selColor = GetColor(255, 165, 35);
+        ScopedLighting noLight(false);
+        for (const auto& b : multiBounds) {
+            VECTOR pos1{}, pos2{};
+            BoundsToWorldAABB(b, voxelSize, pad, pos1, pos2);
+            DrawCube3D(pos1, pos2, selColor, selColor, FALSE);
+        }
+    }
 }
 
 void VoxelRenderer3D::DrawSelectedBlocks(
@@ -201,12 +247,20 @@ void VoxelRenderer3D::DrawGhostBlocks(
                 }
             }
             const COLOR_U8 dif = GetColorU8(rgb.r, rgb.g, rgb.b, 255);
-            const float cx = static_cast<float>(block.coord.x) * voxelSize;
-            const float cy = static_cast<float>(block.coord.y) * voxelSize;
-            const float cz = static_cast<float>(block.coord.z) * voxelSize;
-            const float xs[2] = { cx - half, cx + half };
-            const float ys[2] = { cy - half, cy + half };
-            const float zs[2] = { cz - half, cz + half };
+            VECTOR bMin{}, bMax{};
+            if (block.footprint.IsUnit()) {
+                const float cx = static_cast<float>(block.coord.x) * voxelSize;
+                const float cy = static_cast<float>(block.coord.y) * voxelSize;
+                const float cz = static_cast<float>(block.coord.z) * voxelSize;
+                bMin = VGet(cx - half, cy - half, cz - half);
+                bMax = VGet(cx + half, cy + half, cz + half);
+            }
+            else {
+                BoundsToWorldAABB(GetBlockOccupiedBounds(block), voxelSize, half, bMin, bMax);
+            }
+            const float xs[2] = { bMin.x, bMax.x };
+            const float ys[2] = { bMin.y, bMax.y };
+            const float zs[2] = { bMin.z, bMax.z };
             for (const auto& face : kVoxelFaces) {
                 batch.AppendIndexedCubeFace(xs, ys, zs, face, dif, spc, wireTex, TRUE);
             }
@@ -221,8 +275,8 @@ void VoxelRenderer3D::DrawGhostBlocks(
         ScopedLighting noLight(false);
         for (size_t i = 0; i < blocks.size() && drawnArrows < kMaxGhostArrows; i += step) {
             const auto& block = blocks[i];
-            if (block.hasOrientation) {
-                DrawOrientationIndicator(block.coord, block.facing, block.quarterTurn, voxelSize, arrowCol);
+            if (block.hasOrientation || !block.footprint.IsUnit()) {
+                DrawOrientationIndicator(block.coord, block.footprint, block.facing, block.quarterTurn, voxelSize, arrowCol);
                 ++drawnArrows;
             }
         }

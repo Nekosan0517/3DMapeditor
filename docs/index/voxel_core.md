@@ -86,8 +86,8 @@ ChunkIntersectsBoxMinusIgnore(anon):13, RegisterBlockOccupancy:44, UnregisterBlo
 ### `src/core3d/VoxelMapValidation.cpp` (238L) [VoxelMap::]
 ChunkIntersectsBoxWithRemovedMask(anon):14, MarkBoundsInOccupancyMap(anon):40, ValidateBatchMutation:58, VerifyIntegrity:157
 
-### `src/core3d/VoxelOperations.cpp` (225L) [VoxelClipboard::]
-Core3D::FillShapeToDisplayName:8, Core3D::GenerateFillCoords:21, Core3D::BuildFillBlocks:147, Clear:165, CopyFrom:171, RotateY:182, InstantiateAt:198, NormalizeOriginAndDimensions:210
+### `src/core3d/VoxelOperations.cpp` (254L) [VoxelClipboard::]
+Core3D::FillShapeToDisplayName:9, Core3D::GenerateFillCoords:22, Core3D::BuildFillBlocks:148, Clear:194, CopyFrom:200, RotateY:211, InstantiateAt:227, NormalizeOriginAndDimensions:239
 
 ### `src/core3d/VoxelOperations.h` (70L)
 enum VoxelFillShape:11, FillShapeToDisplayName:23, GenerateFillCoords:30, BuildFillBlocks:36, class VoxelClipboard:43
@@ -98,11 +98,11 @@ RotateCoordOnce(anon):14, RotateAxisToDisplayName:29, RotateCoordAroundAxis:38, 
 ### `src/core3d/VoxelOrientation.h` (78L)
 enum RotateAxis:11, struct BlockOrientationBasis:17, RotateAxisToDisplayName:33, RotateCoordAroundAxis:36, OrientationToBasis:39, BasisToOrientation:40, RotateBlockAroundWorldAxis:46, RotateBlockClockwise:53, RotateBlockCounterClockwise:54, StepBlockOrientation:57, RotateBlocksAroundBoundsCenter:65, RotateFaceMaskToWorld:73, ProjectWorldFaceMaskToLocal:76
 
-### `src/core3d/VoxelSelection.cpp` (227L) [VoxelSelection::]
-RefreshPrimaryCoord:7, InvalidateSelectionCache:13, Clear:21, SelectSingle:29, ToggleBlock:38, AddBlock:53, RemoveBlock:59, BeginBox:68, UpdateBox:74, SetBox:82, ClearBox:88, CaptureBlocksInBox:96, PruneMissingBlocks:119, GetBoxBounds:147, GetSelectedBounds:155, GetSelectedCoords:173, CollectSelectedBlocks:179, CaptureSnapshot:206, RestoreSnapshot:215
+### `src/core3d/VoxelSelection.cpp` (246L) [VoxelSelection::]
+RefreshPrimaryCoord:8, InvalidateSelectionCache:14, Clear:22, SelectSingle:30, ToggleBlock:39, AddBlock:54, RemoveBlock:60, BeginBox:69, UpdateBox:75, SetBox:83, ClearBox:89, CaptureBlocksInBox:97, PruneMissingBlocks:120, GetBoxBounds:148, GetSelectedBounds:156, GetSelectedOccupiedBounds:174, GetSelectedCoords:192, CollectSelectedBlocks:198, CaptureSnapshot:225, RestoreSnapshot:234
 
-### `src/core3d/VoxelSelection.h` (84L)
-struct VoxelSelectionSnapshot:13, class VoxelSelection:23 (pub:24, priv:66)
+### `src/core3d/VoxelSelection.h` (85L)
+struct VoxelSelectionSnapshot:13, class VoxelSelection:23 (pub:24, priv:67)
 
 ### `src/core3d/VoxelTransform.h` (120L)
 VoxelToWorldCenter:11, MakeVoxelWorldAABB:19, BoundsToWorldCenter:30, BoundsToWorldAABB:38, GetVoxelWorldMatrix:56, GetVoxelWorldMatrix:84, GetVoxelWorldMatrix:116

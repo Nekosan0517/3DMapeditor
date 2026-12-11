@@ -3,6 +3,7 @@
 #endif
 #include "core3d/VoxelEditor3D.h"
 
+#include "core3d/VoxelFootprint.h"
 #include <tuple>
 
 namespace Core3D {
@@ -103,9 +104,23 @@ void VoxelEditor3D::UpdateHoverTarget() {
     const Ray3D ray = m_camera.ScreenToRay(m_input.GetMouseX(), m_input.GetMouseY());
     m_hoverHit = RaycastVoxelMap(ray, m_voxelMap, m_activeLayerY);
 
+    const BlockDefinition* selectedDef = m_colorPaintMode ? nullptr : GetSelectedBlockDefinition();
+    const BlockFootprint selectedFp = selectedDef ? selectedDef->footprint.Sanitized() : BlockFootprint{};
+
     if (m_hoverHit) {
-        if (m_hoverHit->adjacentCoord.y >= m_activeLayerY && IsCoordEditable(m_hoverHit->adjacentCoord)) {
-            m_hoverPlaceCoord = m_hoverHit->adjacentCoord;
+        if (m_hoverHit->adjacentCoord.y >= m_activeLayerY) {
+            const VoxelCoord candidate = selectedFp.IsUnit()
+                ? m_hoverHit->adjacentCoord
+                : ComputeAdjacentPlacementAnchor(
+                    m_hoverHit->adjacentCoord, m_hoverHit->hitNormal,
+                    selectedFp, m_placementFacing, m_placementTurn);
+            const VoxelBounds candBounds = GetOccupiedBounds(candidate, selectedFp, m_placementFacing, m_placementTurn);
+            if (candBounds.min.y >= m_activeLayerY && IsBoundsEditable(candBounds)) {
+                m_hoverPlaceCoord = candidate;
+            }
+            else {
+                m_hoverPlaceCoord = std::nullopt;
+            }
         }
         else {
             m_hoverPlaceCoord = std::nullopt;
@@ -117,8 +132,9 @@ void VoxelEditor3D::UpdateHoverTarget() {
             m_activeLayerY,
             m_voxelMap.GetVoxelSize(),
             m_gridOptions.gridHalfExtent);
-        if (planeHit && IsCoordEditable(*planeHit)) {
-            m_hoverPlaceCoord = *planeHit;
+        if (planeHit) {
+            const VoxelBounds candBounds = GetOccupiedBounds(*planeHit, selectedFp, m_placementFacing, m_placementTurn);
+            m_hoverPlaceCoord = IsBoundsEditable(candBounds) ? std::optional<VoxelCoord>(*planeHit) : std::nullopt;
         }
         else {
             m_hoverPlaceCoord = std::nullopt;

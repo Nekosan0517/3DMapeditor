@@ -151,6 +151,7 @@ private:
 
     // Bounds & state helpers
     bool IsCoordEditable(const VoxelCoord& coord) const;
+    bool IsBoundsEditable(const VoxelBounds& bounds) const;
     int ClampLayerY(int layerY) const;
     void FilterBlocksToEditBounds(std::vector<VoxelBlock>& blocks) const;
     VoxelCoord ClampMoveDeltaToEditBounds(const VoxelCoord& delta) const;

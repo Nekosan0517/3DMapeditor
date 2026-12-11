@@ -15,12 +15,12 @@ namespace Core3D {
 namespace {
 
 void DrawTranslucentModelIfLoaded(
-    ModelCache& cache, const std::string& modelPath, const VoxelCoord& coord,
+    ModelCache& cache, const std::string& modelPath, const VoxelCoord& coord, BlockFootprint footprint,
     float voxelSize, BlockFacing facing, BlockQuarterTurn turn, int alpha, bool isUserVoxel,
     const ModelPlacementTransform& placement = {}) {
     if (modelPath.empty()) { return; }
     if (const auto model = cache.GetOrLoad(modelPath)) {
-        MATRIX worldMat = GetVoxelWorldMatrix(coord, voxelSize, facing, turn);
+        MATRIX worldMat = GetVoxelWorldMatrix(coord, footprint, voxelSize, facing, turn);
         if (isUserVoxel) {
             if (voxelSize != 1.0f) {
                 worldMat = MMult(MGetScale(VGet(voxelSize, voxelSize, voxelSize)), worldMat);
@@ -34,6 +34,17 @@ void DrawTranslucentModelIfLoaded(
             worldMat = MMult(local, worldMat);
         }
         ModelRenderer::DrawTranslucent(*model, worldMat, alpha);
+    }
+}
+
+void DrawHoverTargetBlock(
+    const VoxelMap& map, const VoxelCoord& hitCoord, float voxelSize, HoverPreviewMode mode) {
+    if (const VoxelBlock* blk = map.FindOccupyingBlock(hitCoord)) {
+        VoxelRenderer3D::DrawHoverPreview(
+            blk->coord, blk->facing, blk->quarterTurn, false, voxelSize, mode, blk->footprint);
+    }
+    else {
+        VoxelRenderer3D::DrawSimpleHoverPreview(hitCoord, voxelSize, mode);
     }
 }
 
@@ -65,7 +76,8 @@ void VoxelEditor3D::RenderEditGrids(float voxelSize) const {
 
 void VoxelEditor3D::RenderToolPreview(float voxelSize, const std::optional<VoxelCoord>& liveSelectEndCoord) {
     const BlockDefinition* selectedDef = m_colorPaintMode ? nullptr : GetSelectedBlockDefinition();
-    const bool selectedHasOrientation = selectedDef ? selectedDef->hasOrientation : false;
+    const BlockFootprint selectedFp = selectedDef ? selectedDef->footprint.Sanitized() : BlockFootprint{};
+    const bool selectedHasOrientation = selectedDef ? (selectedDef->hasOrientation || !selectedFp.IsUnit()) : false;
     if (!(m_toolMode == VoxelToolMode::Move && m_moveTool.isDragging)) { m_previewCache.InvalidateMove(); }
     if (m_toolMode != VoxelToolMode::Paste) { m_previewCache.InvalidatePaste(); }
 
@@ -92,7 +104,8 @@ void VoxelEditor3D::RenderToolPreview(float voxelSize, const std::optional<Voxel
             VoxelRenderer3D::DrawBoundsBox(*fillBounds, voxelSize, GetColor(75, 215, 255), false);
             const VoxelBlock tmpl = MakePlacementTemplateBlock({});
             const EditorPreviewCache::FillKey key{
-                *fillBounds, m_fillTool.state.shape, tmpl.blockId, tmpl.useCustomColor, tmpl.customColor, m_editBounds, true };
+                *fillBounds, m_fillTool.state.shape, tmpl.blockId, tmpl.footprint, tmpl.facing, tmpl.quarterTurn,
+                tmpl.useCustomColor, tmpl.customColor, m_editBounds, true };
             if (!(m_previewCache.fillKey == key)) {
                 m_previewCache.fillKey = key;
                 const VoxelFillShape previewShape =
@@ -104,7 +117,9 @@ void VoxelEditor3D::RenderToolPreview(float voxelSize, const std::optional<Voxel
             VoxelRenderer3D::DrawGhostBlocks(m_previewCache.fillBlocks, m_registry, voxelSize, false);
         }
         else if (m_hoverPlaceCoord) {
-            VoxelRenderer3D::DrawHoverPreview(*m_hoverPlaceCoord, m_placementFacing, m_placementTurn, selectedHasOrientation, voxelSize);
+            VoxelRenderer3D::DrawHoverPreview(
+                *m_hoverPlaceCoord, m_placementFacing, m_placementTurn, selectedHasOrientation, voxelSize,
+                HoverPreviewMode::Normal, selectedFp);
         }
         return;
     }
@@ -127,13 +142,13 @@ void VoxelEditor3D::RenderToolPreview(float voxelSize, const std::optional<Voxel
 
     if (m_toolMode == VoxelToolMode::Select || m_toolMode == VoxelToolMode::Rotate) {
         if (m_hoverHit && !m_rotateOverlay.gizmo.isDragging) {
-            VoxelRenderer3D::DrawSimpleHoverPreview(m_hoverHit->hitCoord, voxelSize, HoverPreviewMode::Select);
+            DrawHoverTargetBlock(m_voxelMap, m_hoverHit->hitCoord, voxelSize, HoverPreviewMode::Select);
         }
         return;
     }
     if (m_toolMode == VoxelToolMode::RangeSelect) {
         if (m_input.IsShiftHeld()) {
-            if (m_hoverHit) { VoxelRenderer3D::DrawSimpleHoverPreview(m_hoverHit->hitCoord, voxelSize, HoverPreviewMode::Select); }
+            if (m_hoverHit) { DrawHoverTargetBlock(m_voxelMap, m_hoverHit->hitCoord, voxelSize, HoverPreviewMode::Select); }
         }
         else if (m_isSelectingBoxSecondCorner && m_selection.GetBoxAnchorA() && liveSelectEndCoord) {
             if (*liveSelectEndCoord != *m_selection.GetBoxAnchorA()) {
@@ -148,10 +163,19 @@ void VoxelEditor3D::RenderToolPreview(float voxelSize, const std::optional<Voxel
     }
     if (!IsPlacementRotateGizmoActive()) {
         if (m_input.IsShiftHeld()) {
-            if (m_hoverHit) { VoxelRenderer3D::DrawSimpleHoverPreview(m_hoverHit->hitCoord, voxelSize, HoverPreviewMode::Delete); }
+            if (m_hoverHit) { DrawHoverTargetBlock(m_voxelMap, m_hoverHit->hitCoord, voxelSize, HoverPreviewMode::Delete); }
         }
         else if (m_hoverPlaceCoord) {
-            VoxelRenderer3D::DrawHoverPreview(*m_hoverPlaceCoord, m_placementFacing, m_placementTurn, selectedHasOrientation, voxelSize);
+            const VoxelBlock previewBlock = MakePlacementTemplateBlock(*m_hoverPlaceCoord);
+            const bool canPlace = m_voxelMap.CanPlaceBlock(previewBlock);
+            if (!selectedFp.IsUnit() && canPlace && selectedDef && !selectedDef->defaultModelPath.empty()) {
+                DrawTranslucentModelIfLoaded(m_modelCache, selectedDef->defaultModelPath, *m_hoverPlaceCoord, selectedFp,
+                    voxelSize, m_placementFacing, m_placementTurn, 145, selectedDef->sourceKind == BlockSourceKind::UserVoxel,
+                    selectedDef->modelTransform);
+            }
+            VoxelRenderer3D::DrawHoverPreview(
+                *m_hoverPlaceCoord, m_placementFacing, m_placementTurn, selectedHasOrientation, voxelSize,
+                canPlace ? HoverPreviewMode::Normal : HoverPreviewMode::Delete, selectedFp);
         }
     }
 }
@@ -162,7 +186,7 @@ void VoxelEditor3D::RenderSelectionBounds(float voxelSize, const std::optional<V
     }
     else if (m_toolMode == VoxelToolMode::Move && m_moveTool.isDragging) {
         auto baseBounds = m_selection.GetBoxBounds();
-        if (!baseBounds) { baseBounds = m_selection.GetSelectedBounds(); }
+        if (!baseBounds) { baseBounds = m_selection.GetSelectedOccupiedBounds(m_voxelMap); }
         if (baseBounds) {
             VoxelRenderer3D::DrawBoundsBox(baseBounds->Translated(m_moveTool.delta), voxelSize, GetColor(95, 255, 165), true);
         }
@@ -170,7 +194,7 @@ void VoxelEditor3D::RenderSelectionBounds(float voxelSize, const std::optional<V
     else {
         auto displayBounds = m_selection.GetBoxBounds();
         if (!displayBounds && (m_toolMode == VoxelToolMode::Move || m_selection.GetSelectedBlockCount() > 1)) {
-            displayBounds = m_selection.GetSelectedBounds();
+            displayBounds = m_selection.GetSelectedOccupiedBounds(m_voxelMap);
         }
         if (displayBounds) { VoxelRenderer3D::DrawBoundsBox(*displayBounds, voxelSize, GetColor(255, 220, 75), false); }
     }
@@ -193,9 +217,11 @@ void VoxelEditor3D::RenderRotateGizmoOverlay() {
         if (gizmo.isDragging && gizmo.snappedQuarterSteps != 0) {
             RotateBlockAroundWorldAxis(previewFacing, previewTurn, gizmo.dragAxis, gizmo.snappedQuarterSteps);
         }
-        if (const BlockDefinition* def = GetSelectedBlockDefinition()) {
+        const BlockDefinition* def = GetSelectedBlockDefinition();
+        const BlockFootprint fp = def ? def->footprint.Sanitized() : BlockFootprint{};
+        if (def) {
             if (!def->defaultModelPath.empty()) {
-                DrawTranslucentModelIfLoaded(m_modelCache, def->defaultModelPath, anchor, voxelSize,
+                DrawTranslucentModelIfLoaded(m_modelCache, def->defaultModelPath, anchor, fp, voxelSize,
                     previewFacing, previewTurn, 185, def->sourceKind == BlockSourceKind::UserVoxel,
                     def->modelTransform);
             }
@@ -207,7 +233,7 @@ void VoxelEditor3D::RenderRotateGizmoOverlay() {
                 VoxelRenderer3D::DrawGhostBlocks({ ghost }, m_registry, voxelSize, false);
             }
         }
-        VoxelRenderer3D::DrawHoverPreview(anchor, previewFacing, previewTurn, true, voxelSize);
+        VoxelRenderer3D::DrawHoverPreview(anchor, previewFacing, previewTurn, true, voxelSize, HoverPreviewMode::Normal, fp);
     }
     else if (gizmo.isDragging && !m_rotateOverlay.previewBaseBlocks.empty()) {
         const int steps = NormalizeQuarterSteps(gizmo.snappedQuarterSteps);
@@ -225,7 +251,7 @@ void VoxelEditor3D::RenderRotateGizmoOverlay() {
             if (m_previewCache.rotatedBlocks.size() == 1) {
                 const VoxelBlock& b = m_previewCache.rotatedBlocks.front();
                 const BlockDefinition* def = m_registry.Find(b.blockId);
-                DrawTranslucentModelIfLoaded(m_modelCache, ResolveBlockModelPath(b, m_registry), b.coord, voxelSize,
+                DrawTranslucentModelIfLoaded(m_modelCache, ResolveBlockModelPath(b, m_registry), b.coord, b.footprint, voxelSize,
                     b.facing, b.quarterTurn, 175, def && def->sourceKind == BlockSourceKind::UserVoxel,
                     def ? def->modelTransform : ModelPlacementTransform{});
             }
@@ -245,7 +271,7 @@ void VoxelEditor3D::RenderScene() {
     m_lastRenderStats = VoxelRenderer3D::DrawVoxelMap(m_voxelMap, m_registry, m_modelCache, m_chunkCache, m_mapRenderOptions);
     RenderEditGrids(voxelSize);
     if (m_selection.HasSelectedBlocks()) {
-        VoxelRenderer3D::DrawSelectedBlocks(m_selection.GetSelectedCoordSet(), voxelSize);
+        VoxelRenderer3D::DrawSelectedBlocks(m_selection.GetSelectedCoordSet(), m_voxelMap, voxelSize);
     }
 
     std::optional<VoxelCoord> liveSelectEndCoord;

@@ -136,6 +136,9 @@ struct EditorPreviewCache {
         VoxelBounds bounds{};
         VoxelFillShape shape = VoxelFillShape::SolidBox;
         std::string blockId;
+        BlockFootprint footprint{};
+        BlockFacing facing = BlockFacing::North;
+        BlockQuarterTurn quarterTurn = BlockQuarterTurn::Deg0;
         bool useCustomColor = false;
         ColorRGB customColor{ 200, 200, 200 };
         std::optional<VoxelBounds> editBounds;

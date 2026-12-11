@@ -4,6 +4,7 @@
 #include "core3d/VoxelEditor3D.h"
 
 #include "core3d/BlockEditorSession.h"
+#include "core3d/VoxelFootprint.h"
 #include "core3d/VoxelOrientation.h"
 #include "core3d/VoxelTransform.h"
 #include <algorithm>
@@ -75,7 +76,7 @@ void VoxelEditor3D::SetColorPaintMode(bool enabled) {
 }
 
 bool VoxelEditor3D::PickColorAt(const VoxelCoord& coord) {
-    auto existing = m_voxelMap.GetBlock(coord);
+    const VoxelBlock* existing = m_voxelMap.FindOccupyingBlock(coord);
     if (!existing) {
         return false;
     }
@@ -194,6 +195,10 @@ bool VoxelEditor3D::IsCoordEditable(const VoxelCoord& coord) const {
     return !m_editBounds || m_editBounds->Contains(coord);
 }
 
+bool VoxelEditor3D::IsBoundsEditable(const VoxelBounds& bounds) const {
+    return !m_editBounds || m_editBounds->Contains(bounds);
+}
+
 VoxelCoord VoxelEditor3D::ClampCoordToEditBounds(const VoxelCoord& coord) const {
     if (!m_editBounds) {
         return coord;
@@ -218,7 +223,7 @@ void VoxelEditor3D::FilterBlocksToEditBounds(std::vector<VoxelBlock>& blocks) co
     }
     blocks.erase(
         std::remove_if(blocks.begin(), blocks.end(), [this](const VoxelBlock& b) {
-            return !m_editBounds->Contains(b.coord);
+            return !m_editBounds->Contains(GetBlockOccupiedBounds(b));
         }),
         blocks.end());
 }
@@ -227,7 +232,7 @@ VoxelCoord VoxelEditor3D::ClampMoveDeltaToEditBounds(const VoxelCoord& delta) co
     if (!m_editBounds) {
         return delta;
     }
-    auto selBounds = m_selection.GetSelectedBounds();
+    auto selBounds = m_selection.GetSelectedOccupiedBounds(m_voxelMap);
     if (!selBounds) {
         return delta;
     }
@@ -250,7 +255,7 @@ size_t VoxelEditor3D::TrimBlocksToEditBounds() {
     }
     std::vector<VoxelCoord> outside;
     for (const auto& [coord, block] : m_voxelMap.GetBlockMap()) {
-        if (!m_editBounds->Contains(coord)) {
+        if (!m_editBounds->Contains(GetBlockOccupiedBounds(block))) {
             outside.push_back(coord);
         }
     }

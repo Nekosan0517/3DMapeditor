@@ -61,11 +61,12 @@ uint8_t ComputeVisibleWorldFaceMaskFromGrid(
 
 void EmitSolidCube(
     CpuMeshAccumulator& acc, std::vector<GpuMeshBuffer>& dstMeshes,
-    const VoxelCoord& coord, float s, uint8_t visibleWorldMask, const ColorRGB& color) {
+    const VoxelCoord& coord, const VoxelBounds& bounds, float s, uint8_t visibleWorldMask, const ColorRGB& color) {
 
     const float half = s * 0.5f;
-    const float cx = static_cast<float>(coord.x) * s, cy = static_cast<float>(coord.y) * s, cz = static_cast<float>(coord.z) * s;
-    const float xs[2] = { cx - half, cx + half }, ys[2] = { cy - half, cy + half }, zs[2] = { cz - half, cz + half };
+    VECTOR bMin{}, bMax{};
+    BoundsToWorldAABB(bounds, s, half, bMin, bMax);
+    const float xs[2] = { bMin.x, bMax.x }, ys[2] = { bMin.y, bMax.y }, zs[2] = { bMin.z, bMax.z };
     const COLOR_U8 dif = GetColorU8(color.r, color.g, color.b, 255), spc = GetColorU8(40, 40, 40, 255);
 
     for (uint8_t wf = 0; wf < 6; ++wf) {
@@ -148,7 +149,7 @@ void EmitModelOrUserVoxel(
     std::vector<ChunkUserVoxelInstance>& dstEmissiveInstances,
     ChunkRenderData& outData) {
 
-    MATRIX world = GetVoxelWorldMatrix(coord, s, block.facing, block.quarterTurn);
+    MATRIX world = GetVoxelWorldMatrix(coord, block.footprint, s, block.facing, block.quarterTurn);
     if (!vis.isUserVoxel) {
         MATRIX local = vis.localMatrix;
         if (s != 1.0f) {
@@ -191,10 +192,10 @@ void AppendArrowPrism(CpuMeshAccumulator& acc, std::vector<GpuMeshBuffer>& dstMe
 
 void AppendOrientationArrow(
     CpuMeshAccumulator& acc, std::vector<GpuMeshBuffer>& dstMeshes,
-    const VoxelCoord& coord, BlockFacing facing, BlockQuarterTurn quarterTurn, float s) {
+    const VoxelCoord& coord, BlockFootprint footprint, BlockFacing facing, BlockQuarterTurn quarterTurn, float s) {
 
     using namespace OrientationArrowLayout;
-    const MATRIX w = GetVoxelWorldMatrix(coord, s, facing, quarterTurn);
+    const MATRIX w = GetVoxelWorldMatrix(coord, footprint, s, facing, quarterTurn);
     const float stem = s * kStemLenRatio, headZ = s * kHeadBaseRatio;
     const float sh = s * kPrismShaftHalfWidthRatio, hh = s * kPrismHeadHalfWidthRatio, up = s * kUpMarkerLenRatio;
     const COLOR_U8 yellow = GetColorU8(kChunkArrowColor.r, kChunkArrowColor.g, kChunkArrowColor.b, 255);
@@ -265,7 +266,9 @@ bool BuildChunk(
             const VoxelBlock* block = map.FindBlock(coord);
             if (!block) continue;
             const ResolvedBlockVisual& vis = ResolveBlockVisualRef(*block, registry, modelCache, visualCache, scratchVis);
-            opaqueGrid[PaddedIndex(lx, ly, lz)] = RotateFaceMaskToWorld(vis.localOpaqueFaceMask, block->facing, block->quarterTurn);
+            opaqueGrid[PaddedIndex(lx, ly, lz)] = block->footprint.IsUnit()
+                ? RotateFaceMaskToWorld(vis.localOpaqueFaceMask, block->facing, block->quarterTurn)
+                : 0u;
             activeBlocks.push_back({ lx, ly, lz, coord, block });
         }
     }
@@ -289,7 +292,9 @@ bool BuildChunk(
                 const VoxelBlock* nb = map.FindBlock({ nBaseX + np[0], nBaseY + np[1], nBaseZ + np[2] });
                 if (!nb) continue;
                 const ResolvedBlockVisual& nVis = ResolveBlockVisualRef(*nb, registry, modelCache, visualCache, scratchVis);
-                opaqueGrid[PaddedIndex(dp[0], dp[1], dp[2])] = RotateFaceMaskToWorld(nVis.localOpaqueFaceMask, nb->facing, nb->quarterTurn);
+                opaqueGrid[PaddedIndex(dp[0], dp[1], dp[2])] = nb->footprint.IsUnit()
+                    ? RotateFaceMaskToWorld(nVis.localOpaqueFaceMask, nb->facing, nb->quarterTurn)
+                    : 0u;
             }
         }
     }
@@ -302,18 +307,32 @@ bool BuildChunk(
             (vis.model && !vis.model->localLights.empty() && vis.light.intensity > 1e-4f && vis.light.range > 1e-4f)) {
             ++outData.lightSourceCount;
         }
-        const uint8_t visibleWorldMask = ComputeVisibleWorldFaceMaskFromGrid(entry.lx, entry.ly, entry.lz, opaqueGrid);
+        const bool isUnit = block->footprint.IsUnit();
+        const VoxelBounds occBounds = isUnit ? VoxelBounds{ coord, coord } : GetBlockOccupiedBounds(*block);
+        if (!isUnit) {
+            VECTOR bMin{}, bMax{};
+            BoundsToWorldAABB(occBounds, s, s * 0.75f, bMin, bMax);
+            outData.worldMin.x = (std::min)(outData.worldMin.x, bMin.x);
+            outData.worldMin.y = (std::min)(outData.worldMin.y, bMin.y);
+            outData.worldMin.z = (std::min)(outData.worldMin.z, bMin.z);
+            outData.worldMax.x = (std::max)(outData.worldMax.x, bMax.x);
+            outData.worldMax.y = (std::max)(outData.worldMax.y, bMax.y);
+            outData.worldMax.z = (std::max)(outData.worldMax.z, bMax.z);
+        }
+        const uint8_t visibleWorldMask = isUnit
+            ? ComputeVisibleWorldFaceMaskFromGrid(entry.lx, entry.ly, entry.lz, opaqueGrid)
+            : kAllVoxelFacesMask;
 
         if (block->hasOrientation && visibleWorldMask != 0) {
-            AppendOrientationArrow(orientationAcc, outData.orientationMeshes, coord, block->facing, block->quarterTurn, s);
+            AppendOrientationArrow(orientationAcc, outData.orientationMeshes, coord, block->footprint, block->facing, block->quarterTurn, s);
         }
         if (vis.isOpaqueSolidCube) {
             if (visibleWorldMask != 0) {
                 if (vis.isEmissive) {
-                    EmitSolidCube(emissiveSolidAcc, outData.emissiveSolidMeshes, coord, s, visibleWorldMask, vis.solidColor);
+                    EmitSolidCube(emissiveSolidAcc, outData.emissiveSolidMeshes, coord, occBounds, s, visibleWorldMask, vis.solidColor);
                 }
                 else {
-                    EmitSolidCube(solidAcc, outData.solidMeshes, coord, s, visibleWorldMask, vis.solidColor);
+                    EmitSolidCube(solidAcc, outData.solidMeshes, coord, occBounds, s, visibleWorldMask, vis.solidColor);
                 }
             }
         }

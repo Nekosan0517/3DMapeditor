@@ -156,14 +156,22 @@ BlockRowResult DrawBlockDefinitionRow(
 
     const bool isUserModel = (def.sourceKind == BlockSourceKind::UserModel);
     const bool isLit = (def.light.enabled || def.hasEmissiveCells);
+    const BlockFootprint fp = def.footprint.Sanitized();
+    const bool isMulti = !fp.IsUnit();
     char labelBuf[256];
     const char* labelPtr = def.displayName.c_str();
-    if (isUserModel || isLit) {
+    if (isUserModel || isLit || isMulti) {
+        char fpBuf[32] = "";
+        if (isMulti) {
+            std::snprintf(fpBuf, sizeof(fpBuf), " [%ux%ux%u]",
+                static_cast<unsigned>(fp.x), static_cast<unsigned>(fp.y), static_cast<unsigned>(fp.z));
+        }
         std::snprintf(
             labelBuf,
             sizeof(labelBuf),
-            "%s%s%s",
+            "%s%s%s%s",
             def.displayName.c_str(),
+            fpBuf,
             isUserModel ? " [3D]" : "",
             isLit ? " [光]" : "");
         labelPtr = labelBuf;

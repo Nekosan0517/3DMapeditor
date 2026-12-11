@@ -42,7 +42,16 @@ bool VoxelEditor3D::ApplyFill() {
     auto blocks = BuildFillBlocks(*bounds, shape, tmpl, &truncated);
     FilterBlocksToEditBounds(blocks);
     if (blocks.empty()) {
-        m_statusMessage = "一括配置: 編集範囲内に配置対象がありません";
+        m_statusMessage = tmpl.footprint.IsUnit()
+            ? "一括配置: 編集範囲内に配置対象がありません"
+            : ("一括配置失敗: 指定範囲がブロックサイズ (" + FormatFootprint(tmpl.footprint) + ") より小さいか範囲外です");
+        return false;
+    }
+
+    const BatchValidationResult val = m_voxelMap.ValidateBatchMutation(blocks, {});
+    if (!val.valid) {
+        m_statusMessage = "一括配置失敗: 既存ブロックと重なります (" +
+            std::to_string(val.mapConflictCount + val.selfConflictCount) + " 件衝突)";
         return false;
     }
 
@@ -70,7 +79,7 @@ bool VoxelEditor3D::ClearFillRegion() {
         return false;
     }
 
-    const std::vector<VoxelCoord> toRemove = m_voxelMap.GetCoordsInBounds(*bounds);
+    const std::vector<VoxelCoord> toRemove = m_voxelMap.GetAnchorsInBounds(*bounds);
 
     if (toRemove.empty()) {
         m_statusMessage = "範囲消去: 範囲内にブロックがありません";

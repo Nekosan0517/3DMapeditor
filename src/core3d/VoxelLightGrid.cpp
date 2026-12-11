@@ -5,6 +5,7 @@
 
 #include "core3d/BlockVisualResolver.h"
 #include "core3d/VoxelFaceTable.h"
+#include "core3d/VoxelFootprint.h"
 #include "core3d/VoxelOrientation.h"
 #include <algorithm>
 #include <bit>
@@ -85,11 +86,14 @@ void VoxelLightGrid::Build(
 
                 const ResolvedBlockVisual& vis = ResolveBlockVisualRef(*block, registry, modelCache, visualCache, scratchVis);
                 if (computePropagation) {
-                    const uint8_t worldMask = RotateFaceMaskToWorld(vis.localOpaqueFaceMask, block->facing, block->quarterTurn);
+                    const VoxelBounds occBounds = GetBlockOccupiedBounds(*block);
+                    const uint8_t worldMask = block->footprint.IsUnit()
+                        ? RotateFaceMaskToWorld(vis.localOpaqueFaceMask, block->facing, block->quarterTurn)
+                        : 0u;
                     if (worldMask != 0u) m_faceMasks.emplace(coord, worldMask);
-                    minBound.x = (std::min)(minBound.x, coord.x); maxBound.x = (std::max)(maxBound.x, coord.x);
-                    minBound.y = (std::min)(minBound.y, coord.y); maxBound.y = (std::max)(maxBound.y, coord.y);
-                    minBound.z = (std::min)(minBound.z, coord.z); maxBound.z = (std::max)(maxBound.z, coord.z);
+                    minBound.x = (std::min)(minBound.x, occBounds.min.x); maxBound.x = (std::max)(maxBound.x, occBounds.max.x);
+                    minBound.y = (std::min)(minBound.y, occBounds.min.y); maxBound.y = (std::max)(maxBound.y, occBounds.max.y);
+                    minBound.z = (std::min)(minBound.z, occBounds.min.z); maxBound.z = (std::max)(maxBound.z, occBounds.max.z);
                 }
 
                 if (vis.isEmissive && vis.light.intensity > 1e-4f && vis.light.range > 1e-4f) {

@@ -1,5 +1,6 @@
 #include "core3d/VoxelOperations.h"
 
+#include "core3d/VoxelFootprint.h"
 #include "core3d/VoxelOrientation.h"
 #include <algorithm>
 
@@ -150,13 +151,41 @@ std::vector<VoxelBlock> BuildFillBlocks(
     const VoxelBlock& templateBlock,
     bool* outTruncated) {
 
-    auto coords = GenerateFillCoords(bounds, shape, outTruncated);
-    std::vector<VoxelBlock> blocks;
-    blocks.reserve(coords.size());
+    const BlockFootprint fp = templateBlock.footprint.Sanitized();
+    if (fp.IsUnit()) {
+        auto coords = GenerateFillCoords(bounds, shape, outTruncated);
+        std::vector<VoxelBlock> blocks;
+        blocks.reserve(coords.size());
+        for (const auto& coord : coords) {
+            VoxelBlock b = templateBlock;
+            b.coord = coord;
+            blocks.push_back(std::move(b));
+        }
+        return blocks;
+    }
 
-    for (const auto& coord : coords) {
+    const VoxelCoord step = GetRotatedFootprintSize(fp, templateBlock.facing, templateBlock.quarterTurn);
+    const VoxelCoord span = bounds.GetSize();
+    const int nx = (step.x > 0) ? (span.x / step.x) : 0;
+    const int ny = (step.y > 0) ? (span.y / step.y) : 0;
+    const int nz = (step.z > 0) ? (span.z / step.z) : 0;
+    if (nx <= 0 || ny <= 0 || nz <= 0) {
+        if (outTruncated) *outTruncated = false;
+        return {};
+    }
+
+    const VoxelBounds tiledBounds{ { 0, 0, 0 }, { nx - 1, ny - 1, nz - 1 } };
+    auto tileCoords = GenerateFillCoords(tiledBounds, shape, outTruncated);
+    std::vector<VoxelBlock> blocks;
+    blocks.reserve(tileCoords.size());
+    for (const auto& tc : tileCoords) {
         VoxelBlock b = templateBlock;
-        b.coord = coord;
+        b.footprint = fp;
+        b.coord = {
+            bounds.min.x + tc.x * step.x,
+            bounds.min.y + tc.y * step.y,
+            bounds.min.z + tc.z * step.z
+        };
         blocks.push_back(std::move(b));
     }
     return blocks;

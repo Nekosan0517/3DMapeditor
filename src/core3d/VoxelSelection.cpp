@@ -1,5 +1,6 @@
 #include "core3d/VoxelSelection.h"
 
+#include "core3d/VoxelFootprint.h"
 #include <algorithm>
 
 namespace Core3D {
@@ -168,6 +169,24 @@ std::optional<VoxelBounds> VoxelSelection::GetSelectedBounds() const {
     }
     m_cachedBounds = bounds;
     return m_cachedBounds;
+}
+
+std::optional<VoxelBounds> VoxelSelection::GetSelectedOccupiedBounds(const VoxelMap& map) const {
+    if (m_selectedCoords.empty()) {
+        return std::nullopt;
+    }
+    std::optional<VoxelBounds> bounds;
+    for (const auto& coord : m_selectedCoords) {
+        const VoxelBlock* blk = map.FindBlock(coord);
+        const VoxelBounds b = blk ? GetBlockOccupiedBounds(*blk) : VoxelBounds{ coord, coord };
+        if (!bounds) {
+            bounds = b;
+        }
+        else {
+            bounds->Expand(b);
+        }
+    }
+    return bounds;
 }
 
 std::vector<VoxelCoord> VoxelSelection::GetSelectedCoords() const {

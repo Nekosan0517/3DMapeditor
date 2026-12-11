@@ -93,12 +93,15 @@ bool VoxelEditor3D::TryGetRotateGizmoTransform(
     }
     const float voxelSize = m_voxelMap.GetVoxelSize();
     if (IsPlacementRotateGizmoActive()) {
-        outBounds = VoxelBounds{ m_rotateOverlay.placementAnchor, m_rotateOverlay.placementAnchor };
-        outCenter = VoxelToWorldCenter(m_rotateOverlay.placementAnchor, voxelSize);
-        outRadius = VoxelRotateGizmo::ComputeRadius(std::nullopt, voxelSize);
+        const BlockDefinition* def = GetSelectedBlockDefinition();
+        const BlockFootprint fp = def ? def->footprint.Sanitized() : BlockFootprint{};
+        outBounds = GetOccupiedBounds(m_rotateOverlay.placementAnchor, fp, m_placementFacing, m_placementTurn);
+        outCenter = BoundsToWorldCenter(outBounds, voxelSize);
+        outRadius = VoxelRotateGizmo::ComputeRadius(
+            fp.IsUnit() ? std::nullopt : std::optional<VoxelBounds>(outBounds), voxelSize);
         return true;
     }
-    auto bounds = m_selection.GetSelectedBounds();
+    auto bounds = m_selection.GetSelectedOccupiedBounds(m_voxelMap);
     if (!bounds) {
         return false;
     }
@@ -211,7 +214,7 @@ bool VoxelEditor3D::RotateSelectedBlocksAroundAxis(RotateAxis axis, int quarterS
 
     m_selection.PruneMissingBlocks(m_voxelMap);
     auto blocks = m_selection.CollectSelectedBlocks(m_voxelMap);
-    auto bounds = m_selection.GetSelectedBounds();
+    auto bounds = VoxelBounds::FromBlocks(blocks);
     if (blocks.empty() || !bounds) {
         return false;
     }
@@ -220,10 +223,18 @@ bool VoxelEditor3D::RotateSelectedBlocksAroundAxis(RotateAxis axis, int quarterS
     auto rotatedBlocks = RotateBlocksAroundBoundsCenter(blocks, *bounds, axis, steps, !m_colorPaintMode);
 
     for (const auto& b : rotatedBlocks) {
-        if (!IsCoordEditable(b.coord)) {
+        VoxelBounds occBounds;
+        if (!TryComputeOccupiedBounds(b.coord, b.footprint, b.facing, b.quarterTurn, occBounds) ||
+            !IsBoundsEditable(occBounds)) {
             m_statusMessage = "回転失敗: 編集範囲の外に出るため回転できません";
             return false;
         }
+    }
+
+    const BatchValidationResult val = m_voxelMap.ValidateBatchMutation(rotatedBlocks, oldCoords);
+    if (!val.valid) {
+        m_statusMessage = "回転失敗: 他のブロックと重なるため回転できません";
+        return false;
     }
 
     const std::string label = std::string(RotateAxisToDisplayName(axis)) +

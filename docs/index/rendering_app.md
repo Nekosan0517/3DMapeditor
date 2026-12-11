@@ -101,8 +101,8 @@ SafeNorm(anon):16, RingPoint(anon):21, RingTangent(anon):25, ComputeBillboardSid
 ### `src/core3d/ModelTransformGizmoRotate.cpp` (231L) [Core3D::ModelTransformGizmo::Detail::]
 WrapAnglePi(anon):18, RingPoint(anon):24, RingTangent(anon):28, ComputeScreenEllipseAngle(anon):32, BuildRotationMatrixXYZ(anon):64, BuildSingleAxisRotation(anon):72, DecomposeRotationMatrixXYZ(anon):82, HitTestRotate:102, BeginRotateDrag:143, UpdateRotateDrag:188
 
-### `src/core3d/VoxelChunkMeshBuilder.cpp` (350L)
-PaddedIndex(anon):24, struct CpuMeshAccumulator:28, ComputeVisibleWorldFaceMaskFromGrid(anon):47, EmitSolidCube(anon):62, AppendTransformedMeshListMasked(anon):88, CountVisibleVertices(anon):116, EmitUserVoxelMeshList(anon):124, EmitModelOrUserVoxel(anon):142, AppendArrowPrism(anon):183, AppendOrientationArrow(anon):192, Core3D::VoxelChunkMeshBuilder::BuildChunk:226
+### `src/core3d/VoxelChunkMeshBuilder.cpp` (369L)
+PaddedIndex(anon):24, struct CpuMeshAccumulator:28, ComputeVisibleWorldFaceMaskFromGrid(anon):47, EmitSolidCube(anon):62, AppendTransformedMeshListMasked(anon):89, CountVisibleVertices(anon):117, EmitUserVoxelMeshList(anon):125, EmitModelOrUserVoxel(anon):143, AppendArrowPrism(anon):184, AppendOrientationArrow(anon):193, Core3D::VoxelChunkMeshBuilder::BuildChunk:227
 
 ### `src/core3d/VoxelChunkMeshBuilder.h` (23L)
 ns VoxelChunkMeshBuilder:10, BuildChunk:13
@@ -128,8 +128,8 @@ ComputeDirectionalShade(anon):16, VecToFaceDir(anon):25, DominantWorldFace(anon)
 ### `src/core3d/VoxelLightBaker.h` (42L)
 enum LightingDisplayMode:11, struct ChunkBuildLightingParams:16, ns VoxelLightBaker:24, BakeBlockVertices:26, BakeSolidCubeFace:33
 
-### `src/core3d/VoxelLightGrid.cpp` (337L) [VoxelLightGrid::]
-BlendChannel(anon):25, LightDiffers(anon):29, MarkCellNeighborhoodChunks(anon):33, Clear:51, Build:58, PropagateDirectAndIndirect:137, GetCellLight:284, GetFaceMask:289, CollectChangedChunks:294, HasAnyLightSourceInChunks:306
+### `src/core3d/VoxelLightGrid.cpp` (341L) [VoxelLightGrid::]
+BlendChannel(anon):26, LightDiffers(anon):30, MarkCellNeighborhoodChunks(anon):34, Clear:52, Build:59, PropagateDirectAndIndirect:141, GetCellLight:288, GetFaceMask:293, CollectChangedChunks:298, HasAnyLightSourceInChunks:310
 
 ### `src/core3d/VoxelLightGrid.h` (69L)
 struct LightRGB:14, struct GridLightSource:20, class VoxelLightGrid:29
@@ -137,8 +137,8 @@ struct LightRGB:14, struct GridLightSource:20, class VoxelLightGrid:29
 ### `src/core3d/VoxelLightRooms.cpp` (141L)
 BlendRoomAmbientChannel(anon):24, SoftCapRoomAmbient(anon):28, VoxelLightGrid::PropagateEnclosedRooms:34
 
-### `src/core3d/VoxelPreviewRenderer.cpp` (232L) [VoxelRenderer3D::]
-DrawOrientationIndicator(anon):16, DrawHoverPreview:48, DrawSimpleHoverPreview:74, DrawSelectedBlocks:82, DrawBoundsBox:132, DrawGhostBlocks:151
+### `src/core3d/VoxelPreviewRenderer.cpp` (286L) [VoxelRenderer3D::]
+DrawOrientationIndicator(anon):17, DrawHoverPreview:50, DrawSimpleHoverPreview:84, DrawSelectedBlocks:92, DrawSelectedBlocks:128, DrawBoundsBox:178, DrawGhostBlocks:197
 
 ### `src/core3d/VoxelRaycast.cpp` (196L) [Core3D::]
 struct DdaState:17, IntersectRayAABB(anon):26, MakeRaycastHit(anon):61, InitDdaState(anon):65, StepDda(anon):101, RaycastVoxelMap:116, RaycastEditPlane:153, RaycastHorizontalPlaneAtOrigin:157, ShouldUseXYVerticalPlane:173, RaycastVerticalHeight:178
@@ -149,8 +149,8 @@ struct VoxelRaycastHit:10, RaycastVoxelMap:19, RaycastEditPlane:24, RaycastHoriz
 ### `src/core3d/VoxelRenderer3D.cpp` (123L) [VoxelRenderer3D::]
 struct RenderResources:13, GetRenderResources(anon):62, GetScratchBatch:69, GetWireframeTextureHandle:73, Begin3DPass:77, End3DPass:94, Shutdown:100, DrawVoxelMap:104
 
-### `src/core3d/VoxelRenderer3D.h` (79L)
-struct VoxelMapRenderOptions:14, enum HoverPreviewMode:22, class VoxelRenderer3D:29
+### `src/core3d/VoxelRenderer3D.h` (85L)
+struct VoxelMapRenderOptions:14, enum HoverPreviewMode:22, class VoxelRenderer3D:29 (pub:30, priv:81)
 
 ### `src/core3d/VoxelReplaceUI.cpp` (239L)
 struct ReplaceUiState:20, FormatBlockOptionLabel(anon):36, EnsureValidBlockIds(anon):43, DrawBlockSelectorCombo(anon):69, GetCachedMatchCount(anon):116, DrawScopeSummary(anon):142, Core3D::VoxelReplaceUI::DrawBlockReplaceSection:170

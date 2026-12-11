@@ -45,7 +45,8 @@ public:
         BlockQuarterTurn quarterTurn,
         bool hasOrientation,
         float voxelSize,
-        HoverPreviewMode mode = HoverPreviewMode::Normal);
+        HoverPreviewMode mode = HoverPreviewMode::Normal,
+        BlockFootprint footprint = {});
 
     static void DrawSimpleHoverPreview(
         const VoxelCoord& coord,
@@ -54,6 +55,11 @@ public:
 
     static void DrawSelectedBlocks(
         const std::unordered_set<VoxelCoord, VoxelCoordHash>& coords,
+        float voxelSize);
+
+    static void DrawSelectedBlocks(
+        const std::unordered_set<VoxelCoord, VoxelCoordHash>& coords,
+        const VoxelMap& map,
         float voxelSize);
 
     static void DrawBoundsBox(

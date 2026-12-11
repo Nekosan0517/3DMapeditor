@@ -59,6 +59,13 @@ bool VoxelEditor3D::PasteAt(const VoxelCoord& anchorCoord) {
         return false;
     }
 
+    const BatchValidationResult val = m_voxelMap.ValidateBatchMutation(placed, {});
+    if (!val.valid) {
+        m_statusMessage = "貼付失敗: 他のブロックと重なるため貼り付けできません (" +
+            std::to_string(val.mapConflictCount + val.selfConflictCount) + " 件衝突)";
+        return false;
+    }
+
     if (CommitMapMutations("貼付 (" + std::to_string(placed.size()) + "個)", placed, {}, ClearSelectionInSnapshot)) {
         m_statusMessage = std::to_string(placed.size()) + " 個を " + FormatCoord(anchorCoord) + " に貼付";
         return true;
