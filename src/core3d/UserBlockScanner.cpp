@@ -59,6 +59,9 @@ UserBlockScanner::CachedEntry UserBlockScanner::BuildVoxelEntryFromAsset(
     def.category = ExtractCategoryFromRelativeSlash(relSlash);
     def.sourceFilePath = fullPathUtf8;
     def.light = asset.light;
+    def.hasEmissiveCells = std::any_of(
+        asset.voxels.begin(), asset.voxels.end(),
+        [](const VoxelBlockCell& c) { return c.emissive; });
     return entry;
 }
 

@@ -16,6 +16,7 @@ struct VoxelMapRenderOptions {
     bool showOrientationIndicators = true;
     LightingDisplayMode lightingMode = LightingDisplayMode::EmissiveOnly;
     float ambientBrightness = 1.0f; // 0.05 (night) .. 1.0 (day)
+    bool forceAllEmissive = false;  // Preview toggle used by Block Editor when whole-block light is enabled
 };
 
 enum class HoverPreviewMode {

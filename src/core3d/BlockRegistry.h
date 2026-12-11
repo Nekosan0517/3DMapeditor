@@ -30,6 +30,7 @@ struct BlockDefinition {
     std::string category;
     std::string sourceFilePath;
     BlockLightSpec light{};
+    bool hasEmissiveCells = false;
 
     bool operator==(const BlockDefinition&) const = default;
 };

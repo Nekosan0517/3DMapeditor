@@ -109,11 +109,14 @@ VoxelRenderStats VoxelRenderer3D::DrawVoxelMap(
     const VoxelMapRenderOptions& options) {
 
     VoxelRenderStats stats{};
-    chunkCache.Sync(map, registry, modelCache, options.lightingMode, options.ambientBrightness);
+    const LightingDisplayMode effectiveMode = options.forceAllEmissive
+        ? LightingDisplayMode::EmissiveOnly
+        : options.lightingMode;
+    chunkCache.Sync(map, registry, modelCache, effectiveMode, options.ambientBrightness);
 
     const int solidGraph = options.showWireframe ? GetWireframeTextureHandle() : DX_NONE_GRAPH;
     ScopedDrawMode drawMode(DX_DRAWMODE_BILINEAR, solidGraph != DX_NONE_GRAPH);
-    chunkCache.Draw(solidGraph, options.showOrientationIndicators, options.lightingMode, stats);
+    chunkCache.Draw(solidGraph, options.showOrientationIndicators, effectiveMode, stats, options.forceAllEmissive);
     return stats;
 }
 

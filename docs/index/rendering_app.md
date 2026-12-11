@@ -71,11 +71,11 @@ struct CpuMeshAccumulator:22, ComputeVisibleWorldFaceMask(anon):44, EmitSolidCub
 ### `src/core3d/VoxelChunkMeshBuilder.h` (23L)
 ns VoxelChunkMeshBuilder:10, BuildChunk:13
 
-### `src/core3d/VoxelChunkMeshCache.cpp` (292L) [VoxelChunkRenderCache::]
+### `src/core3d/VoxelChunkMeshCache.cpp` (293L) [VoxelChunkRenderCache::]
 DrawSubMeshList(anon):18, DrawUserVoxelInstances(anon):31, ~VoxelChunkRenderCache:51, Release:55, Sync:64, RebuildChunk:157, Draw:193
 
-### `src/core3d/VoxelChunkMeshCache.h` (99L)
-struct VoxelRenderStats:16, struct ChunkModelInstance:25, struct ChunkUserVoxelInstance:30, struct ChunkRenderData:37, class VoxelChunkRenderCache:51 (pub:52, priv:77)
+### `src/core3d/VoxelChunkMeshCache.h` (100L)
+struct VoxelRenderStats:16, struct ChunkModelInstance:25, struct ChunkUserVoxelInstance:30, struct ChunkRenderData:37, class VoxelChunkRenderCache:51 (pub:52, priv:78)
 
 ### `src/core3d/VoxelFaceTable.h` (41L)
 struct VoxelFaceSpec:10
@@ -101,11 +101,11 @@ struct DdaState:17, IntersectRayAABB(anon):26, MakeRaycastHit(anon):61, InitDdaS
 ### `src/core3d/VoxelRaycast.h` (46L)
 struct VoxelRaycastHit:10, RaycastVoxelMap:19, RaycastEditPlane:24, RaycastHorizontalPlaneAtOrigin:30, ShouldUseXYVerticalPlane:36, RaycastVerticalHeight:38
 
-### `src/core3d/VoxelRenderer3D.cpp` (120L) [VoxelRenderer3D::]
+### `src/core3d/VoxelRenderer3D.cpp` (123L) [VoxelRenderer3D::]
 struct RenderResources:13, GetRenderResources(anon):62, GetScratchBatch:69, GetWireframeTextureHandle:73, Begin3DPass:77, End3DPass:94, Shutdown:100, DrawVoxelMap:104
 
-### `src/core3d/VoxelRenderer3D.h` (78L)
-struct VoxelMapRenderOptions:14, enum HoverPreviewMode:21, class VoxelRenderer3D:28
+### `src/core3d/VoxelRenderer3D.h` (79L)
+struct VoxelMapRenderOptions:14, enum HoverPreviewMode:22, class VoxelRenderer3D:29
 
 ### `src/core3d/VoxelRotateGizmo.cpp` (228L) [Core3D::VoxelRotateGizmo::]
 WrapAnglePi(anon):17, ComputeScreenEllipseAngle(anon):25, DistanceSqPointToSegment2D(anon):57, GetAxisBasis:78, ComputeRadius:95, HitTest:106, BeginDrag:149, UpdateDrag:199

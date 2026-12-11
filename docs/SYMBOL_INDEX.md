@@ -7,8 +7,8 @@
 | Module | Files | Total Lines |
 |--------|------:|------------:|
 | `src/app/` | 6 | 331 |
-| `src/core3d/` | 97 | 12549 |
-| **Total** | **103** | **12880** |
+| `src/core3d/` | 97 | 12560 |
+| **Total** | **103** | **12891** |
 
 ## Split Indexes
 
@@ -30,12 +30,12 @@
 | `src/app/Win.cpp` | 95 | [`index/rendering_app.md`](index/rendering_app.md) |
 | `src/core3d/BlockEditorSession.cpp` | 248 | [`index/editor.md`](index/editor.md) |
 | `src/core3d/BlockEditorSession.h` | 79 | [`index/editor.md`](index/editor.md) |
-| `src/core3d/BlockEditorUI.cpp` | 262 | [`index/editor.md`](index/editor.md) |
+| `src/core3d/BlockEditorUI.cpp` | 263 | [`index/editor.md`](index/editor.md) |
 | `src/core3d/BlockEditorUI.h` | 22 | [`index/editor.md`](index/editor.md) |
 | `src/core3d/BlockNameValidator.cpp` | 149 | [`index/voxel_core.md`](index/voxel_core.md) |
 | `src/core3d/BlockNameValidator.h` | 21 | [`index/voxel_core.md`](index/voxel_core.md) |
 | `src/core3d/BlockRegistry.cpp` | 111 | [`index/voxel_core.md`](index/voxel_core.md) |
-| `src/core3d/BlockRegistry.h` | 63 | [`index/voxel_core.md`](index/voxel_core.md) |
+| `src/core3d/BlockRegistry.h` | 64 | [`index/voxel_core.md`](index/voxel_core.md) |
 | `src/core3d/BlockVisualResolver.cpp` | 106 | [`index/rendering_app.md`](index/rendering_app.md) |
 | `src/core3d/BlockVisualResolver.h` | 54 | [`index/rendering_app.md`](index/rendering_app.md) |
 | `src/core3d/Camera3D.cpp` | 164 | [`index/rendering_app.md`](index/rendering_app.md) |
@@ -71,7 +71,7 @@
 | `src/core3d/PathUtils.h` | 39 | [`index/voxel_core.md`](index/voxel_core.md) |
 | `src/core3d/UserBlockManager.cpp` | 194 | [`index/voxel_core.md`](index/voxel_core.md) |
 | `src/core3d/UserBlockManager.h` | 76 | [`index/voxel_core.md`](index/voxel_core.md) |
-| `src/core3d/UserBlockScanner.cpp` | 249 | [`index/voxel_core.md`](index/voxel_core.md) |
+| `src/core3d/UserBlockScanner.cpp` | 252 | [`index/voxel_core.md`](index/voxel_core.md) |
 | `src/core3d/UserBlockScanner.h` | 85 | [`index/voxel_core.md`](index/voxel_core.md) |
 | `src/core3d/VoxelBlockAsset.cpp` | 164 | [`index/voxel_core.md`](index/voxel_core.md) |
 | `src/core3d/VoxelBlockAsset.h` | 47 | [`index/voxel_core.md`](index/voxel_core.md) |
@@ -81,8 +81,8 @@
 | `src/core3d/VoxelBounds.h` | 28 | [`index/voxel_core.md`](index/voxel_core.md) |
 | `src/core3d/VoxelChunkMeshBuilder.cpp` | 295 | [`index/rendering_app.md`](index/rendering_app.md) |
 | `src/core3d/VoxelChunkMeshBuilder.h` | 23 | [`index/rendering_app.md`](index/rendering_app.md) |
-| `src/core3d/VoxelChunkMeshCache.cpp` | 292 | [`index/rendering_app.md`](index/rendering_app.md) |
-| `src/core3d/VoxelChunkMeshCache.h` | 99 | [`index/rendering_app.md`](index/rendering_app.md) |
+| `src/core3d/VoxelChunkMeshCache.cpp` | 293 | [`index/rendering_app.md`](index/rendering_app.md) |
+| `src/core3d/VoxelChunkMeshCache.h` | 100 | [`index/rendering_app.md`](index/rendering_app.md) |
 | `src/core3d/VoxelEditor3D.cpp` | 179 | [`index/editor.md`](index/editor.md) |
 | `src/core3d/VoxelEditor3D.h` | 248 | [`index/editor.md`](index/editor.md) |
 | `src/core3d/VoxelEditorActions.cpp` | 251 | [`index/editor.md`](index/editor.md) |
@@ -114,8 +114,8 @@
 | `src/core3d/VoxelPreviewRenderer.cpp` | 217 | [`index/rendering_app.md`](index/rendering_app.md) |
 | `src/core3d/VoxelRaycast.cpp` | 196 | [`index/rendering_app.md`](index/rendering_app.md) |
 | `src/core3d/VoxelRaycast.h` | 46 | [`index/rendering_app.md`](index/rendering_app.md) |
-| `src/core3d/VoxelRenderer3D.cpp` | 120 | [`index/rendering_app.md`](index/rendering_app.md) |
-| `src/core3d/VoxelRenderer3D.h` | 78 | [`index/rendering_app.md`](index/rendering_app.md) |
+| `src/core3d/VoxelRenderer3D.cpp` | 123 | [`index/rendering_app.md`](index/rendering_app.md) |
+| `src/core3d/VoxelRenderer3D.h` | 79 | [`index/rendering_app.md`](index/rendering_app.md) |
 | `src/core3d/VoxelRotateGizmo.cpp` | 228 | [`index/rendering_app.md`](index/rendering_app.md) |
 | `src/core3d/VoxelRotateGizmo.h` | 99 | [`index/rendering_app.md`](index/rendering_app.md) |
 | `src/core3d/VoxelRotateGizmoDraw.cpp` | 195 | [`index/rendering_app.md`](index/rendering_app.md) |

@@ -89,7 +89,15 @@ void CollectChunkLights(
             if (!block) continue;
 
             const ResolvedBlockVisual vis = ResolveBlockVisual(*block, registry, modelCache, visualCache);
-            if (vis.model && !vis.model->localLights.empty()) {
+            if (vis.isEmissive) {
+                outLights.push_back({
+                    VoxelToWorldCenter(coord, s),
+                    vis.light.color,
+                    vis.light.intensity,
+                    vis.light.range * s
+                });
+            }
+            else if (vis.model && !vis.model->localLights.empty()) {
                 MATRIX world = GetVoxelWorldMatrix(coord, s, block->facing, block->quarterTurn);
                 if (s != 1.0f) {
                     world = MMult(MGetScale(VGet(s, s, s)), world);
@@ -103,14 +111,6 @@ void CollectChunkLights(
                         worldRange
                     });
                 }
-            }
-            else if (vis.isEmissive) {
-                outLights.push_back({
-                    VoxelToWorldCenter(coord, s),
-                    vis.light.color,
-                    vis.light.intensity,
-                    vis.light.range * s
-                });
             }
         }
     }

@@ -243,6 +243,7 @@ void RenderBlockToolsWindow(
 
     static BlockEditorRegistryCache s_cache;
     SyncRegistryCache(registry, s_cache);
+    editor.GetMapRenderOptions().forceAllEmissive = session.GetLightSpec().enabled;
 
     ImGuiWidgets::DrawRightToolsPanel("ブロック編集ツール", screenWidth, screenHeight, topOffsetY, [&]() {
         EditorPanelSections::DrawCameraAndStatusHeader(editor);      ImGui::Separator();

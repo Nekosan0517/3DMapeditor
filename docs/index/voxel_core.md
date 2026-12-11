@@ -11,8 +11,8 @@ ns BlockNameValidator:6, NormalizeBlockName:9, IsValidBlockName:12, IsValidSubfo
 ### `src/core3d/BlockRegistry.cpp` (111L) [BlockRegistry::]
 BlockRegistry:8, RegisterDefaults:12, Register:33, SyncUserBlocks:44, Find:77, FindIndex:85, GetExistingCategories:93, RebuildIndex:103
 
-### `src/core3d/BlockRegistry.h` (63L)
-enum BlockSourceKind:11, IsUserBlockSource:18, struct BlockDefinition:23, class BlockRegistry:38
+### `src/core3d/BlockRegistry.h` (64L)
+enum BlockSourceKind:11, IsUserBlockSource:18, struct BlockDefinition:23, class BlockRegistry:39
 
 ### `src/core3d/JsonFileIO.cpp` (108L) [Core3D::JsonFileIO::]
 WriteJsonFile:12, WriteJsonFile:55, ReadJsonFile:63, ReadJsonFile:99
@@ -38,8 +38,8 @@ UserBlockManager:17, EnsureRootDirectory:22, GetRootDirectoryUtf8:30, PollAndSyn
 ### `src/core3d/UserBlockManager.h` (76L)
 struct UserBlockScanResult:13, class UserBlockManager:22
 
-### `src/core3d/UserBlockScanner.cpp` (249L) [UserBlockScanner::]
-ExtractCategoryFromRelativeSlash:11, MakeVoxelBlockId:16, MakeUserModelId:20, ReadFileStamp:24, ReadFileStamp:33, BuildVoxelEntryFromAsset:42, BuildEntryFromDisk:65, Scan:93, UpsertVoxelBlockFile:178, CollectSortedDefinitions:221, RecountEntries:239
+### `src/core3d/UserBlockScanner.cpp` (252L) [UserBlockScanner::]
+ExtractCategoryFromRelativeSlash:11, MakeVoxelBlockId:16, MakeUserModelId:20, ReadFileStamp:24, ReadFileStamp:33, BuildVoxelEntryFromAsset:42, BuildEntryFromDisk:68, Scan:96, UpsertVoxelBlockFile:181, CollectSortedDefinitions:224, RecountEntries:242
 
 ### `src/core3d/UserBlockScanner.h` (85L)
 struct UserBlockScanDelta:13, class UserBlockScanner:23 (pub:24, priv:46)

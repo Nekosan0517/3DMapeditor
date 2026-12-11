@@ -153,7 +153,7 @@ void DrawBlockDefinitionRow(
     if (def.sourceKind == BlockSourceKind::UserModel) {
         label += " [3D]";
     }
-    if (def.light.enabled) {
+    if (def.light.enabled || def.hasEmissiveCells) {
         label += " [光]";
     }
 

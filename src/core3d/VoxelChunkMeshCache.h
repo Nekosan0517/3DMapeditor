@@ -68,7 +68,8 @@ public:
         int solidGraphHandle,
         bool showOrientationIndicators,
         LightingDisplayMode lightingMode,
-        VoxelRenderStats& outStats) const;
+        VoxelRenderStats& outStats,
+        bool forceAllEmissive = false) const;
 
     size_t GetTotalLightCount() const noexcept { return m_totalLights; }
 

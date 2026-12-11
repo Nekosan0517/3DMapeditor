@@ -194,7 +194,8 @@ void VoxelChunkRenderCache::Draw(
     int solidGraphHandle,
     bool showOrientationIndicators,
     LightingDisplayMode lightingMode,
-    VoxelRenderStats& outStats) const {
+    VoxelRenderStats& outStats,
+    bool forceAllEmissive) const {
 
     outStats.totalChunks = m_chunks.size();
     outStats.visibleChunks = 0;
@@ -216,7 +217,7 @@ void VoxelChunkRenderCache::Draw(
     }
 
     outStats.visibleChunks = m_visibleScratch.size();
-    const bool bakedUnlitPass = (lightingMode == LightingDisplayMode::FullLighting);
+    const bool bakedUnlitPass = forceAllEmissive || (lightingMode == LightingDisplayMode::FullLighting);
 
     {
         std::optional<ScopedLighting> bakedGuard;

@@ -8,7 +8,7 @@ AreSameExistingFile(anon):20, MakeResolutionBounds(anon):28, BlockEditorSession:
 ### `src/core3d/BlockEditorSession.h` (79L)
 class BlockEditorSession:16
 
-### `src/core3d/BlockEditorUI.cpp` (262L)
+### `src/core3d/BlockEditorUI.cpp` (263L)
 struct BlockEditorRegistryCache:24, SyncRegistryCache(anon):32, DrawBlockRegistrationSection(anon):49, DrawColorPaletteSection(anon):128, DrawSavedUserBlocksSection(anon):176, DrawBlockGridSection(anon):198, DrawOverwriteConfirmModal(anon):213, Core3D::BlockEditorUI::RenderBlockToolsWindow:236
 
 ### `src/core3d/BlockEditorUI.h` (22L)
