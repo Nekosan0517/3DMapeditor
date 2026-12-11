@@ -5,6 +5,7 @@
 
 #include "core3d/EditorPanelSections.h"
 #include "core3d/ImGuiWidgets.h"
+#include "core3d/VoxelReplaceUI.h"
 #include <cstdint>
 #include <imgui.h>
 #include <string>
@@ -234,6 +235,9 @@ void RenderToolsWindow(
             ImGui::Separator();
 
             EditorPanelSections::DrawBulkFillSection(editor);
+            ImGui::Separator();
+
+            VoxelReplaceUI::DrawBlockReplaceSection(editor);
             ImGui::Separator();
 
             DrawPaletteSection(editor, openFileDialog, callbacks);

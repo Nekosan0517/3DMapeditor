@@ -119,4 +119,174 @@ bool VoxelEditor3D::RegisterModelBlock(const std::string& path) {
     return true;
 }
 
+BlockReplaceScopeInfo VoxelEditor3D::ResolveReplaceScope() const {
+    if (m_toolMode == VoxelToolMode::Fill) {
+        if (auto fillBounds = GetActiveFillBounds()) {
+            return { BlockReplaceScope::FillRange, *fillBounds, 0 };
+        }
+    }
+    if (!m_isSelectingBoxSecondCorner) {
+        if (auto boxBounds = m_selection.GetBoxBounds()) {
+            return { BlockReplaceScope::SelectionBox, *boxBounds, m_selection.GetSelectedBlockCount() };
+        }
+    }
+    if (m_selection.HasSelectedBlocks()) {
+        return {
+            BlockReplaceScope::SelectedBlocks,
+            m_selection.GetSelectedBounds(),
+            m_selection.GetSelectedBlockCount()
+        };
+    }
+    return { BlockReplaceScope::AllMap, std::nullopt, 0 };
+}
+
+size_t VoxelEditor3D::CountReplaceTargets(const std::string& sourceBlockId) const {
+    if (m_colorPaintMode || sourceBlockId.empty()) {
+        return 0;
+    }
+
+    const BlockReplaceScopeInfo scopeInfo = ResolveReplaceScope();
+    size_t count = 0;
+    auto inspectCoord = [&](const VoxelCoord& coord) {
+        if (!IsCoordEditable(coord)) {
+            return;
+        }
+        if (const VoxelBlock* block = m_voxelMap.FindBlock(coord)) {
+            if (block->blockId == sourceBlockId) {
+                ++count;
+            }
+        }
+    };
+
+    switch (scopeInfo.scope) {
+        case BlockReplaceScope::FillRange:
+        case BlockReplaceScope::SelectionBox:
+            if (scopeInfo.bounds) {
+                for (const VoxelCoord& coord : m_voxelMap.GetCoordsInBounds(*scopeInfo.bounds)) {
+                    inspectCoord(coord);
+                }
+            }
+            break;
+        case BlockReplaceScope::SelectedBlocks:
+            for (const VoxelCoord& coord : m_selection.GetSelectedCoordSet()) {
+                inspectCoord(coord);
+            }
+            break;
+        case BlockReplaceScope::AllMap:
+            for (const auto& [coord, block] : m_voxelMap.GetBlockMap()) {
+                if (block.blockId == sourceBlockId && IsCoordEditable(coord)) {
+                    ++count;
+                }
+            }
+            break;
+    }
+    return count;
+}
+
+size_t VoxelEditor3D::ReplaceBlocks(
+    const std::string& sourceBlockId,
+    const std::string& targetBlockId,
+    bool preserveOrientation) {
+
+    if (m_colorPaintMode) {
+        m_statusMessage = "ブロック置換はマップ編集モード専用です";
+        return 0;
+    }
+    if (sourceBlockId.empty() || targetBlockId.empty()) {
+        m_statusMessage = "ブロック置換失敗: 置換元と置換先を指定してください";
+        return 0;
+    }
+    if (sourceBlockId == targetBlockId) {
+        m_statusMessage = "ブロック置換: 置換元と置換先が同じブロックです";
+        return 0;
+    }
+
+    const BlockDefinition* targetDef = m_registry.Find(targetBlockId);
+    if (!targetDef) {
+        m_statusMessage = "ブロック置換失敗: 置換先ブロックが見つかりません";
+        return 0;
+    }
+
+    const BlockDefinition* sourceDef = m_registry.Find(sourceBlockId);
+    const std::string sourceLabel = sourceDef ? sourceDef->displayName : sourceBlockId;
+    const std::string targetLabel = targetDef->displayName;
+
+    const BlockReplaceScopeInfo scopeInfo = ResolveReplaceScope();
+    std::vector<VoxelBlock> replaced;
+
+    auto tryCollect = [&](const VoxelBlock& src) {
+        if (src.blockId != sourceBlockId || !IsCoordEditable(src.coord)) {
+            return;
+        }
+        VoxelBlock next;
+        next.coord = src.coord;
+        next.blockId = targetDef->id;
+        if (targetDef->sourceKind == BlockSourceKind::ExternalModel) {
+            next.modelPath = targetDef->defaultModelPath;
+        }
+        next.hasOrientation = targetDef->hasOrientation;
+        if (targetDef->hasOrientation) {
+            if (preserveOrientation && src.hasOrientation) {
+                next.facing = src.facing;
+                next.quarterTurn = src.quarterTurn;
+            }
+            else {
+                next.facing = m_placementFacing;
+                next.quarterTurn = m_placementTurn;
+            }
+        }
+        next.metadata = src.metadata;
+        replaced.push_back(std::move(next));
+    };
+
+    switch (scopeInfo.scope) {
+        case BlockReplaceScope::FillRange:
+        case BlockReplaceScope::SelectionBox:
+            if (scopeInfo.bounds) {
+                for (const VoxelCoord& coord : m_voxelMap.GetCoordsInBounds(*scopeInfo.bounds)) {
+                    if (const VoxelBlock* block = m_voxelMap.FindBlock(coord)) {
+                        tryCollect(*block);
+                    }
+                }
+            }
+            break;
+        case BlockReplaceScope::SelectedBlocks:
+            for (const VoxelCoord& coord : m_selection.GetSelectedCoordSet()) {
+                if (const VoxelBlock* block = m_voxelMap.FindBlock(coord)) {
+                    tryCollect(*block);
+                }
+            }
+            break;
+        case BlockReplaceScope::AllMap:
+            for (const auto& [coord, block] : m_voxelMap.GetBlockMap()) {
+                tryCollect(block);
+            }
+            break;
+    }
+
+    if (replaced.empty()) {
+        m_statusMessage = "置換対象なし: 指定範囲内に「" + sourceLabel + "」がありません";
+        return 0;
+    }
+
+    const char* scopeName = "マップ全体";
+    switch (scopeInfo.scope) {
+        case BlockReplaceScope::FillRange: scopeName = "一括配置範囲内"; break;
+        case BlockReplaceScope::SelectionBox: scopeName = "選択範囲内"; break;
+        case BlockReplaceScope::SelectedBlocks: scopeName = "選択ブロック内"; break;
+        case BlockReplaceScope::AllMap: scopeName = "マップ全体"; break;
+    }
+
+    const std::string label = "ブロック置換: " + sourceLabel + " -> " + targetLabel +
+        " (" + std::to_string(replaced.size()) + ")";
+    if (!CommitMapMutations(label, replaced, {})) {
+        m_statusMessage = "ブロック置換: 変更なし";
+        return 0;
+    }
+
+    m_statusMessage = sourceLabel + " → " + targetLabel + " に " +
+        std::to_string(replaced.size()) + " 個置換しました (" + scopeName + ")";
+    return replaced.size();
+}
+
 } // namespace Core3D

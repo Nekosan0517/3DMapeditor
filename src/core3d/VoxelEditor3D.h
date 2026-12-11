@@ -44,7 +44,7 @@ public:
     bool EnterPasteMode();
     void RotateClipboard(bool clockwise);
 
-    // Bulk plane / cuboid fill actions
+    // Bulk plane / cuboid fill & block replace actions
     bool ApplyFill();
     bool ClearFillRegion();
     void SetFillCorners(const VoxelCoord& cornerA, const VoxelCoord& cornerB, bool recordHistory = true);
@@ -53,6 +53,13 @@ public:
     void SetFillShape(VoxelFillShape shape);
     void ResetFillCorners(bool recordHistory = true);
     std::optional<VoxelBounds> GetActiveFillBounds() const;
+
+    BlockReplaceScopeInfo ResolveReplaceScope() const;
+    size_t CountReplaceTargets(const std::string& sourceBlockId) const;
+    size_t ReplaceBlocks(
+        const std::string& sourceBlockId,
+        const std::string& targetBlockId,
+        bool preserveOrientation = true);
 
     // Undo / Redo & scene utilities
     bool Undo();

@@ -107,6 +107,12 @@ struct RenderResources:13, GetRenderResources(anon):62, GetScratchBatch:69, GetW
 ### `src/core3d/VoxelRenderer3D.h` (79L)
 struct VoxelMapRenderOptions:14, enum HoverPreviewMode:22, class VoxelRenderer3D:29
 
+### `src/core3d/VoxelReplaceUI.cpp` (227L)
+struct ReplaceUiState:19, FormatBlockOptionLabel(anon):33, EnsureValidBlockIds(anon):40, DrawBlockSelectorCombo(anon):58, GetCachedMatchCount(anon):103, DrawScopeSummary(anon):131, Core3D::VoxelReplaceUI::DrawBlockReplaceSection:159
+
+### `src/core3d/VoxelReplaceUI.h` (12L)
+ns VoxelReplaceUI:7, DrawBlockReplaceSection:9
+
 ### `src/core3d/VoxelRotateGizmo.cpp` (228L) [Core3D::VoxelRotateGizmo::]
 WrapAnglePi(anon):17, ComputeScreenEllipseAngle(anon):25, DistanceSqPointToSegment2D(anon):57, GetAxisBasis:78, ComputeRadius:95, HitTest:106, BeginDrag:149, UpdateDrag:199
 

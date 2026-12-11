@@ -21,11 +21,12 @@
 | 回転モード・3軸90°回転ギズモ操作・塊回転確定 | `VoxelEditorRotateOps.cpp` | `VoxelEditor3D.h`, `VoxelRotateGizmo.h`, `VoxelOrientation.h` | [`editor`](index/editor.md) |
 | Fill 範囲・形状操作（3ステップFill・クリア） | `VoxelEditorFillOps.cpp` | `VoxelEditor3D.h`, `VoxelOperations.h` | [`editor`](index/editor.md) |
 | クリップボード操作（コピー・切取・貼付・クリップボード回転） | `VoxelEditorClipboard.cpp` | `VoxelEditor3D.h`, `VoxelOperations.h` | [`editor`](index/editor.md) |
-| シーン入出力・一括初期化（デモ・全消去・JSON・モデル登録） | `VoxelEditorBulkOps.cpp` | `VoxelEditor3D.h`, `MapJsonSerializer.h`, `ModelCache.h` | [`editor`](index/editor.md) |
+| シーン入出力・一括操作（デモ・全消去・JSON・モデル登録・ブロック一括置換） | `VoxelEditorBulkOps.cpp` | `VoxelEditor3D.h`, `MapJsonSerializer.h`, `ModelCache.h` | [`editor`](index/editor.md) |
 | 汎用 ImGui ウィジェット（右パネル・ハイライトボタン・UTF-8入力・世代キャッシュ付カテゴリ一覧） | `ImGuiWidgets.h` / `.cpp` | `BlockRegistry.h`, `VoxelTypes.h` | [`editor`](index/editor.md) |
 | 共通ツールパネルセクション（視点/状態・ツール/履歴・選択/コピペ・一括配置・表示トグル） | `EditorPanelSections.h` / `.cpp` | `VoxelEditor3D.h`, `ImGuiWidgets.h` | [`editor`](index/editor.md) |
 | モード非依存 HUD オーバーレイ（操作ヘルプ・FPS/描画統計） | `EditorHudOverlay.h` / `.cpp` | `VoxelEditor3D.h`, `ImGuiWidgets.h` | [`editor`](index/editor.md) |
-| マップ編集 ImGui パネル（パレット・向き・保存） | `VoxelEditorUI.h` / `.cpp` | `ImGuiWidgets.h`, `EditorPanelSections.h`, `VoxelEditor3D.h` | [`editor`](index/editor.md) |
+| マップ編集 ImGui パネル（パレット・向き・保存） | `VoxelEditorUI.h` / `.cpp` | `ImGuiWidgets.h`, `EditorPanelSections.h`, `VoxelReplaceUI.h`, `VoxelEditor3D.h` | [`editor`](index/editor.md) |
+| ブロック一括置換 ImGui セクション（範囲自動判定・一致数キャッシュ・置換元/先選択） | `VoxelReplaceUI.h` / `.cpp` | `VoxelEditor3D.h`, `BlockRegistry.h`, `ImGuiWidgets.h` | [`editor`](index/editor.md) |
 | ブロック編集 ImGui パネル（登録/保存・カラー・再編集・上書き確認モーダル） | `BlockEditorUI.h` / `.cpp` | `BlockEditorSession.h`, `ImGuiWidgets.h`, `EditorPanelSections.h` | [`editor`](index/editor.md) |
 | ImGui (DX11 + Win32) 初期化・フレーム管理 | `ImGuiManager.h` / `.cpp` | `src/app/Win.cpp` | [`editor`](index/editor.md) |
 | 複数選択・3D範囲ボックス (`VoxelSelection`) | `VoxelSelection.h` / `.cpp` | `VoxelBounds.h`, `VoxelMap.h` | [`voxel_core`](index/voxel_core.md) |

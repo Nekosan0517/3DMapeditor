@@ -153,6 +153,7 @@
     <ClCompile Include="src\core3d\VoxelPreviewRenderer.cpp" />
     <ClCompile Include="src\core3d\VoxelRaycast.cpp" />
     <ClCompile Include="src\core3d\VoxelRenderer3D.cpp" />
+    <ClCompile Include="src\core3d\VoxelReplaceUI.cpp" />
     <ClCompile Include="src\core3d\VoxelRotateGizmo.cpp" />
     <ClCompile Include="src\core3d\VoxelRotateGizmoDraw.cpp" />
     <ClCompile Include="src\core3d\VoxelSelection.cpp" />
@@ -202,6 +203,7 @@
     <ClInclude Include="src\core3d\VoxelOrientation.h" />
     <ClInclude Include="src\core3d\VoxelRaycast.h" />
     <ClInclude Include="src\core3d\VoxelRenderer3D.h" />
+    <ClInclude Include="src\core3d\VoxelReplaceUI.h" />
     <ClInclude Include="src\core3d\VoxelRotateGizmo.h" />
     <ClInclude Include="src\core3d\VoxelSelection.h" />
     <ClInclude Include="src\core3d\VoxelTransform.h" />

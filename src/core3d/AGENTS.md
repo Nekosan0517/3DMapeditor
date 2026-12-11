@@ -18,10 +18,11 @@
   - 回転モード・3軸90°回転ギズモ操作: `VoxelEditorRotateOps.cpp`
   - Fill 範囲・形状操作: `VoxelEditorFillOps.cpp`
   - クリップボード操作（コピー・切取・貼付）: `VoxelEditorClipboard.cpp`
-  - シーン操作（デモ・全消去・JSON・モデル登録）: `VoxelEditorBulkOps.cpp`
+  - シーン操作・一括置換（デモ・全消去・JSON・モデル登録・ブロック置換）: `VoxelEditorBulkOps.cpp`
   - ワークスペース UI 統括・モード切替タブバー: `WorkspaceUI.h` / `.cpp`
   - 汎用 ImGui ウィジェット・キャッシュ付カテゴリ一覧: `ImGuiWidgets.h` / `.cpp`
   - 共通ツールパネルセクション: `EditorPanelSections.h` / `.cpp`
   - モード非依存 HUD オーバーレイ: `EditorHudOverlay.h` / `.cpp`
   - マップ編集 ImGui パネル: `VoxelEditorUI.cpp`
+  - ブロック一括置換 ImGui セクション: `VoxelReplaceUI.h` / `.cpp`
   - ブロック編集 ImGui パネル・上書き確認: `BlockEditorUI.cpp`

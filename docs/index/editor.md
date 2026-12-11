@@ -53,14 +53,14 @@ ns ImGuiWidgets:13, struct CategorizedBlockGroup:15, struct CategorizedBlockCach
 ### `src/core3d/VoxelEditor3D.cpp` (179L) [VoxelEditor3D::]
 Core3D::ToolModeToDisplayName:10, Core3D::FillStepToDisplayName:23, VoxelEditor3D:33, Update:38, UpdateHoverTarget:102, GetCurrentGridCursorCoord:166
 
-### `src/core3d/VoxelEditor3D.h` (248L)
-class VoxelEditor3D:25 (pub:26, priv:128)
+### `src/core3d/VoxelEditor3D.h` (255L)
+class VoxelEditor3D:25 (pub:26, priv:135)
 
 ### `src/core3d/VoxelEditorActions.cpp` (251L) [VoxelEditor3D::]
 MakePlacementTemplateBlock:13, PlaceBlockAt:41, RemoveBlockAt:77, DeleteSelectedBlocks:96, RotateBlockAt:110, RotateSelectedBlocks:131, MoveSelectedBlocks:158, FocusCameraOnSelection:201, SelectBlockAt:208, ToggleBlockSelectionAt:225, ClearSelection:240
 
-### `src/core3d/VoxelEditorBulkOps.cpp` (122L) [VoxelEditor3D::]
-PopulateDemoBlocks:13, ClearMap:67, SaveToJson:79, LoadFromJson:85, RegisterModelBlock:97
+### `src/core3d/VoxelEditorBulkOps.cpp` (292L) [VoxelEditor3D::]
+PopulateDemoBlocks:13, ClearMap:67, SaveToJson:79, LoadFromJson:85, RegisterModelBlock:97, ResolveReplaceScope:122, CountReplaceTargets:143, ReplaceBlocks:186
 
 ### `src/core3d/VoxelEditorClipboard.cpp` (78L) [VoxelEditor3D::]
 CopySelection:10, CutSelection:23, EnterPasteMode:39, PasteAt:50, RotateClipboard:69
@@ -86,11 +86,11 @@ HandleCtrlShortcuts:13, HandleEscapeCancel:40, ApplyOrientationStep:77, HandleKe
 ### `src/core3d/VoxelEditorState.cpp` (212L) [VoxelEditor3D::]
 CaptureEditorStateSnapshot:10, RestoreEditorStateSnapshot:19, ExecuteWithStateHistory:36, GetSelectedBlockDefinition:59, CommitStateChange:68, CommitMapMutations:81, ModifySelectionSnapshot:98, ClearSelectionInSnapshot:110, ReplaceSelectionInSnapshot:115, ResetEditorSessionState:131, ResetMoveDragState:138, CancelTransientToolStates:143, ResetCameraAndSelection:151, SetToolMode:157, SetSelectedBlockIndex:186, ApplyHistoryStep:193, Undo:208, Redo:210
 
-### `src/core3d/VoxelEditorTypes.h` (171L)
-enum FileDialogKind:16, enum VoxelToolMode:27, ToolModeToDisplayName:37, enum FillSelectionStep:39, FillStepToDisplayName:46, struct VoxelFillStateSnapshot:48, struct VoxelEditorStateSnapshot:64, struct MoveToolState:73, struct FillToolState:87, struct RotateGizmoOverlayState:99, struct EditorPreviewCache:119
+### `src/core3d/VoxelEditorTypes.h` (186L)
+enum FileDialogKind:16, enum VoxelToolMode:27, ToolModeToDisplayName:37, enum FillSelectionStep:39, FillStepToDisplayName:46, enum BlockReplaceScope:48, struct BlockReplaceScopeInfo:55, struct VoxelFillStateSnapshot:63, struct VoxelEditorStateSnapshot:79, struct MoveToolState:88, struct FillToolState:102, struct RotateGizmoOverlayState:114, struct EditorPreviewCache:134
 
-### `src/core3d/VoxelEditorUI.cpp` (247L)
-struct MapPaletteCache:21, SyncPaletteCache(anon):30, DrawPaletteRow(anon):57, DrawPlacementOrientationSection(anon):75, DrawPaletteSection(anon):105, DrawGridAndIoSection(anon):171, Core3D::VoxelEditorUI::RenderToolsWindow:213
+### `src/core3d/VoxelEditorUI.cpp` (251L)
+struct MapPaletteCache:22, SyncPaletteCache(anon):31, DrawPaletteRow(anon):58, DrawPlacementOrientationSection(anon):76, DrawPaletteSection(anon):106, DrawGridAndIoSection(anon):172, Core3D::VoxelEditorUI::RenderToolsWindow:214
 
 ### `src/core3d/VoxelEditorUI.h` (29L)
 struct MapEditorUICallbacks:9, ns VoxelEditorUI:17, RenderToolsWindow:19

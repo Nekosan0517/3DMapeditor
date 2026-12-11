@@ -45,6 +45,21 @@ enum class FillSelectionStep : uint8_t {
 
 const char* FillStepToDisplayName(FillSelectionStep step);
 
+enum class BlockReplaceScope : uint8_t {
+    AllMap = 0,
+    FillRange = 1,
+    SelectionBox = 2,
+    SelectedBlocks = 3
+};
+
+struct BlockReplaceScopeInfo {
+    BlockReplaceScope scope = BlockReplaceScope::AllMap;
+    std::optional<VoxelBounds> bounds;
+    size_t selectedBlockCount = 0;
+
+    bool operator==(const BlockReplaceScopeInfo&) const = default;
+};
+
 struct VoxelFillStateSnapshot {
     FillSelectionStep step = FillSelectionStep::Idle;
     VoxelCoord cornerA{ 0, 0, 0 };

@@ -165,6 +165,9 @@
     <ClCompile Include="src\core3d\VoxelRenderer3D.cpp">
       <Filter>src\core3d</Filter>
     </ClCompile>
+    <ClCompile Include="src\core3d\VoxelReplaceUI.cpp">
+      <Filter>src\core3d</Filter>
+    </ClCompile>
     <ClCompile Include="src\core3d\VoxelRotateGizmo.cpp">
       <Filter>src\core3d</Filter>
     </ClCompile>
@@ -306,6 +309,9 @@
       <Filter>src\core3d</Filter>
     </ClInclude>
     <ClInclude Include="src\core3d\VoxelRenderer3D.h">
+      <Filter>src\core3d</Filter>
+    </ClInclude>
+    <ClInclude Include="src\core3d\VoxelReplaceUI.h">
       <Filter>src\core3d</Filter>
     </ClInclude>
     <ClInclude Include="src\core3d\VoxelRotateGizmo.h">
