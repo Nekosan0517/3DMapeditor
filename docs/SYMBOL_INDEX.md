@@ -7,8 +7,8 @@
 | Module | Files | Total Lines |
 |--------|------:|------------:|
 | `src/app/` | 6 | 331 |
-| `src/core3d/` | 118 | 18227 |
-| **Total** | **124** | **18558** |
+| `src/core3d/` | 118 | 18228 |
+| **Total** | **124** | **18559** |
 
 ## Split Indexes
 
@@ -85,7 +85,7 @@
 | `src/core3d/UserBlockManager.h` | 79 | [`index/voxel_core.md`](index/voxel_core.md) |
 | `src/core3d/UserBlockScanner.cpp` | 265 | [`index/voxel_core.md`](index/voxel_core.md) |
 | `src/core3d/UserBlockScanner.h` | 87 | [`index/voxel_core.md`](index/voxel_core.md) |
-| `src/core3d/VoxelBlockAsset.cpp` | 197 | [`index/voxel_core.md`](index/voxel_core.md) |
+| `src/core3d/VoxelBlockAsset.cpp` | 198 | [`index/voxel_core.md`](index/voxel_core.md) |
 | `src/core3d/VoxelBlockAsset.h` | 48 | [`index/voxel_core.md`](index/voxel_core.md) |
 | `src/core3d/VoxelBlockMeshBuilder.cpp` | 341 | [`index/voxel_core.md`](index/voxel_core.md) |
 | `src/core3d/VoxelBlockMeshBuilder.h` | 15 | [`index/voxel_core.md`](index/voxel_core.md) |

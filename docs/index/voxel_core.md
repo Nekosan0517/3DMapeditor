@@ -44,8 +44,8 @@ ExtractCategoryFromRelativeSlash:11, MakeVoxelBlockId:16, MakeUserModelId:20, Re
 ### `src/core3d/UserBlockScanner.h` (87L)
 struct UserBlockScanDelta:13, class UserBlockScanner:23 (pub:24, priv:46)
 
-### `src/core3d/VoxelBlockAsset.cpp` (197L) [Core3D::VoxelBlockAssetIO::]
-IsVoxelBlockFile:20, StripVoxelBlockExtension:39, SaveToJson:47, LoadFromJson:95, ComputeRepresentativeColor:176
+### `src/core3d/VoxelBlockAsset.cpp` (198L) [Core3D::VoxelBlockAssetIO::]
+IsVoxelBlockFile:20, StripVoxelBlockExtension:40, SaveToJson:48, LoadFromJson:96, ComputeRepresentativeColor:177
 
 ### `src/core3d/VoxelBlockAsset.h` (48L)
 struct VoxelBlockCell:10, struct VoxelBlockAsset:17, ns VoxelBlockAssetIO:26, IsVoxelBlockFile:32, StripVoxelBlockExtension:33, SaveToJson:35, LoadFromJson:40, ComputeRepresentativeColor:45

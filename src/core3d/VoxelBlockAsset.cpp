@@ -19,7 +19,8 @@ using json = nlohmann::json;
 
 bool IsVoxelBlockFile(const std::filesystem::path& path) {
     static constexpr std::wstring_view kExtW = L".vblock.json";
-    const auto& nativeName = path.filename().native();
+    const std::filesystem::path fileName = path.filename();
+    const auto& nativeName = fileName.native();
     if (nativeName.size() < kExtW.size()) {
         return false;
     }
