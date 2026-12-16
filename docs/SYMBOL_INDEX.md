@@ -6,9 +6,9 @@
 
 | Module | Files | Total Lines |
 |--------|------:|------------:|
-| `src/app/` | 6 | 331 |
-| `src/core3d/` | 118 | 18386 |
-| **Total** | **124** | **18717** |
+| `src/app/` | 6 | 332 |
+| `src/core3d/` | 118 | 18423 |
+| **Total** | **124** | **18755** |
 
 ## Split Indexes
 
@@ -27,7 +27,7 @@
 | `src/app/FileDialog.h` | 16 | [`index/rendering_app.md`](index/rendering_app.md) |
 | `src/app/GpuSelector.cpp` | 73 | [`index/rendering_app.md`](index/rendering_app.md) |
 | `src/app/GpuSelector.h` | 9 | [`index/rendering_app.md`](index/rendering_app.md) |
-| `src/app/Win.cpp` | 95 | [`index/rendering_app.md`](index/rendering_app.md) |
+| `src/app/Win.cpp` | 96 | [`index/rendering_app.md`](index/rendering_app.md) |
 | `src/core3d/BlockEditorSession.cpp` | 292 | [`index/editor.md`](index/editor.md) |
 | `src/core3d/BlockEditorSession.h` | 87 | [`index/editor.md`](index/editor.md) |
 | `src/core3d/BlockEditorUI.cpp` | 291 | [`index/editor.md`](index/editor.md) |
@@ -52,7 +52,7 @@
 | `src/core3d/EditorWorkspace.h` | 72 | [`index/editor.md`](index/editor.md) |
 | `src/core3d/GpuMeshBuffer.cpp` | 100 | [`index/rendering_app.md`](index/rendering_app.md) |
 | `src/core3d/GpuMeshBuffer.h` | 35 | [`index/rendering_app.md`](index/rendering_app.md) |
-| `src/core3d/ImGuiManager.cpp` | 347 | [`index/editor.md`](index/editor.md) |
+| `src/core3d/ImGuiManager.cpp` | 384 | [`index/editor.md`](index/editor.md) |
 | `src/core3d/ImGuiManager.h` | 28 | [`index/editor.md`](index/editor.md) |
 | `src/core3d/ImGuiWidgets.cpp` | 234 | [`index/editor.md`](index/editor.md) |
 | `src/core3d/ImGuiWidgets.h` | 85 | [`index/editor.md`](index/editor.md) |

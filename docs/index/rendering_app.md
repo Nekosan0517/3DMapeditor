@@ -17,7 +17,7 @@ SameLuid(anon):12, GpuSelector::SelectBestD3D11AdapterIndex:18
 ### `src/app/GpuSelector.h` (9L)
 ns GpuSelector:3, SelectBestD3D11AdapterIndex:7
 
-### `src/app/Win.cpp` (95L)
+### `src/app/Win.cpp` (96L)
 WinMain:22
 
 ### `src/core3d/BlockVisualResolver.cpp` (125L) [Core3D::]
