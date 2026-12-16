@@ -32,7 +32,7 @@ struct ResolvedBlockVisual {
     BlockLightSpec light{};
     uint8_t localOpaqueFaceMask = kAllVoxelFacesMask;
     ModelPlacementTransform modelTransform{};
-    MATRIX localMatrix = MGetIdent();
+    Mat4 localMatrix = Mat4Identity();
 };
 
 using BlockVisualCache = std::unordered_map<std::string, ResolvedBlockVisual>;

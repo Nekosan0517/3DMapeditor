@@ -61,7 +61,7 @@ void DynamicMeshBatch::AppendIndexedCubeFace(
     }
 
     const unsigned short base = static_cast<unsigned short>(m_vertices.size());
-    const VECTOR norm = face.Normal();
+    const VECTOR norm = ToDxVec(face.Normal());
     for (size_t c = 0; c < 4; ++c) {
         const VECTOR pos = VGet(xs[face.corners[c][0]], ys[face.corners[c][1]], zs[face.corners[c][2]]);
         m_vertices.push_back(MakeVertex3D(pos, norm, dif, spc, kVoxelQuadCornerU[c], kVoxelQuadCornerV[c]));

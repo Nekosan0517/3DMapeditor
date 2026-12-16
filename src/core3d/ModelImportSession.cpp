@@ -122,12 +122,12 @@ void ModelImportSession::SyncTransformCache() const {
     m_transformCacheValid = true;
 }
 
-const MATRIX& ModelImportSession::GetCachedLocalMatrix() const {
+const Mat4& ModelImportSession::GetCachedLocalMatrix() const {
     SyncTransformCache();
     return m_cachedLocalMatrix;
 }
 
-bool ModelImportSession::GetCachedTransformedBounds(VECTOR& outMin, VECTOR& outMax) const {
+bool ModelImportSession::GetCachedTransformedBounds(Vec3& outMin, Vec3& outMax) const {
     if (!m_model || !m_model->hasBounds) {
         return false;
     }
@@ -184,23 +184,23 @@ VECTOR ModelImportSession::ComputeGizmoPivot() const {
             ? VAdd(m_gizmo.dragStartPivot, m_gizmo.dragCurrentDelta)
             : m_gizmo.dragStartPivot;
     }
-    VECTOR tMin{}, tMax{};
+    Vec3 tMin{}, tMax{};
     if (GetCachedTransformedBounds(tMin, tMax)) {
-        return VScale(VAdd(tMin, tMax), 0.5f);
+        return ToDxVec((tMin + tMax) * 0.5f);
     }
     return VGet(m_transform.offsetX, m_transform.offsetY, m_transform.offsetZ);
 }
 
 float ModelImportSession::ComputeCurrentGizmoScale() const {
     if (m_gizmo.isDragging) return m_dragGizmoScale;
-    VECTOR tMin{}, tMax{};
+    Vec3 tMin{}, tMax{};
     const bool hasBounds = GetCachedTransformedBounds(tMin, tMax);
-    return ModelTransformGizmo::ComputeGizmoScale(tMin, tMax, hasBounds);
+    return ModelTransformGizmo::ComputeGizmoScale(ToDxVec(tMin), ToDxVec(tMax), hasBounds);
 }
 
 VECTOR ModelImportSession::GetModelSourceCenter() const {
     return (m_model && m_model->hasBounds)
-        ? VScale(VAdd(m_model->boundsMin, m_model->boundsMax), 0.5f)
+        ? ToDxVec((m_model->boundsMin + m_model->boundsMax) * 0.5f)
         : VGet(0.0f, 0.0f, 0.0f);
 }
 
@@ -216,7 +216,7 @@ void ModelImportSession::FitMaxDimensionTo(float targetExtent) {
     if (!m_model || !m_model->hasBounds) {
         return;
     }
-    VECTOR curMin{}, curMax{};
+    Vec3 curMin{}, curMax{};
     ModelPlacement::ComputeTransformedBounds(m_model->boundsMin, m_model->boundsMax, m_transform, curMin, curMax);
     const float maxDim = std::max({ curMax.x - curMin.x, curMax.y - curMin.y, curMax.z - curMin.z });
     if (maxDim <= 1e-6f) {
@@ -327,11 +327,11 @@ void ModelImportSession::RenderScene() const {
     ModelRenderer::DrawTransformed(*m_model, GetCachedLocalMatrix());
 
     if (m_showModelBounds) {
-        VECTOR tMin{}, tMax{};
+        Vec3 tMin{}, tMax{};
         if (GetCachedTransformedBounds(tMin, tMax)) {
             ScopedLighting noLight(false);
             const unsigned int bColor = GetColor(255, 175, 55);
-            DrawCube3D(tMin, tMax, bColor, bColor, FALSE);
+            DrawCube3D(ToDxVec(tMin), ToDxVec(tMax), bColor, bColor, FALSE);
         }
     }
 

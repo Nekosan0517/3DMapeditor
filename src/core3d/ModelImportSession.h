@@ -64,8 +64,8 @@ public:
     const ModelPlacementTransform& GetTransform() const noexcept { return m_transform; }
 
     // Returns cached local matrix and transformed bounds (recomputed only when transform changes).
-    const MATRIX& GetCachedLocalMatrix() const;
-    bool GetCachedTransformedBounds(VECTOR& outMin, VECTOR& outMax) const;
+    const Mat4& GetCachedLocalMatrix() const;
+    bool GetCachedTransformedBounds(Vec3& outMin, Vec3& outMax) const;
 
     bool& ShowBlockBox() noexcept { return m_showBlockBox; }
     bool& ShowSubGrid() noexcept { return m_showSubGrid; }
@@ -98,9 +98,9 @@ private:
 
     mutable bool m_transformCacheValid = false;
     mutable ModelPlacementTransform m_cachedTransform{};
-    mutable MATRIX m_cachedLocalMatrix = MGetIdent();
-    mutable VECTOR m_cachedBoundsMin{};
-    mutable VECTOR m_cachedBoundsMax{};
+    mutable Mat4 m_cachedLocalMatrix = Mat4Identity();
+    mutable Vec3 m_cachedBoundsMin{};
+    mutable Vec3 m_cachedBoundsMax{};
 
     bool m_showBlockBox = true;
     bool m_showSubGrid = true;

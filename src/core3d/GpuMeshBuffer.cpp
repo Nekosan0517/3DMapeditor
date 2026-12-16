@@ -3,6 +3,9 @@
 #endif
 #include "core3d/GpuMeshBuffer.h"
 
+#include "DxLib.h"
+#include "core3d/DxRenderUtil.h"
+
 namespace Core3D {
 
 GpuMeshBuffer::~GpuMeshBuffer() {
@@ -51,7 +54,7 @@ void GpuMeshBuffer::Release() {
 }
 
 bool GpuMeshBuffer::Upload(
-    const std::vector<VERTEX3D>& vertices,
+    const std::vector<Vertex3D>& vertices,
     const std::vector<unsigned short>& indices) {
 
     Release();
@@ -70,14 +73,20 @@ bool GpuMeshBuffer::Upload(
         return false;
     }
 
-    SetVertexBufferData(0, vertices.data(), vNum, m_vertexBuf);
+    std::vector<VERTEX3D> dxVerts;
+    dxVerts.reserve(vertices.size());
+    for (const Vertex3D& v : vertices) {
+        dxVerts.push_back(ToDxVertex3D(v));
+    }
+
+    SetVertexBufferData(0, dxVerts.data(), vNum, m_vertexBuf);
     SetIndexBufferData(0, indices.data(), iNum, m_indexBuf);
     m_triangleCount = iNum / 3;
     return true;
 }
 
 bool GpuMeshBuffer::EnsureUploaded(
-    const std::vector<VERTEX3D>& vertices,
+    const std::vector<Vertex3D>& vertices,
     const std::vector<unsigned short>& indices) {
 
     if (IsValid()) {
@@ -93,7 +102,8 @@ bool GpuMeshBuffer::Draw(int graphHandle, int transFlag) const {
     if (!IsValid()) {
         return false;
     }
-    DrawPolygonIndexed3D_UseVertexBuffer(m_vertexBuf, m_indexBuf, graphHandle, transFlag);
+    const int effectiveGraph = (graphHandle == -1) ? DX_NONE_GRAPH : graphHandle;
+    DrawPolygonIndexed3D_UseVertexBuffer(m_vertexBuf, m_indexBuf, effectiveGraph, transFlag);
     return true;
 }
 

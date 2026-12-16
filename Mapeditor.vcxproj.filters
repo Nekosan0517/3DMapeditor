@@ -287,6 +287,9 @@
     <ClInclude Include="src\core3d\MapJsonSerializer.h">
       <Filter>src\core3d</Filter>
     </ClInclude>
+    <ClInclude Include="src\core3d\Math3D.h">
+      <Filter>src\core3d</Filter>
+    </ClInclude>
     <ClInclude Include="src\core3d\ModelCache.h">
       <Filter>src\core3d</Filter>
     </ClInclude>

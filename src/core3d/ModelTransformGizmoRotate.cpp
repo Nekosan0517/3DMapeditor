@@ -229,3 +229,4 @@ bool UpdateRotateDrag(
 } // namespace Detail
 } // namespace ModelTransformGizmo
 } // namespace Core3D
+

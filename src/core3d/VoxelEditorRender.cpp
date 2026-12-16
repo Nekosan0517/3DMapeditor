@@ -20,18 +20,18 @@ void DrawTranslucentModelIfLoaded(
     const ModelPlacementTransform& placement = {}) {
     if (modelPath.empty()) { return; }
     if (const auto model = cache.GetOrLoad(modelPath)) {
-        MATRIX worldMat = GetVoxelWorldMatrix(coord, footprint, voxelSize, facing, turn);
+        Mat4 worldMat = GetVoxelWorldMatrix(coord, footprint, voxelSize, facing, turn);
         if (isUserVoxel) {
             if (voxelSize != 1.0f) {
-                worldMat = MMult(MGetScale(VGet(voxelSize, voxelSize, voxelSize)), worldMat);
+                worldMat = worldMat * Mat4Scale(voxelSize);
             }
         }
         else {
-            MATRIX local = ModelPlacement::BuildLocalMatrix(placement);
+            Mat4 local = ModelPlacement::BuildLocalMatrix(placement);
             if (voxelSize != 1.0f) {
-                local = MMult(local, MGetScale(VGet(voxelSize, voxelSize, voxelSize)));
+                local = Mat4Scale(voxelSize) * local;
             }
-            worldMat = MMult(local, worldMat);
+            worldMat = worldMat * local;
         }
         ModelRenderer::DrawTranslucent(*model, worldMat, alpha);
     }

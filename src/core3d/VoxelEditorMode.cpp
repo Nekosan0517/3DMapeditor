@@ -18,7 +18,8 @@ void VoxelEditor3D::ResetCameraToDefault() {
         const auto size = m_editBounds->GetSize();
         const int maxDim = (std::max)({ size.x, size.y, size.z });
         const float dist = (std::max)(12.0f, static_cast<float>(maxDim) * 1.85f * m_voxelMap.GetVoxelSize());
-        m_camera.ResetTo(BoundsToWorldCenter(*m_editBounds, m_voxelMap.GetVoxelSize()), dist);
+        const Vec3 c = BoundsToWorldCenter(*m_editBounds, m_voxelMap.GetVoxelSize());
+        m_camera.ResetTo(VGet(c.x, c.y, c.z), dist);
     }
     else {
         m_camera.Reset();

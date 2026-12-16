@@ -139,3 +139,4 @@ void DrawAxesAndFrontArrow(BlockFootprint footprint) {
 
 } // namespace ModelImportPreviewDraw
 } // namespace Core3D
+

@@ -23,7 +23,7 @@ void DrawOrientationIndicator(
     unsigned int arrowColor) {
 
     using namespace OrientationArrowLayout;
-    const MATRIX world = GetVoxelWorldMatrix(coord, footprint, voxelSize, facing, quarterTurn);
+    const Mat4 world = GetVoxelWorldMatrix(coord, footprint, voxelSize, facing, quarterTurn);
 
     // Local forward is +Z, local up is +Y, local right is +X.
     const float stemLen = voxelSize * kStemLenRatio;
@@ -31,12 +31,12 @@ void DrawOrientationIndicator(
     const float headHalfW = voxelSize * kLineHeadHalfWidthRatio;
     const float upMarkerLen = voxelSize * kUpMarkerLenRatio;
 
-    const VECTOR center = VTransform(VGet(0.0f, 0.0f, 0.0f), world);
-    const VECTOR tip    = VTransform(VGet(0.0f, 0.0f, stemLen), world);
-    const VECTOR headL  = VTransform(VGet(-headHalfW, 0.0f, headBase), world);
-    const VECTOR headR  = VTransform(VGet( headHalfW, 0.0f, headBase), world);
-    const VECTOR upTip  = VTransform(VGet(0.0f, upMarkerLen, headBase * 0.5f), world);
-    const VECTOR upBase = VTransform(VGet(0.0f, 0.0f, headBase * 0.5f), world);
+    const VECTOR center = ToDxVec(TransformPoint(world, Vec3(0.0f, 0.0f, 0.0f)));
+    const VECTOR tip    = ToDxVec(TransformPoint(world, Vec3(0.0f, 0.0f, stemLen)));
+    const VECTOR headL  = ToDxVec(TransformPoint(world, Vec3(-headHalfW, 0.0f, headBase)));
+    const VECTOR headR  = ToDxVec(TransformPoint(world, Vec3( headHalfW, 0.0f, headBase)));
+    const VECTOR upTip  = ToDxVec(TransformPoint(world, Vec3(0.0f, upMarkerLen, headBase * 0.5f)));
+    const VECTOR upBase = ToDxVec(TransformPoint(world, Vec3(0.0f, 0.0f, headBase * 0.5f)));
 
     // Draw facing arrow and local-up tick to make both facing and 90-degree quarterTurn obvious.
     DrawLine3D(center, tip, arrowColor);
@@ -57,7 +57,7 @@ void VoxelRenderer3D::DrawHoverPreview(
     BlockFootprint footprint) {
 
     const BlockFootprint fp = footprint.Sanitized();
-    VECTOR pos1{}, pos2{};
+    Vec3 pos1{}, pos2{};
     if (fp.IsUnit()) {
         MakeVoxelWorldAABB(coord, voxelSize, voxelSize * 0.51f, pos1, pos2);
     }
@@ -75,7 +75,7 @@ void VoxelRenderer3D::DrawHoverPreview(
     }
 
     ScopedLighting noLight(false);
-    DrawCube3D(pos1, pos2, color, color, FALSE);
+    DrawCube3D(ToDxVec(pos1), ToDxVec(pos2), color, color, FALSE);
     if (mode == HoverPreviewMode::Normal && (hasOrientation || !fp.IsUnit())) {
         DrawOrientationIndicator(coord, fp, facing, quarterTurn, voxelSize, GetColor(80, 255, 160));
     }
@@ -118,9 +118,9 @@ void VoxelRenderer3D::DrawSelectedBlocks(
         const unsigned int selColor = GetColor(255, 165, 35);
         ScopedLighting noLight(false);
         for (const auto& b : multiBounds) {
-            VECTOR pos1{}, pos2{};
+            Vec3 pos1{}, pos2{};
             BoundsToWorldAABB(b, voxelSize, pad, pos1, pos2);
-            DrawCube3D(pos1, pos2, selColor, selColor, FALSE);
+            DrawCube3D(ToDxVec(pos1), ToDxVec(pos2), selColor, selColor, FALSE);
         }
     }
 }
@@ -138,9 +138,9 @@ void VoxelRenderer3D::DrawSelectedBlocks(
         const unsigned int selColor = GetColor(255, 165, 35);
         ScopedLighting noLight(false);
         for (const auto& coord : coords) {
-            VECTOR pos1{}, pos2{};
+            Vec3 pos1{}, pos2{};
             MakeVoxelWorldAABB(coord, voxelSize, half, pos1, pos2);
-            DrawCube3D(pos1, pos2, selColor, selColor, FALSE);
+            DrawCube3D(ToDxVec(pos1), ToDxVec(pos2), selColor, selColor, FALSE);
         }
         return;
     }
@@ -181,17 +181,19 @@ void VoxelRenderer3D::DrawBoundsBox(
     unsigned int edgeColor,
     bool drawFillOverlay) {
 
-    VECTOR pos1{}, pos2{};
+    Vec3 pos1{}, pos2{};
     BoundsToWorldAABB(bounds, voxelSize, voxelSize * 0.545f, pos1, pos2);
+    const VECTOR dPos1 = ToDxVec(pos1);
+    const VECTOR dPos2 = ToDxVec(pos2);
 
     ScopedLighting noLight(false);
     if (drawFillOverlay) {
         // Keep Z-write off for translucent overlays so interior cursors and far edges stay visible.
         ScopedZWrite noZWrite(false);
         ScopedBlendMode alphaBlend(DX_BLENDMODE_ALPHA, 55);
-        DrawCube3D(pos1, pos2, edgeColor, GetColor(0, 0, 0), TRUE);
+        DrawCube3D(dPos1, dPos2, edgeColor, GetColor(0, 0, 0), TRUE);
     }
-    DrawCube3D(pos1, pos2, edgeColor, edgeColor, FALSE);
+    DrawCube3D(dPos1, dPos2, edgeColor, edgeColor, FALSE);
 }
 
 void VoxelRenderer3D::DrawGhostBlocks(
@@ -247,13 +249,13 @@ void VoxelRenderer3D::DrawGhostBlocks(
                 }
             }
             const COLOR_U8 dif = GetColorU8(rgb.r, rgb.g, rgb.b, 255);
-            VECTOR bMin{}, bMax{};
+            Vec3 bMin{}, bMax{};
             if (block.footprint.IsUnit()) {
                 const float cx = static_cast<float>(block.coord.x) * voxelSize;
                 const float cy = static_cast<float>(block.coord.y) * voxelSize;
                 const float cz = static_cast<float>(block.coord.z) * voxelSize;
-                bMin = VGet(cx - half, cy - half, cz - half);
-                bMax = VGet(cx + half, cy + half, cz + half);
+                bMin = Vec3(cx - half, cy - half, cz - half);
+                bMax = Vec3(cx + half, cy + half, cz + half);
             }
             else {
                 BoundsToWorldAABB(GetBlockOccupiedBounds(block), voxelSize, half, bMin, bMax);

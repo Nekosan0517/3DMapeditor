@@ -1,11 +1,11 @@
 #pragma once
 
-#include "DxLib.h"
+#include "core3d/Math3D.h"
 #include <vector>
 
 namespace Core3D {
 
-// RAII owner for a paired DxLib 3D vertex/index GPU buffer (non-copyable, movable).
+// RAII owner for a paired 3D vertex/index GPU buffer (non-copyable, movable).
 class GpuMeshBuffer {
 public:
     GpuMeshBuffer() = default;
@@ -16,9 +16,9 @@ public:
     GpuMeshBuffer& operator=(GpuMeshBuffer&& other) noexcept;
 
     void Release();
-    bool Upload(const std::vector<VERTEX3D>& vertices, const std::vector<unsigned short>& indices);
-    bool EnsureUploaded(const std::vector<VERTEX3D>& vertices, const std::vector<unsigned short>& indices);
-    bool Draw(int graphHandle = DX_NONE_GRAPH, int transFlag = FALSE) const;
+    bool Upload(const std::vector<Vertex3D>& vertices, const std::vector<unsigned short>& indices);
+    bool EnsureUploaded(const std::vector<Vertex3D>& vertices, const std::vector<unsigned short>& indices);
+    bool Draw(int graphHandle = -1, int transFlag = 0) const;
 
     bool IsValid() const { return m_vertexBuf != -1 && m_indexBuf != -1 && m_triangleCount > 0; }
     int GetVertexBufferHandle() const { return m_vertexBuf; }

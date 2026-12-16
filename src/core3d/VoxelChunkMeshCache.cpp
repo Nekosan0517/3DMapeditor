@@ -37,7 +37,8 @@ void DrawUserVoxelInstances(
         if (!inst.model) {
             continue;
         }
-        SetTransformToWorld(&inst.world);
+        const MATRIX dxWorld = ToDxMat(inst.world);
+        SetTransformToWorld(&dxWorld);
         worldTransformDirty = true;
         const ModelDrawStats drawn = ModelRenderer::DrawWithFaceMask(
             *inst.model, inst.visibleLocalFaceMask, DX_NONE_GRAPH, FALSE, inst.emissiveMeshesOnly);
@@ -213,7 +214,7 @@ void VoxelChunkRenderCache::Draw(
     }
 
     for (const auto& [cc, chunk] : m_chunks) {
-        if (CheckCameraViewClip_Box(chunk.worldMin, chunk.worldMax) == TRUE) {
+        if (CheckCameraViewClip_Box(ToDxVec(chunk.worldMin), ToDxVec(chunk.worldMax)) == TRUE) {
             continue;
         }
         m_visibleScratch.push_back(&chunk);
@@ -237,7 +238,7 @@ void VoxelChunkRenderCache::Draw(
     for (const ChunkRenderData* chunk : m_visibleScratch) {
         for (const auto& inst : chunk->externalModels) {
             if (!inst.model) continue;
-            MATRIX w = inst.world;
+            const MATRIX w = ToDxMat(inst.world);
             SetTransformToWorld(&w);
             worldTransformDirty = true;
             const ModelDrawStats drawn = ModelRenderer::Draw(*inst.model);

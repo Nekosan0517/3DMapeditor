@@ -22,7 +22,7 @@ public:
 
     static ModelDrawStats DrawTransformed(
         const ModelData3D& model,
-        const MATRIX& worldMatrix,
+        const Mat4& worldMatrix,
         int graphHandle = DX_NONE_GRAPH,
         int transFlag = TRUE);
 
@@ -36,7 +36,7 @@ public:
 
     static ModelDrawStats DrawTranslucent(
         const ModelData3D& model,
-        const MATRIX& worldMatrix,
+        const Mat4& worldMatrix,
         int alpha,
         int graphHandle = DX_NONE_GRAPH);
 };

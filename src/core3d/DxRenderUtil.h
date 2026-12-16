@@ -1,11 +1,51 @@
 #pragma once
 
 #include "DxLib.h"
+#include "core3d/Math3D.h"
 #include "core3d/VoxelFaceTable.h"
 #include <cstddef>
 #include <vector>
 
 namespace Core3D {
+
+// Temporary DxLib <-> Math3D (GLM) conversion helpers (removed in Phase 4 when DxLib is dropped).
+inline VECTOR ToDxVec(const Vec3& v) noexcept { return VGet(v.x, v.y, v.z); }
+inline Vec3 FromDxVec(const VECTOR& v) noexcept { return Vec3(v.x, v.y, v.z); }
+
+inline COLOR_U8 ToDxColorU8(const ColorU8& c) noexcept {
+    return GetColorU8(c.r, c.g, c.b, c.a);
+}
+
+inline MATRIX ToDxMat(const Mat4& m) noexcept {
+    MATRIX out{};
+    for (int c = 0; c < 4; ++c) {
+        for (int r = 0; r < 4; ++r) {
+            out.m[c][r] = m[c][r];
+        }
+    }
+    return out;
+}
+
+inline Mat4 FromDxMat(const MATRIX& m) noexcept {
+    Mat4 out(1.0f);
+    for (int c = 0; c < 4; ++c) {
+        for (int r = 0; r < 4; ++r) {
+            out[c][r] = m.m[c][r];
+        }
+    }
+    return out;
+}
+
+inline VERTEX3D ToDxVertex3D(const Vertex3D& v) noexcept {
+    VERTEX3D out{};
+    out.pos = ToDxVec(v.pos);
+    out.norm = ToDxVec(v.norm);
+    out.dif = ToDxColorU8(v.dif);
+    out.spc = GetColorU8(0, 0, 0, 255);
+    out.u = v.u;
+    out.v = v.v;
+    return out;
+}
 
 inline VERTEX3D MakeVertex3D(
     const VECTOR& pos,
@@ -30,6 +70,13 @@ public:
         : m_active(active) {
         if (m_active) {
             SetTransformToWorld(&world);
+        }
+    }
+    explicit ScopedWorldTransform(const Mat4& world, bool active = true)
+        : m_active(active) {
+        if (m_active) {
+            const MATRIX dxWorld = ToDxMat(world);
+            SetTransformToWorld(&dxWorld);
         }
     }
     ~ScopedWorldTransform() {

@@ -122,7 +122,8 @@ bool VoxelEditor3D::TryGetRotateGizmoTransform(
         const BlockDefinition* def = GetSelectedBlockDefinition();
         const BlockFootprint fp = def ? def->footprint.Sanitized() : BlockFootprint{};
         outBounds = GetOccupiedBounds(m_rotateOverlay.placementAnchor, fp, m_placementFacing, m_placementTurn);
-        outCenter = BoundsToWorldCenter(outBounds, voxelSize);
+        const Vec3 c = BoundsToWorldCenter(outBounds, voxelSize);
+        outCenter = VGet(c.x, c.y, c.z);
         outRadius = VoxelRotateGizmo::ComputeRadius(
             fp.IsUnit() ? std::nullopt : std::optional<VoxelBounds>(outBounds), voxelSize);
         return true;
@@ -132,7 +133,8 @@ bool VoxelEditor3D::TryGetRotateGizmoTransform(
         return false;
     }
     outBounds = *bounds;
-    outCenter = BoundsToWorldCenter(*bounds, voxelSize);
+    const Vec3 c = BoundsToWorldCenter(*bounds, voxelSize);
+    outCenter = VGet(c.x, c.y, c.z);
     outRadius = VoxelRotateGizmo::ComputeRadius(bounds, voxelSize);
     return true;
 }

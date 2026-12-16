@@ -20,9 +20,14 @@ void DrawMesh(const MeshData3D& mesh, int graphHandle, int transFlag, ModelDrawS
         mesh.gpuBuffer.Draw(graphHandle, transFlag);
     }
     else {
+        std::vector<VERTEX3D> dxVerts;
+        dxVerts.reserve(mesh.vertices.size());
+        for (const Vertex3D& v : mesh.vertices) {
+            dxVerts.push_back(ToDxVertex3D(v));
+        }
         DrawPolygonIndexed3D(
-            mesh.vertices.data(),
-            static_cast<int>(mesh.vertices.size()),
+            dxVerts.data(),
+            static_cast<int>(dxVerts.size()),
             mesh.indices.data(),
             static_cast<int>(triCount),
             graphHandle,
@@ -49,7 +54,7 @@ ModelDrawStats ModelRenderer::Draw(const ModelData3D& model, int graphHandle, in
 
 ModelDrawStats ModelRenderer::DrawTransformed(
     const ModelData3D& model,
-    const MATRIX& worldMatrix,
+    const Mat4& worldMatrix,
     int graphHandle,
     int transFlag) {
 
@@ -81,7 +86,7 @@ ModelDrawStats ModelRenderer::DrawWithFaceMask(
 
 ModelDrawStats ModelRenderer::DrawTranslucent(
     const ModelData3D& model,
-    const MATRIX& worldMatrix,
+    const Mat4& worldMatrix,
     int alpha,
     int graphHandle) {
 

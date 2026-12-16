@@ -83,7 +83,7 @@ void VoxelGridRenderer::DrawGrid(int activeLayerY, float voxelSize, int gridHalf
 void VoxelGridRenderer::DrawBoundedGrid(
     const VoxelBounds& bounds, int activeLayerY, float voxelSize, bool drawGridPlane, int blockSubdivisionStep) {
 
-    VECTOR boxMin{}, boxMax{};
+    Vec3 boxMin{}, boxMax{};
     BoundsToWorldAABB(bounds, voxelSize, voxelSize * 0.5f, boxMin, boxMax);
     const float minX = boxMin.x, maxX = boxMax.x;
     const float minY = boxMin.y, maxY = boxMax.y;

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "DxLib.h"
+#include "core3d/Math3D.h"
 #include <array>
 #include <cstdint>
 
@@ -15,7 +15,7 @@ struct VoxelFaceSpec {
     float nx, ny, nz;
     std::array<std::array<int, 3>, 4> corners; // 0 -> min, 1 -> max (DxLib LH clockwise from outside)
 
-    VECTOR Normal() const { return VGet(nx, ny, nz); }
+    Vec3 Normal() const noexcept { return Vec3(nx, ny, nz); }
 };
 
 inline constexpr std::array<VoxelFaceSpec, 6> kVoxelFaces = {{

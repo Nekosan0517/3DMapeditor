@@ -362,3 +362,4 @@ const char* HandleToDisplayName(ModelGizmoHandle handle) {
 
 } // namespace ModelTransformGizmo
 } // namespace Core3D
+

@@ -4,7 +4,7 @@
 #include "core3d/VoxelChunkMeshBuilder.h"
 
 #include "core3d/BlockVisualResolver.h"
-#include "core3d/DxRenderUtil.h"
+#include "core3d/Math3D.h"
 #include "core3d/VoxelFaceTable.h"
 #include "core3d/VoxelOrientation.h"
 #include "core3d/VoxelTransform.h"
@@ -26,7 +26,7 @@ inline size_t PaddedIndex(int lx, int ly, int lz) noexcept {
 }
 
 struct CpuMeshAccumulator {
-    std::vector<VERTEX3D> vertices;
+    std::vector<Vertex3D> vertices;
     std::vector<unsigned short> indices;
     const ChunkBuildLightingParams* lighting = nullptr;
 
@@ -64,20 +64,20 @@ void EmitSolidCube(
     const VoxelCoord& coord, const VoxelBounds& bounds, float s, uint8_t visibleWorldMask, const ColorRGB& color) {
 
     const float half = s * 0.5f;
-    VECTOR bMin{}, bMax{};
+    Vec3 bMin{}, bMax{};
     BoundsToWorldAABB(bounds, s, half, bMin, bMax);
     const float xs[2] = { bMin.x, bMax.x }, ys[2] = { bMin.y, bMax.y }, zs[2] = { bMin.z, bMax.z };
-    const COLOR_U8 dif = GetColorU8(color.r, color.g, color.b, 255), spc = GetColorU8(40, 40, 40, 255);
+    const ColorU8 dif = MakeColorU8(color.r, color.g, color.b, 255);
 
     for (uint8_t wf = 0; wf < 6; ++wf) {
         if ((visibleWorldMask & (1u << wf)) == 0) continue;
         const auto& face = kVoxelFaces[wf];
-        const VECTOR norm = face.Normal();
+        const Vec3 norm = face.Normal();
         acc.EnsureCapacity(4, dstMeshes);
         const unsigned short base = static_cast<unsigned short>(acc.vertices.size());
         for (size_t c = 0; c < 4; ++c) {
-            const VECTOR pos = VGet(xs[face.corners[c][0]], ys[face.corners[c][1]], zs[face.corners[c][2]]);
-            acc.vertices.push_back(MakeVertex3D(pos, norm, dif, spc, kVoxelQuadCornerU[c], kVoxelQuadCornerV[c]));
+            const Vec3 pos(xs[face.corners[c][0]], ys[face.corners[c][1]], zs[face.corners[c][2]]);
+            acc.vertices.push_back(MakeMeshVertex(pos, norm, dif, kVoxelQuadCornerU[c], kVoxelQuadCornerV[c]));
         }
         if (acc.lighting && acc.lighting->bakeLighting) {
             VoxelLightBaker::BakeSolidCubeFace(acc.vertices, base, coord, static_cast<int>(wf), *acc.lighting);
@@ -89,7 +89,7 @@ void EmitSolidCube(
 void AppendTransformedMeshListMasked(
     CpuMeshAccumulator& acc, std::vector<GpuMeshBuffer>& dstMeshes,
     const VoxelCoord& coord,
-    const std::vector<MeshData3D>& meshList, const MATRIX& world, float invScale, uint8_t visibleLocalFaceMask) {
+    const std::vector<MeshData3D>& meshList, const Mat4& world, float invScale, uint8_t visibleLocalFaceMask) {
 
     for (const auto& mesh : meshList) {
         if (mesh.vertices.empty() || mesh.indices.size() < 3 || mesh.vertices.size() > kMaxVerticesPerBatch) continue;
@@ -101,10 +101,10 @@ void AppendTransformedMeshListMasked(
         acc.indices.reserve(acc.indices.size() + mesh.indices.size());
 
         for (const auto& src : mesh.vertices) {
-            VERTEX3D v = src;
-            v.pos = VTransform(src.pos, world);
-            const VECTOR n = VTransformSR(src.norm, world);
-            v.norm = (invScale == 1.0f) ? n : VScale(n, invScale);
+            Vertex3D v = src;
+            v.pos = TransformPoint(world, src.pos);
+            const Vec3 n = TransformDirection(world, src.norm);
+            v.norm = (invScale == 1.0f) ? n : (n * invScale);
             acc.vertices.push_back(v);
         }
         if (acc.lighting && acc.lighting->bakeLighting) {
@@ -126,7 +126,7 @@ void EmitUserVoxelMeshList(
     const VoxelCoord& coord,
     const std::shared_ptr<const ModelData3D>& model,
     const std::vector<MeshData3D>& meshList,
-    const MATRIX& world, float invS, uint8_t visibleLocalMask, bool emissiveMeshesOnly,
+    const Mat4& world, float invS, uint8_t visibleLocalMask, bool emissiveMeshesOnly,
     CpuMeshAccumulator& acc, std::vector<GpuMeshBuffer>& dstMeshes,
     std::vector<ChunkUserVoxelInstance>& dstInstances) {
 
@@ -149,17 +149,17 @@ void EmitModelOrUserVoxel(
     std::vector<ChunkUserVoxelInstance>& dstEmissiveInstances,
     ChunkRenderData& outData) {
 
-    MATRIX world = GetVoxelWorldMatrix(coord, block.footprint, s, block.facing, block.quarterTurn);
+    Mat4 world = GetVoxelWorldMatrix(coord, block.footprint, s, block.facing, block.quarterTurn);
     if (!vis.isUserVoxel) {
-        MATRIX local = vis.localMatrix;
+        Mat4 local = vis.localMatrix;
         if (s != 1.0f) {
-            local = MMult(local, MGetScale(VGet(s, s, s)));
+            local = Mat4Scale(s) * local;
         }
-        outData.externalModels.push_back({ vis.model, MMult(local, world) });
+        outData.externalModels.push_back({ vis.model, world * local });
         return;
     }
     if (visibleWorldMask == 0) return;
-    if (s != 1.0f) world = MMult(MGetScale(VGet(s, s, s)), world);
+    if (s != 1.0f) world = world * Mat4Scale(s);
 
     const uint8_t visibleLocalMask = vis.model->isVoxelFacePartitioned
         ? ProjectWorldFaceMaskToLocal(visibleWorldMask, block.facing, block.quarterTurn)
@@ -181,12 +181,12 @@ void EmitModelOrUserVoxel(
     }
 }
 
-void AppendArrowPrism(CpuMeshAccumulator& acc, std::vector<GpuMeshBuffer>& dstMeshes, const VECTOR pts[5], const COLOR_U8& color) {
+void AppendArrowPrism(CpuMeshAccumulator& acc, std::vector<GpuMeshBuffer>& dstMeshes, const Vec3 pts[5], const ColorU8& color) {
     static constexpr unsigned short kTris[18] = { 0,1,4, 1,2,4, 2,3,4, 3,0,4, 0,3,2, 0,2,1 };
     acc.EnsureCapacity(5, dstMeshes);
     const unsigned short base = static_cast<unsigned short>(acc.vertices.size());
-    const VECTOR norm = VGet(0.0f, 1.0f, 0.0f);
-    for (int i = 0; i < 5; ++i) acc.vertices.push_back(MakeVertex3D(pts[i], norm, color));
+    const Vec3 norm(0.0f, 1.0f, 0.0f);
+    for (int i = 0; i < 5; ++i) acc.vertices.push_back(MakeMeshVertex(pts[i], norm, color));
     for (unsigned short t : kTris) acc.indices.push_back(static_cast<unsigned short>(base + t));
 }
 
@@ -195,25 +195,25 @@ void AppendOrientationArrow(
     const VoxelCoord& coord, BlockFootprint footprint, BlockFacing facing, BlockQuarterTurn quarterTurn, float s) {
 
     using namespace OrientationArrowLayout;
-    const MATRIX w = GetVoxelWorldMatrix(coord, footprint, s, facing, quarterTurn);
+    const Mat4 w = GetVoxelWorldMatrix(coord, footprint, s, facing, quarterTurn);
     const float stem = s * kStemLenRatio, headZ = s * kHeadBaseRatio;
     const float sh = s * kPrismShaftHalfWidthRatio, hh = s * kPrismHeadHalfWidthRatio, up = s * kUpMarkerLenRatio;
-    const COLOR_U8 yellow = GetColorU8(kChunkArrowColor.r, kChunkArrowColor.g, kChunkArrowColor.b, 255);
-    const COLOR_U8 magenta = GetColorU8(kUpColor.r, kUpColor.g, kUpColor.b, 255);
-    const VECTOR tip = VTransform(VGet(0.0f, 0.0f, stem), w);
+    const ColorU8 yellow = MakeColorU8(kChunkArrowColor.r, kChunkArrowColor.g, kChunkArrowColor.b, 255);
+    const ColorU8 magenta = MakeColorU8(kUpColor.r, kUpColor.g, kUpColor.b, 255);
+    const Vec3 tip = TransformPoint(w, Vec3(0.0f, 0.0f, stem));
 
-    const VECTOR headPts[5] = {
-        VTransform(VGet(-hh, -sh, headZ), w), VTransform(VGet(-hh, sh, headZ), w),
-        VTransform(VGet( hh,  sh, headZ), w), VTransform(VGet( hh, -sh, headZ), w), tip
+    const Vec3 headPts[5] = {
+        TransformPoint(w, Vec3(-hh, -sh, headZ)), TransformPoint(w, Vec3(-hh, sh, headZ)),
+        TransformPoint(w, Vec3( hh,  sh, headZ)), TransformPoint(w, Vec3( hh, -sh, headZ)), tip
     };
-    const VECTOR shaftPts[5] = {
-        VTransform(VGet(-sh, -sh, 0.0f), w), VTransform(VGet(-sh, sh, 0.0f), w),
-        VTransform(VGet( sh,  sh, 0.0f), w), VTransform(VGet( sh, -sh, 0.0f), w), tip
+    const Vec3 shaftPts[5] = {
+        TransformPoint(w, Vec3(-sh, -sh, 0.0f)), TransformPoint(w, Vec3(-sh, sh, 0.0f)),
+        TransformPoint(w, Vec3( sh,  sh, 0.0f)), TransformPoint(w, Vec3( sh, -sh, 0.0f)), tip
     };
-    const VECTOR upPts[5] = {
-        VTransform(VGet(-sh, 0.0f, headZ * 0.5f - sh), w), VTransform(VGet(-sh, 0.0f, headZ * 0.5f + sh), w),
-        VTransform(VGet( sh, 0.0f, headZ * 0.5f + sh), w), VTransform(VGet( sh, 0.0f, headZ * 0.5f - sh), w),
-        VTransform(VGet(0.0f, up, headZ * 0.5f), w)
+    const Vec3 upPts[5] = {
+        TransformPoint(w, Vec3(-sh, 0.0f, headZ * 0.5f - sh)), TransformPoint(w, Vec3(-sh, 0.0f, headZ * 0.5f + sh)),
+        TransformPoint(w, Vec3( sh, 0.0f, headZ * 0.5f + sh)), TransformPoint(w, Vec3( sh, 0.0f, headZ * 0.5f - sh)),
+        TransformPoint(w, Vec3(0.0f, up, headZ * 0.5f))
     };
     AppendArrowPrism(acc, dstMeshes, headPts, yellow);
     AppendArrowPrism(acc, dstMeshes, shaftPts, yellow);
@@ -239,8 +239,8 @@ bool BuildChunk(
     const int baseZ = chunkCoord.cz * VoxelMap::CHUNK_SIZE;
 
     outData = ChunkRenderData{};
-    outData.worldMin = VGet((static_cast<float>(baseX) - 0.75f) * s, (static_cast<float>(baseY) - 0.75f) * s, (static_cast<float>(baseZ) - 0.75f) * s);
-    outData.worldMax = VGet((static_cast<float>(baseX + VoxelMap::CHUNK_SIZE) + 0.25f) * s, (static_cast<float>(baseY + VoxelMap::CHUNK_SIZE) + 0.25f) * s, (static_cast<float>(baseZ + VoxelMap::CHUNK_SIZE) + 0.25f) * s);
+    outData.worldMin = Vec3((static_cast<float>(baseX) - 0.75f) * s, (static_cast<float>(baseY) - 0.75f) * s, (static_cast<float>(baseZ) - 0.75f) * s);
+    outData.worldMax = Vec3((static_cast<float>(baseX + VoxelMap::CHUNK_SIZE) + 0.25f) * s, (static_cast<float>(baseY + VoxelMap::CHUNK_SIZE) + 0.25f) * s, (static_cast<float>(baseZ + VoxelMap::CHUNK_SIZE) + 0.25f) * s);
 
     CpuMeshAccumulator solidAcc, userVoxelAcc, emissiveSolidAcc, emissiveUserVoxelAcc, orientationAcc;
     solidAcc.lighting = &lighting;
@@ -310,7 +310,7 @@ bool BuildChunk(
         const bool isUnit = block->footprint.IsUnit();
         const VoxelBounds occBounds = isUnit ? VoxelBounds{ coord, coord } : GetBlockOccupiedBounds(*block);
         if (!isUnit) {
-            VECTOR bMin{}, bMax{};
+            Vec3 bMin{}, bMax{};
             BoundsToWorldAABB(occBounds, s, s * 0.75f, bMin, bMax);
             outData.worldMin.x = (std::min)(outData.worldMin.x, bMin.x);
             outData.worldMin.y = (std::min)(outData.worldMin.y, bMin.y);

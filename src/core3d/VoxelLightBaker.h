@@ -1,6 +1,6 @@
 #pragma once
 
-#include "DxLib.h"
+#include "core3d/Math3D.h"
 #include "core3d/VoxelLightGrid.h"
 #include "core3d/VoxelTypes.h"
 #include <cstdint>
@@ -24,14 +24,14 @@ struct ChunkBuildLightingParams {
 namespace VoxelLightBaker {
 
 void BakeBlockVertices(
-    std::vector<VERTEX3D>& vertices,
+    std::vector<Vertex3D>& vertices,
     size_t startIndex,
     const VoxelCoord& blockCoord,
     const ChunkBuildLightingParams& params);
 
 // Fast path for a 4-vertex solid cube face with known worldFace index (avoids DominantWorldFace/bilerp).
 void BakeSolidCubeFace(
-    std::vector<VERTEX3D>& vertices,
+    std::vector<Vertex3D>& vertices,
     size_t startIndex,
     const VoxelCoord& blockCoord,
     int worldFace,

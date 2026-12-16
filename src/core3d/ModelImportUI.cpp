@@ -106,14 +106,14 @@ void DrawModelInfoSection(ModelImportSession& session) {
         return;
     }
 
-    const VECTOR srcSize = VSub(model->boundsMax, model->boundsMin);
+    const Vec3 srcSize = model->boundsMax - model->boundsMin;
     ImGui::TextDisabled("元サイズ: %.3f x %.3f x %.3f", srcSize.x, srcSize.y, srcSize.z);
 
-    VECTOR tMin{}, tMax{};
+    Vec3 tMin{}, tMax{};
     if (!session.GetCachedTransformedBounds(tMin, tMax)) {
         return;
     }
-    const VECTOR tSize = VSub(tMax, tMin);
+    const Vec3 tSize = tMax - tMin;
     ImGui::Text("配置後サイズ: %.2f x %.2f x %.2f (ブロック比)", tSize.x, tSize.y, tSize.z);
 
     const BlockFootprint fp = session.GetFootprint().Sanitized();
