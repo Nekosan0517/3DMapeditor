@@ -6,9 +6,12 @@
 #include <cmath>
 #include <d3d11.h>
 #include <filesystem>
+#include <imm.h>
 #include <imgui.h>
 #include <imgui_impl_dx11.h>
 #include <imgui_impl_win32.h>
+
+#pragma comment(lib, "imm32.lib")
 
 extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(
     HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam);
@@ -18,6 +21,46 @@ namespace Core3D {
 bool ImGuiManager::s_initialized = false;
 
 namespace {
+using SetImeDataFn = void (*)(ImGuiContext*, ImGuiViewport*, ImGuiPlatformImeData*);
+
+HIMC s_defaultHimc = nullptr;
+bool s_imeAttached = false;
+BYTE s_dbcsLeadByte = 0;
+SetImeDataFn s_prevSetImeDataFn = nullptr;
+
+void SyncImeAttachment(HWND hwnd, bool enable) {
+    if (!hwnd || s_defaultHimc == nullptr || enable == s_imeAttached) {
+        return;
+    }
+    ImmAssociateContext(hwnd, enable ? s_defaultHimc : nullptr);
+    s_imeAttached = enable;
+    if (!enable) {
+        s_dbcsLeadByte = 0;
+    }
+}
+
+void DxLibSetImeData(ImGuiContext* ctx, ImGuiViewport* viewport, ImGuiPlatformImeData* data) {
+    if (viewport && data) {
+        HWND hwnd = static_cast<HWND>(viewport->PlatformHandleRaw);
+        if (!hwnd) {
+            hwnd = GetMainWindowHandle();
+        }
+        if (data->WantVisible) {
+            SyncImeAttachment(hwnd, true);
+        }
+        if (s_prevSetImeDataFn) {
+            s_prevSetImeDataFn(ctx, viewport, data);
+        }
+        if (!data->WantVisible) {
+            SyncImeAttachment(hwnd, false);
+        }
+        return;
+    }
+    if (s_prevSetImeDataFn) {
+        s_prevSetImeDataFn(ctx, viewport, data);
+    }
+}
+
 LPARAM RemapClientMouseLParamToDrawScreen(HWND hWnd, LPARAM lParam) {
     RECT clientRect{};
     int drawW = 0;
@@ -59,6 +102,52 @@ LRESULT CALLBACK DxLibImGuiWndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lP
     }
     if (msg == WM_MOUSEMOVE) {
         lParam = RemapClientMouseLParamToDrawScreen(hWnd, lParam);
+    }
+    if (!IsWindowUnicode(hWnd)) {
+        if (msg == WM_IME_CHAR) {
+            ImGuiIO& io = ImGui::GetIO();
+            const UINT ch = static_cast<UINT>(wParam);
+            if (ch < 0x80u) {
+                io.AddInputCharacterUTF16(static_cast<ImWchar16>(ch));
+            }
+            else {
+                char bytes[2] = {};
+                int len = 0;
+                if (ch > 0xFFu) {
+                    bytes[0] = static_cast<char>((ch >> 8) & 0xFFu);
+                    bytes[1] = static_cast<char>(ch & 0xFFu);
+                    len = 2;
+                }
+                else {
+                    bytes[0] = static_cast<char>(ch & 0xFFu);
+                    len = 1;
+                }
+                wchar_t wch = 0;
+                if (MultiByteToWideChar(CP_ACP, 0, bytes, len, &wch, 1) == 1) {
+                    io.AddInputCharacterUTF16(static_cast<ImWchar16>(wch));
+                }
+            }
+            SetUseHookWinProcReturnValue(TRUE);
+            return TRUE;
+        }
+        if (msg == WM_CHAR) {
+            const BYTE b = static_cast<BYTE>(wParam & 0xFFu);
+            if (s_dbcsLeadByte != 0) {
+                const char bytes[2] = { static_cast<char>(s_dbcsLeadByte), static_cast<char>(b) };
+                s_dbcsLeadByte = 0;
+                wchar_t wch = 0;
+                if (MultiByteToWideChar(CP_ACP, 0, bytes, 2, &wch, 1) == 1) {
+                    ImGui::GetIO().AddInputCharacterUTF16(static_cast<ImWchar16>(wch));
+                }
+                SetUseHookWinProcReturnValue(TRUE);
+                return TRUE;
+            }
+            if (wParam >= 0x80u && wParam <= 0xFFu && IsDBCSLeadByteEx(CP_ACP, b)) {
+                s_dbcsLeadByte = b;
+                SetUseHookWinProcReturnValue(TRUE);
+                return TRUE;
+            }
+        }
     }
     if (ImGui_ImplWin32_WndProcHandler(hWnd, msg, wParam, lParam)) {
         SetUseHookWinProcReturnValue(TRUE);
@@ -133,6 +222,16 @@ bool ImGuiManager::Init() {
         return false;
     }
 
+    ImGuiPlatformIO& platformIo = ImGui::GetPlatformIO();
+    s_prevSetImeDataFn = platformIo.Platform_SetImeDataFn;
+    platformIo.Platform_SetImeDataFn = DxLibSetImeData;
+
+    // Enable IME in DxLib (disabled by default) and detach it until an ImGui text input is active.
+    SetUseIMEFlag(TRUE);
+    s_defaultHimc = ImmAssociateContext(hwnd, nullptr);
+    s_imeAttached = false;
+    s_dbcsLeadByte = 0;
+
     s_initialized = true;
     SetHookWinProc(DxLibImGuiWndProc);
     return true;
@@ -179,6 +278,15 @@ void ImGuiManager::Shutdown() {
     }
     s_initialized = false;
     SetHookWinProc(nullptr);
+    if (s_defaultHimc != nullptr) {
+        if (HWND hwnd = GetMainWindowHandle()) {
+            SyncImeAttachment(hwnd, true);
+        }
+        s_defaultHimc = nullptr;
+    }
+    s_imeAttached = false;
+    s_dbcsLeadByte = 0;
+    s_prevSetImeDataFn = nullptr;
     ImGui_ImplDX11_Shutdown();
     ImGui_ImplWin32_Shutdown();
     ImGui::DestroyContext();

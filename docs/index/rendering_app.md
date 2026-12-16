@@ -146,8 +146,8 @@ struct DdaState:17, IntersectRayAABB(anon):26, MakeRaycastHit(anon):61, InitDdaS
 ### `src/core3d/VoxelRaycast.h` (46L)
 struct VoxelRaycastHit:10, RaycastVoxelMap:19, RaycastEditPlane:24, RaycastHorizontalPlaneAtOrigin:30, ShouldUseXYVerticalPlane:36, RaycastVerticalHeight:38
 
-### `src/core3d/VoxelRenderer3D.cpp` (123L) [VoxelRenderer3D::]
-struct RenderResources:13, GetRenderResources(anon):62, GetScratchBatch:69, GetWireframeTextureHandle:73, Begin3DPass:77, End3DPass:94, Shutdown:100, DrawVoxelMap:104
+### `src/core3d/VoxelRenderer3D.cpp` (161L) [VoxelRenderer3D::]
+struct RenderResources:13, GetRenderResources(anon):98, GetScratchBatch:105, GetWireframeTextureHandle:109, Begin3DPass:113, End3DPass:131, Shutdown:138, DrawVoxelMap:142
 
 ### `src/core3d/VoxelRenderer3D.h` (85L)
 struct VoxelMapRenderOptions:14, enum HoverPreviewMode:22, class VoxelRenderer3D:29 (pub:30, priv:81)

@@ -7,8 +7,8 @@
 | Module | Files | Total Lines |
 |--------|------:|------------:|
 | `src/app/` | 6 | 331 |
-| `src/core3d/` | 118 | 18081 |
-| **Total** | **124** | **18412** |
+| `src/core3d/` | 118 | 18227 |
+| **Total** | **124** | **18558** |
 
 ## Split Indexes
 
@@ -52,7 +52,7 @@
 | `src/core3d/EditorWorkspace.h` | 72 | [`index/editor.md`](index/editor.md) |
 | `src/core3d/GpuMeshBuffer.cpp` | 100 | [`index/rendering_app.md`](index/rendering_app.md) |
 | `src/core3d/GpuMeshBuffer.h` | 35 | [`index/rendering_app.md`](index/rendering_app.md) |
-| `src/core3d/ImGuiManager.cpp` | 209 | [`index/editor.md`](index/editor.md) |
+| `src/core3d/ImGuiManager.cpp` | 317 | [`index/editor.md`](index/editor.md) |
 | `src/core3d/ImGuiManager.h` | 28 | [`index/editor.md`](index/editor.md) |
 | `src/core3d/ImGuiWidgets.cpp` | 234 | [`index/editor.md`](index/editor.md) |
 | `src/core3d/ImGuiWidgets.h` | 85 | [`index/editor.md`](index/editor.md) |
@@ -133,7 +133,7 @@
 | `src/core3d/VoxelPreviewRenderer.cpp` | 286 | [`index/rendering_app.md`](index/rendering_app.md) |
 | `src/core3d/VoxelRaycast.cpp` | 196 | [`index/rendering_app.md`](index/rendering_app.md) |
 | `src/core3d/VoxelRaycast.h` | 46 | [`index/rendering_app.md`](index/rendering_app.md) |
-| `src/core3d/VoxelRenderer3D.cpp` | 123 | [`index/rendering_app.md`](index/rendering_app.md) |
+| `src/core3d/VoxelRenderer3D.cpp` | 161 | [`index/rendering_app.md`](index/rendering_app.md) |
 | `src/core3d/VoxelRenderer3D.h` | 85 | [`index/rendering_app.md`](index/rendering_app.md) |
 | `src/core3d/VoxelReplaceUI.cpp` | 239 | [`index/rendering_app.md`](index/rendering_app.md) |
 | `src/core3d/VoxelReplaceUI.h` | 12 | [`index/rendering_app.md`](index/rendering_app.md) |

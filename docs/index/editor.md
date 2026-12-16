@@ -38,8 +38,8 @@ EditorWorkspace:10, PopulateMapDemoBlocks:21, GetActiveEditor:25, Update:29, Ren
 ### `src/core3d/EditorWorkspace.h` (72L)
 enum WorkspaceTab:14, class EditorWorkspace:21
 
-### `src/core3d/ImGuiManager.cpp` (209L) [ImGuiManager::]
-RemapClientMouseLParamToDrawScreen(anon):21, DxLibImGuiWndProc(anon):50, LoadJapaneseUiFont(anon):70, Init:107, BeginFrame:141, EndFrameAndRender:166, Shutdown:176, IsInitialized:187, WantCaptureMouse:191, WantCaptureKeyboard:202
+### `src/core3d/ImGuiManager.cpp` (317L) [ImGuiManager::]
+SyncImeAttachment(anon):31, DxLibSetImeData(anon):42, RemapClientMouseLParamToDrawScreen(anon):64, DxLibImGuiWndProc(anon):93, LoadJapaneseUiFont(anon):159, Init:196, BeginFrame:240, EndFrameAndRender:265, Shutdown:275, IsInitialized:295, WantCaptureMouse:299, WantCaptureKeyboard:310
 
 ### `src/core3d/ImGuiManager.h` (28L)
 class ImGuiManager:6

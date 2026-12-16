@@ -11,10 +11,42 @@ namespace Core3D {
 namespace {
 
 struct RenderResources {
+    int fillLight1 = -1;
+    int fillLight2 = -1;
     int wireframeTex = -1;
     DynamicMeshBatch scratchBatch;
 
     ~RenderResources() { Release(); }
+
+    void EnsureDirLight(int& handle, const VECTOR& direction) {
+        if (handle == -1) {
+            handle = CreateDirLightHandle(VNorm(direction));
+            if (handle != -1) {
+                SetLightAmbColorHandle(handle, GetColorF(0.0f, 0.0f, 0.0f, 0.0f));
+                SetLightSpcColorHandle(handle, GetColorF(0.0f, 0.0f, 0.0f, 0.0f));
+                SetLightEnableHandle(handle, FALSE);
+            }
+        }
+    }
+
+    void ApplyFillLights(float b) {
+        // Multi-directional fill lights prevent unlit faces (-X, -Y, +Z) from collapsing into flat shadow.
+        EnsureDirLight(fillLight1, VGet(0.45f, 0.70f, -0.55f));
+        EnsureDirLight(fillLight2, VGet(-0.20f, -0.35f, -0.85f));
+        if (fillLight1 != -1) {
+            SetLightDifColorHandle(fillLight1, GetColorF(0.30f * b, 0.31f * b, 0.33f * b, 0.0f));
+            SetLightEnableHandle(fillLight1, TRUE);
+        }
+        if (fillLight2 != -1) {
+            SetLightDifColorHandle(fillLight2, GetColorF(0.14f * b, 0.14f * b, 0.15f * b, 0.0f));
+            SetLightEnableHandle(fillLight2, TRUE);
+        }
+    }
+
+    void DisableFillLights() const {
+        if (fillLight1 != -1) SetLightEnableHandle(fillLight1, FALSE);
+        if (fillLight2 != -1) SetLightEnableHandle(fillLight2, FALSE);
+    }
 
     int GetWireframeTexture() {
         if (wireframeTex != -1) {
@@ -51,10 +83,14 @@ struct RenderResources {
     }
 
     void Release() {
-        if (DxLib_IsInit() == TRUE && wireframeTex != -1) {
-            DeleteGraph(wireframeTex);
+        if (DxLib_IsInit() == TRUE) {
+            if (wireframeTex != -1) DeleteGraph(wireframeTex);
+            if (fillLight1 != -1) DeleteLightHandle(fillLight1);
+            if (fillLight2 != -1) DeleteLightHandle(fillLight2);
         }
         wireframeTex = -1;
+        fillLight1 = -1;
+        fillLight2 = -1;
         scratchBatch.ReleaseMemory();
     }
 };
@@ -80,18 +116,20 @@ void VoxelRenderer3D::Begin3DPass(float ambientBrightness) {
     SetUseLighting(TRUE);
 
     const float b = std::clamp(ambientBrightness, 0.05f, 1.0f);
-    // Lightweight single directional light + balanced ambient (replaces heavy 8-light GPU setup).
-    const float gAmb = 0.06f + 0.48f * b;
+    const float gAmb = 0.06f + 0.52f * b;
     SetGlobalAmbientLight(GetColorF(gAmb, gAmb, gAmb * 1.04f, 0.0f));
 
     SetLightEnable(TRUE);
-    SetLightDirection(VNorm(VGet(-0.45f, -1.0f, 0.35f)));
-    SetLightDifColor(GetColorF(0.56f * b, 0.56f * b, 0.54f * b, 0.0f));
-    SetLightAmbColor(GetColorF(0.10f * b, 0.10f * b, 0.10f * b, 0.0f));
+    SetLightDirection(VNorm(VGet(-0.55f, -1.0f, 0.35f)));
+    SetLightDifColor(GetColorF(0.38f * b, 0.38f * b, 0.37f * b, 0.0f));
+    SetLightAmbColor(GetColorF(0.08f * b, 0.08f * b, 0.08f * b, 0.0f));
     SetLightSpcColor(GetColorF(0.0f, 0.0f, 0.0f, 0.0f));
+
+    GetRenderResources().ApplyFillLights(b);
 }
 
 void VoxelRenderer3D::End3DPass() {
+    GetRenderResources().DisableFillLights();
     SetUseLighting(FALSE);
     SetUseZBuffer3D(FALSE);
     SetWriteZBuffer3D(FALSE);

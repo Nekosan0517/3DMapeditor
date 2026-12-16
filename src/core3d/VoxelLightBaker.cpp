@@ -19,7 +19,7 @@ float ComputeDirectionalShade(const VECTOR& n) noexcept {
     if (up >= 0.0f) {
         return std::clamp(0.84f + 0.16f * up + side, 0.58f, 1.0f);
     }
-    return std::clamp(0.84f + 0.24f * up + side, 0.56f, 1.0f);
+    return std::clamp(0.84f + 0.14f * up + side, 0.68f, 1.0f);
 }
 
 inline int VecToFaceDir(int dx, int dy, int dz) noexcept {
