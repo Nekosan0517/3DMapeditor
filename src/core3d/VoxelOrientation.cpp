@@ -182,11 +182,10 @@ std::vector<VoxelBlock> RotateBlocksAroundBoundsCenter(
     const std::vector<VoxelBlock>& blocks,
     const VoxelBounds& bounds,
     RotateAxis axis,
-    int quarterSteps,
-    bool enableOrientationForSingle) {
+    int quarterSteps) {
 
     const int steps = NormalizeQuarterSteps(quarterSteps);
-    if (steps == 0 && (!enableOrientationForSingle || blocks.size() != 1)) {
+    if (steps == 0) {
         return blocks;
     }
 
@@ -198,14 +197,8 @@ std::vector<VoxelBlock> RotateBlocksAroundBoundsCenter(
         const VoxelBounds blockBounds = GetBlockOccupiedBounds(block);
         rotated.coord = ComputeRotatedBlockAnchor(blockBounds, bounds, axis, steps);
 
-        const bool shouldRotateOrientation =
-            rotated.hasOrientation || !rotated.footprint.IsUnit() ||
-            (enableOrientationForSingle && blocks.size() == 1);
-        if (shouldRotateOrientation) {
+        if (rotated.hasOrientation || !rotated.footprint.IsUnit()) {
             RotateBlockAroundWorldAxis(rotated.facing, rotated.quarterTurn, axis, steps);
-            if (enableOrientationForSingle && blocks.size() == 1 && steps != 0) {
-                rotated.hasOrientation = true;
-            }
         }
         result.push_back(std::move(rotated));
     }

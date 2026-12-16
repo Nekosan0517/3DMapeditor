@@ -117,7 +117,15 @@ void DrawBlockRegistrationSection(
         }
     }
 
-    ImGui::Checkbox("マップ配置時の向きに対応", &session.HasOrientation());
+    if (curFp.IsUnit()) {
+        ImGui::Checkbox("マップ配置時の向きに対応", &session.HasOrientation());
+    }
+    else {
+        bool forcedOrientation = true;
+        ImGui::BeginDisabled(true);
+        ImGui::Checkbox("マップ配置時の向きに対応 (複数マスは常時有効)", &forcedOrientation);
+        ImGui::EndDisabled();
+    }
 
     BlockLightSpec& light = session.LightSpec();
     const size_t emissiveCellCount = editor.GetLastRenderStats().totalLights;

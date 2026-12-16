@@ -162,7 +162,6 @@ struct EditorPreviewCache {
         size_t baseBlockCount = 0;
         VoxelCoord baseOrigin{};
         VoxelBounds bounds{};
-        bool rotateOrientations = true;
         bool valid = false;
 
         bool operator==(const RotateKey&) const = default;

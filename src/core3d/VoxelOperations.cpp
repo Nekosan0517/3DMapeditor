@@ -219,7 +219,7 @@ void VoxelClipboard::RotateY(bool clockwise) {
         return;
     }
 
-    m_blocks = RotateBlocksAroundBoundsCenter(m_blocks, *pivotBounds, RotateAxis::Y, quarterSteps, false);
+    m_blocks = RotateBlocksAroundBoundsCenter(m_blocks, *pivotBounds, RotateAxis::Y, quarterSteps);
     NormalizeOriginAndDimensions();
     ++m_version;
 }

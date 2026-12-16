@@ -174,9 +174,15 @@ void VoxelEditor3D::SetToolMode(VoxelToolMode mode) {
         m_statusMessage = "ツール: 移動 (先に選択 / 範囲選択ツールで選択)";
     }
     else if (mode == VoxelToolMode::Rotate) {
-        m_statusMessage = m_selection.HasSelectedBlocks()
-            ? "ツール: 回転 (赤X/緑Y/青Zリングを左ドラッグで90°回転)"
-            : "ツール: 回転 (ブロックをクリックして選択)";
+        if (!m_selection.HasSelectedBlocks()) {
+            m_statusMessage = "ツール: 回転 (ブロックをクリックして選択)";
+        }
+        else if (!CanRotateCurrentSelection()) {
+            m_statusMessage = "ツール: 回転 (選択中のブロックは向き非対応です / 複数選択で塊回転可)";
+        }
+        else {
+            m_statusMessage = "ツール: 回転 (赤X/緑Y/青Zリングを左ドラッグで90°回転)";
+        }
     }
     else {
         m_statusMessage = std::string("ツール: ") + ToolModeToDisplayName(mode);
@@ -187,6 +193,9 @@ void VoxelEditor3D::SetSelectedBlockIndex(size_t idx) {
     const auto& defs = m_registry.GetAll();
     if (!defs.empty()) {
         m_selectedBlockIndex = (std::min)(idx, defs.size() - 1);
+    }
+    if (!IsSelectedBlockOrientable() && m_rotateOverlay.active && m_rotateOverlay.isPlacementTarget) {
+        CloseRotateGizmo();
     }
 }
 

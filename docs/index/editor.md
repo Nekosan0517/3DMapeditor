@@ -8,8 +8,8 @@ AreSameExistingFile(anon):20, MakeEditBounds(anon):28, BlockEditorSession:42, Sa
 ### `src/core3d/BlockEditorSession.h` (87L)
 class BlockEditorSession:16 (pub:17, priv:58)
 
-### `src/core3d/BlockEditorUI.cpp` (283L)
-struct BlockEditorRegistryCache:24, SyncRegistryCache(anon):32, DrawBlockRegistrationSection(anon):49, DrawColorPaletteSection(anon):153, DrawSavedUserBlocksSection(anon):197, DrawBlockGridSection(anon):219, DrawOverwriteConfirmModal(anon):234, Core3D::BlockEditorUI::RenderBlockToolsWindow:257
+### `src/core3d/BlockEditorUI.cpp` (291L)
+struct BlockEditorRegistryCache:24, SyncRegistryCache(anon):32, DrawBlockRegistrationSection(anon):49, DrawColorPaletteSection(anon):161, DrawSavedUserBlocksSection(anon):205, DrawBlockGridSection(anon):227, DrawOverwriteConfirmModal(anon):242, Core3D::BlockEditorUI::RenderBlockToolsWindow:265
 
 ### `src/core3d/BlockEditorUI.h` (22L)
 ns BlockEditorUI:10, RenderBlockToolsWindow:12
@@ -38,8 +38,8 @@ EditorWorkspace:10, PopulateMapDemoBlocks:21, GetActiveEditor:25, Update:29, Ren
 ### `src/core3d/EditorWorkspace.h` (72L)
 enum WorkspaceTab:14, class EditorWorkspace:21
 
-### `src/core3d/ImGuiManager.cpp` (317L) [ImGuiManager::]
-SyncImeAttachment(anon):31, DxLibSetImeData(anon):42, RemapClientMouseLParamToDrawScreen(anon):64, DxLibImGuiWndProc(anon):93, LoadJapaneseUiFont(anon):159, Init:196, BeginFrame:240, EndFrameAndRender:265, Shutdown:275, IsInitialized:295, WantCaptureMouse:299, WantCaptureKeyboard:310
+### `src/core3d/ImGuiManager.cpp` (347L) [ImGuiManager::]
+CallDefaultWinProc(anon):31, CommitImeResultString(anon):37, SyncImeAttachment(anon):59, DxLibSetImeData(anon):71, RemapClientMouseLParamToDrawScreen(anon):93, DxLibImGuiWndProc(anon):122, LoadJapaneseUiFont(anon):191, Init:228, BeginFrame:273, EndFrameAndRender:298, Shutdown:308, IsInitialized:325, WantCaptureMouse:329, WantCaptureKeyboard:340
 
 ### `src/core3d/ImGuiManager.h` (28L)
 class ImGuiManager:6
@@ -53,11 +53,11 @@ ns ImGuiWidgets:13, struct CategorizedBlockGroup:15, struct CategorizedBlockCach
 ### `src/core3d/VoxelEditor3D.cpp` (195L) [VoxelEditor3D::]
 Core3D::ToolModeToDisplayName:11, Core3D::FillStepToDisplayName:24, VoxelEditor3D:34, Update:39, UpdateHoverTarget:103, GetCurrentGridCursorCoord:182
 
-### `src/core3d/VoxelEditor3D.h` (260L)
-class VoxelEditor3D:25 (pub:26, priv:139)
+### `src/core3d/VoxelEditor3D.h` (263L)
+class VoxelEditor3D:25 (pub:26, priv:142)
 
-### `src/core3d/VoxelEditorActions.cpp` (298L) [VoxelEditor3D::]
-MakePlacementTemplateBlock:14, PlaceBlockAt:43, RemoveBlockAt:85, DeleteSelectedBlocks:105, RotateBlockAt:119, RotateSelectedBlocks:155, MoveSelectedBlocks:195, FocusCameraOnSelection:246, SelectBlockAt:253, ToggleBlockSelectionAt:271, ClearSelection:287
+### `src/core3d/VoxelEditorActions.cpp` (315L) [VoxelEditor3D::]
+MakePlacementTemplateBlock:14, PlaceBlockAt:43, RemoveBlockAt:85, DeleteSelectedBlocks:105, RotateBlockAt:119, RotateSelectedBlocks:159, MoveSelectedBlocks:212, FocusCameraOnSelection:263, SelectBlockAt:270, ToggleBlockSelectionAt:288, ClearSelection:304
 
 ### `src/core3d/VoxelEditorBulkOps.cpp` (310L) [VoxelEditor3D::]
 PopulateDemoBlocks:14, ClearMap:68, SaveToJson:80, LoadFromJson:86, RegisterModelBlock:98, ResolveReplaceScope:134, ForEachBlockInReplaceScope(anon):158, CountReplaceTargets:192, ReplaceBlocks:207
@@ -71,26 +71,26 @@ GetActiveFillBounds:11, ApplyFill:32, ClearFillRegion:75, SetFillCorners:100, Se
 ### `src/core3d/VoxelEditorInput.cpp` (231L) [VoxelEditor3D::]
 HandleMouseActions:11, HandlePlaceToolClick:54, HandleBlockSelectClick:67, HandleRangeSelectToolClick:86, UpdateMoveToolDrag:138, HandleFillToolClick:172, HandlePasteToolClick:223
 
-### `src/core3d/VoxelEditorMode.cpp` (274L) [VoxelEditor3D::]
-ResetCameraToDefault:16, OnActivated:28, SyncInputAfterModal:34, GetSelectedBlockId:39, SyncSelectedBlockById:44, SetPlacementFacing:60, RotatePlacementAroundWorldAxis:67, SetColorPaintMode:74, PickColorAt:78, PickColorFromHoveredOrSelected:102, CollectEditableMutations(anon):116, PaintSelectedBlocks:138, SetSelectedBlocksEmissive:163, SetEditBounds:184, IsCoordEditable:194, IsBoundsEditable:198, ClampCoordToEditBounds:202, ClampLayerY:213, FilterBlocksToEditBounds:220, ClampMoveDeltaToEditBounds:231, TrimBlocksToEditBounds:252
+### `src/core3d/VoxelEditorMode.cpp` (304L) [VoxelEditor3D::]
+ResetCameraToDefault:16, OnActivated:28, SyncInputAfterModal:34, GetSelectedBlockId:39, SyncSelectedBlockById:44, SetPlacementFacing:69, RotatePlacementAroundWorldAxis:76, IsSelectedBlockOrientable:83, IsBlockOrientable:91, SetColorPaintMode:104, PickColorAt:108, PickColorFromHoveredOrSelected:132, CollectEditableMutations(anon):146, PaintSelectedBlocks:168, SetSelectedBlocksEmissive:193, SetEditBounds:214, IsCoordEditable:224, IsBoundsEditable:228, ClampCoordToEditBounds:232, ClampLayerY:243, FilterBlocksToEditBounds:250, ClampMoveDeltaToEditBounds:261, TrimBlocksToEditBounds:282
 
-### `src/core3d/VoxelEditorRender.cpp` (289L) [VoxelEditor3D::]
-DrawTranslucentModelIfLoaded(anon):17, DrawHoverTargetBlock(anon):40, RenderEditGrids:53, RenderToolPreview:77, RenderSelectionBounds:183, RenderRotateGizmoOverlay:203, RenderScene:266
+### `src/core3d/VoxelEditorRender.cpp` (297L) [VoxelEditor3D::]
+DrawTranslucentModelIfLoaded(anon):17, DrawHoverTargetBlock(anon):40, RenderEditGrids:53, RenderToolPreview:77, RenderSelectionBounds:183, RenderRotateGizmoOverlay:203, RenderScene:274
 
-### `src/core3d/VoxelEditorRotateOps.cpp` (257L) [VoxelEditor3D::]
-IsPlacementRotateGizmoActive:12, IsRotateGizmoVisible:19, CloseRotateGizmo:28, CancelRotateGizmoDrag:30, ToggleRotateGizmo:32, TryGetRotateGizmoTransform:89, TryHandleRotateGizmoMousePress:114, UpdateRotateGizmoHoverAndDrag:143, RotateSelectedBlocksAroundAxis:209
+### `src/core3d/VoxelEditorRotateOps.cpp` (304L) [VoxelEditor3D::]
+CanRotateCurrentSelection:12, IsPlacementRotateGizmoActive:28, IsRotateGizmoVisible:35, CloseRotateGizmo:44, CancelRotateGizmoDrag:46, ToggleRotateGizmo:48, TryGetRotateGizmoTransform:115, TryHandleRotateGizmoMousePress:140, UpdateRotateGizmoHoverAndDrag:169, RotateSelectedBlocksAroundAxis:235
 
-### `src/core3d/VoxelEditorShortcuts.cpp` (209L) [VoxelEditor3D::]
-HandleCtrlShortcuts:13, HandleEscapeCancel:40, ApplyOrientationStep:77, HandleKeyboardShortcuts:129
+### `src/core3d/VoxelEditorShortcuts.cpp` (213L) [VoxelEditor3D::]
+HandleCtrlShortcuts:13, HandleEscapeCancel:40, ApplyOrientationStep:77, HandleKeyboardShortcuts:133
 
-### `src/core3d/VoxelEditorState.cpp` (212L) [VoxelEditor3D::]
-CaptureEditorStateSnapshot:10, RestoreEditorStateSnapshot:19, ExecuteWithStateHistory:36, GetSelectedBlockDefinition:59, CommitStateChange:68, CommitMapMutations:81, ModifySelectionSnapshot:98, ClearSelectionInSnapshot:110, ReplaceSelectionInSnapshot:115, ResetEditorSessionState:131, ResetMoveDragState:138, CancelTransientToolStates:143, ResetCameraAndSelection:151, SetToolMode:157, SetSelectedBlockIndex:186, ApplyHistoryStep:193, Undo:208, Redo:210
+### `src/core3d/VoxelEditorState.cpp` (221L) [VoxelEditor3D::]
+CaptureEditorStateSnapshot:10, RestoreEditorStateSnapshot:19, ExecuteWithStateHistory:36, GetSelectedBlockDefinition:59, CommitStateChange:68, CommitMapMutations:81, ModifySelectionSnapshot:98, ClearSelectionInSnapshot:110, ReplaceSelectionInSnapshot:115, ResetEditorSessionState:131, ResetMoveDragState:138, CancelTransientToolStates:143, ResetCameraAndSelection:151, SetToolMode:157, SetSelectedBlockIndex:192, ApplyHistoryStep:202, Undo:217, Redo:219
 
-### `src/core3d/VoxelEditorTypes.h` (189L)
+### `src/core3d/VoxelEditorTypes.h` (188L)
 enum FileDialogKind:16, enum VoxelToolMode:27, ToolModeToDisplayName:37, enum FillSelectionStep:39, FillStepToDisplayName:46, enum BlockReplaceScope:48, struct BlockReplaceScopeInfo:55, struct VoxelFillStateSnapshot:63, struct VoxelEditorStateSnapshot:79, struct MoveToolState:88, struct FillToolState:102, struct RotateGizmoOverlayState:114, struct EditorPreviewCache:134
 
-### `src/core3d/VoxelEditorUI.cpp` (279L)
-struct MapPaletteCache:22, SyncPaletteCache(anon):31, DrawPaletteRow(anon):58, DrawPlacementOrientationSection(anon):88, DrawPaletteSection(anon):118, DrawGridAndIoSection(anon):200, Core3D::VoxelEditorUI::RenderToolsWindow:242
+### `src/core3d/VoxelEditorUI.cpp` (290L)
+struct MapPaletteCache:22, SyncPaletteCache(anon):31, DrawPaletteRow(anon):58, DrawPlacementOrientationSection(anon):88, DrawPaletteSection(anon):129, DrawGridAndIoSection(anon):211, Core3D::VoxelEditorUI::RenderToolsWindow:253
 
 ### `src/core3d/VoxelEditorUI.h` (31L)
 struct MapEditorUICallbacks:9, ns VoxelEditorUI:19, RenderToolsWindow:21

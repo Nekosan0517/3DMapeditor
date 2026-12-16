@@ -86,6 +86,12 @@ void DrawPaletteRow(
 }
 
 void DrawPlacementOrientationSection(VoxelEditor3D& editor) {
+    const bool orientable = editor.IsSelectedBlockOrientable();
+    if (!orientable) {
+        ImGui::TextDisabled("※選択中のブロックは向き変更に非対応です");
+    }
+
+    ImGui::BeginDisabled(!orientable);
     auto facingNameGetter = [](void*, int idx) -> const char* {
         return FacingToDisplayName(static_cast<BlockFacing>(idx));
     };
@@ -107,11 +113,16 @@ void DrawPlacementOrientationSection(VoxelEditor3D& editor) {
         editor.RotatePlacementAroundWorldAxis(RotateAxis::Z, 1);
     }
 
+    ImGui::EndDisabled();
+
     const bool gizmoOpen = editor.IsRotateGizmoVisible();
+    const bool canToggleGizmo = orientable || editor.CanRotateCurrentSelection() || gizmoOpen;
+    ImGui::BeginDisabled(!canToggleGizmo);
     const char* gizmoLabel = gizmoOpen ? "3軸回転ギズモを閉じる (R)" : "3軸回転ギズモを表示 (R)";
     if (ImGuiWidgets::DrawHighlightButton(gizmoLabel, gizmoOpen, kGizmoActiveColor)) {
         editor.ToggleRotateGizmo();
     }
+    ImGui::EndDisabled();
     ImGui::Checkbox("選択時(未選択) WASD で指したブロックを回転", &editor.RotateHoveredOnWasd());
 }
 

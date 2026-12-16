@@ -9,8 +9,24 @@
 
 namespace Core3D {
 
+bool VoxelEditor3D::CanRotateCurrentSelection() const {
+    const size_t count = m_selection.GetSelectedBlockCount();
+    if (count == 0) {
+        return false;
+    }
+    if (count > 1) {
+        return true;
+    }
+    const auto primary = m_selection.GetPrimaryCoord();
+    if (!primary) {
+        return false;
+    }
+    const VoxelBlock* block = m_voxelMap.FindBlock(*primary);
+    return block != nullptr && IsBlockOrientable(*block);
+}
+
 bool VoxelEditor3D::IsPlacementRotateGizmoActive() const {
-    return !m_colorPaintMode &&
+    return IsSelectedBlockOrientable() &&
            m_toolMode == VoxelToolMode::Place &&
            m_rotateOverlay.active &&
            m_rotateOverlay.isPlacementTarget;
@@ -20,7 +36,7 @@ bool VoxelEditor3D::IsRotateGizmoVisible() const {
     if (IsPlacementRotateGizmoActive()) {
         return true;
     }
-    return m_selection.HasSelectedBlocks() &&
+    return CanRotateCurrentSelection() &&
            (m_toolMode == VoxelToolMode::Rotate ||
             (m_rotateOverlay.active && !m_rotateOverlay.isPlacementTarget));
 }
@@ -46,6 +62,11 @@ void VoxelEditor3D::ToggleRotateGizmo() {
         return;
     }
     if (m_toolMode == VoxelToolMode::Place && !m_colorPaintMode) {
+        if (!IsSelectedBlockOrientable()) {
+            CloseRotateGizmo();
+            m_statusMessage = "配置向きギズモ: 選択中のブロックは向き変更に非対応です";
+            return;
+        }
         if (IsPlacementRotateGizmoActive()) {
             CloseRotateGizmo();
             m_statusMessage = "配置向きギズモを閉じました";
@@ -70,6 +91,11 @@ void VoxelEditor3D::ToggleRotateGizmo() {
     m_selection.PruneMissingBlocks(m_voxelMap);
     if (!m_selection.HasSelectedBlocks()) {
         m_statusMessage = "回転ギズモ: 先にブロックを選択してください (配置モードでは配置向きを変更可)";
+        return;
+    }
+    if (!CanRotateCurrentSelection()) {
+        CloseRotateGizmo();
+        m_statusMessage = "回転ギズモ: 選択中のブロックは向き変更に非対応です（複数選択で塊回転可）";
         return;
     }
 
@@ -220,7 +246,28 @@ bool VoxelEditor3D::RotateSelectedBlocksAroundAxis(RotateAxis axis, int quarterS
     }
 
     const auto oldCoords = ExtractCoords(blocks);
-    auto rotatedBlocks = RotateBlocksAroundBoundsCenter(blocks, *bounds, axis, steps, !m_colorPaintMode);
+    for (auto& b : blocks) {
+        if (!IsBlockOrientable(b)) {
+            b.hasOrientation = false;
+            b.facing = BlockFacing::North;
+            b.quarterTurn = BlockQuarterTurn::Deg0;
+        }
+    }
+    auto rotatedBlocks = RotateBlocksAroundBoundsCenter(blocks, *bounds, axis, steps);
+    bool anyChanged = false;
+    for (size_t i = 0; i < blocks.size(); ++i) {
+        if (!(blocks[i].coord == rotatedBlocks[i].coord) ||
+            blocks[i].facing != rotatedBlocks[i].facing ||
+            blocks[i].quarterTurn != rotatedBlocks[i].quarterTurn ||
+            blocks[i].hasOrientation != rotatedBlocks[i].hasOrientation) {
+            anyChanged = true;
+            break;
+        }
+    }
+    if (!anyChanged) {
+        m_statusMessage = "回転変更なし";
+        return false;
+    }
 
     for (const auto& b : rotatedBlocks) {
         VoxelBounds occBounds;

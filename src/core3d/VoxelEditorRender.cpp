@@ -229,7 +229,7 @@ void VoxelEditor3D::RenderRotateGizmoOverlay() {
                 VoxelBlock ghost = MakePlacementTemplateBlock(anchor);
                 ghost.facing = previewFacing;
                 ghost.quarterTurn = previewTurn;
-                ghost.hasOrientation = true;
+                ghost.hasOrientation = IsSelectedBlockOrientable();
                 VoxelRenderer3D::DrawGhostBlocks({ ghost }, m_registry, voxelSize, false);
             }
         }
@@ -240,11 +240,19 @@ void VoxelEditor3D::RenderRotateGizmoOverlay() {
         if (steps != 0) {
             const EditorPreviewCache::RotateKey key{
                 gizmo.dragAxis, steps, m_rotateOverlay.previewBaseBlocks.size(),
-                m_rotateOverlay.previewBaseBlocks.front().coord, bounds, !m_colorPaintMode, true };
+                m_rotateOverlay.previewBaseBlocks.front().coord, bounds, true };
             if (!(m_previewCache.rotateKey == key)) {
                 m_previewCache.rotateKey = key;
+                std::vector<VoxelBlock> sanitizedBase = m_rotateOverlay.previewBaseBlocks;
+                for (auto& b : sanitizedBase) {
+                    if (!IsBlockOrientable(b)) {
+                        b.hasOrientation = false;
+                        b.facing = BlockFacing::North;
+                        b.quarterTurn = BlockQuarterTurn::Deg0;
+                    }
+                }
                 m_previewCache.rotatedBlocks = RotateBlocksAroundBoundsCenter(
-                    m_rotateOverlay.previewBaseBlocks, bounds, gizmo.dragAxis, steps, !m_colorPaintMode);
+                    sanitizedBase, bounds, gizmo.dragAxis, steps);
                 m_previewCache.rotatedBounds = VoxelBounds::FromBlocks(m_previewCache.rotatedBlocks);
             }
             VoxelRenderer3D::DrawGhostBlocks(m_previewCache.rotatedBlocks, m_registry, voxelSize, true);

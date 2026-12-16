@@ -92,11 +92,11 @@ Core3D::FillShapeToDisplayName:9, Core3D::GenerateFillCoords:22, Core3D::BuildFi
 ### `src/core3d/VoxelOperations.h` (70L)
 enum VoxelFillShape:11, FillShapeToDisplayName:23, GenerateFillCoords:30, BuildFillBlocks:36, class VoxelClipboard:43
 
-### `src/core3d/VoxelOrientation.cpp` (281L) [Core3D::]
-RotateCoordOnce(anon):14, RotateAxisToDisplayName:29, RotateCoordAroundAxis:38, ComputeOrientationBasisRaw(anon):49, struct OrientationTables:76, GetOrientationTables(anon):81, OrientationToBasis:112, BasisToOrientation:118, RotateBlockAroundWorldAxis:133, RotateBlockClockwise:151, RotateBlockCounterClockwise:155, StepBlockOrientation:159, RotateBlocksAroundBoundsCenter:181, DirectionToFaceIndex(anon):217, GetLocalToWorldFaceMap(anon):226, RotateFaceMaskToWorld:253, ProjectWorldFaceMaskToLocal:267
+### `src/core3d/VoxelOrientation.cpp` (274L) [Core3D::]
+RotateCoordOnce(anon):14, RotateAxisToDisplayName:29, RotateCoordAroundAxis:38, ComputeOrientationBasisRaw(anon):49, struct OrientationTables:76, GetOrientationTables(anon):81, OrientationToBasis:112, BasisToOrientation:118, RotateBlockAroundWorldAxis:133, RotateBlockClockwise:151, RotateBlockCounterClockwise:155, StepBlockOrientation:159, RotateBlocksAroundBoundsCenter:181, DirectionToFaceIndex(anon):210, GetLocalToWorldFaceMap(anon):219, RotateFaceMaskToWorld:246, ProjectWorldFaceMaskToLocal:260
 
-### `src/core3d/VoxelOrientation.h` (78L)
-enum RotateAxis:11, struct BlockOrientationBasis:17, RotateAxisToDisplayName:33, RotateCoordAroundAxis:36, OrientationToBasis:39, BasisToOrientation:40, RotateBlockAroundWorldAxis:46, RotateBlockClockwise:53, RotateBlockCounterClockwise:54, StepBlockOrientation:57, RotateBlocksAroundBoundsCenter:65, RotateFaceMaskToWorld:73, ProjectWorldFaceMaskToLocal:76
+### `src/core3d/VoxelOrientation.h` (77L)
+enum RotateAxis:11, struct BlockOrientationBasis:17, RotateAxisToDisplayName:33, RotateCoordAroundAxis:36, OrientationToBasis:39, BasisToOrientation:40, RotateBlockAroundWorldAxis:46, RotateBlockClockwise:53, RotateBlockCounterClockwise:54, StepBlockOrientation:57, RotateBlocksAroundBoundsCenter:65, RotateFaceMaskToWorld:72, ProjectWorldFaceMaskToLocal:75
 
 ### `src/core3d/VoxelSelection.cpp` (246L) [VoxelSelection::]
 RefreshPrimaryCoord:8, InvalidateSelectionCache:14, Clear:22, SelectSingle:30, ToggleBlock:39, AddBlock:54, RemoveBlock:60, BeginBox:69, UpdateBox:75, SetBox:83, ClearBox:89, CaptureBlocksInBox:97, PruneMissingBlocks:120, GetBoxBounds:148, GetSelectedBounds:156, GetSelectedOccupiedBounds:174, GetSelectedCoords:192, CollectSelectedBlocks:198, CaptureSnapshot:225, RestoreSnapshot:234

@@ -125,6 +125,10 @@ bool VoxelEditor3D::RotateBlockAt(const VoxelCoord& coord, BlockOrientStep step)
     if (!existing) {
         return false;
     }
+    if (!IsBlockOrientable(*existing)) {
+        m_statusMessage = "このブロックは向き変更に非対応です";
+        return false;
+    }
 
     VoxelBlock rotated = *existing;
     const BlockFacing prevFacing = rotated.facing;
@@ -158,35 +162,48 @@ bool VoxelEditor3D::RotateSelectedBlocks(BlockOrientStep step) {
         return false;
     }
 
-    const auto oldCoords = ExtractCoords(blocks);
-    bool anyChanged = false;
+    std::vector<VoxelBlock> rotatedTargets;
+    std::vector<VoxelCoord> rotatedOldCoords;
+    rotatedTargets.reserve(blocks.size());
+    rotatedOldCoords.reserve(blocks.size());
+    bool anyOrientable = false;
     for (auto& b : blocks) {
+        if (!IsBlockOrientable(b)) {
+            continue;
+        }
+        anyOrientable = true;
         const BlockFacing prevFacing = b.facing;
         const BlockQuarterTurn prevTurn = b.quarterTurn;
         StepBlockOrientation(b.facing, b.quarterTurn, step);
-        if (b.facing != prevFacing || b.quarterTurn != prevTurn) {
-            b.hasOrientation = true;
-            anyChanged = true;
+        if (b.facing == prevFacing && b.quarterTurn == prevTurn) {
+            continue;
         }
+        b.hasOrientation = true;
         VoxelBounds nextBounds;
         if (!TryComputeOccupiedBounds(b.coord, b.footprint, b.facing, b.quarterTurn, nextBounds) ||
             !IsBoundsEditable(nextBounds)) {
             m_statusMessage = "回転失敗: 編集範囲の外に出るブロックがあります";
             return false;
         }
+        rotatedOldCoords.push_back(b.coord);
+        rotatedTargets.push_back(std::move(b));
     }
-    if (!anyChanged) {
+    if (!anyOrientable) {
+        m_statusMessage = "選択中のブロックは向き変更に非対応です";
+        return false;
+    }
+    if (rotatedTargets.empty()) {
         return false;
     }
 
-    const BatchValidationResult val = m_voxelMap.ValidateBatchMutation(blocks, oldCoords);
+    const BatchValidationResult val = m_voxelMap.ValidateBatchMutation(rotatedTargets, rotatedOldCoords);
     if (!val.valid) {
         m_statusMessage = "回転失敗: 他のブロックと重なるため回転できません";
         return false;
     }
 
-    if (CommitMapMutations(std::string("選択回転 (") + OrientStepToString(step) + ")", blocks, {})) {
-        m_statusMessage = "選択ブロック " + std::to_string(blocks.size()) + " 個を回転";
+    if (CommitMapMutations(std::string("選択回転 (") + OrientStepToString(step) + ")", rotatedTargets, {})) {
+        m_statusMessage = "選択ブロック " + std::to_string(rotatedTargets.size()) + " 個を回転";
         return true;
     }
     return false;

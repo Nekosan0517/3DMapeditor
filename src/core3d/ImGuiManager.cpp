@@ -10,6 +10,7 @@
 #include <imgui.h>
 #include <imgui_impl_dx11.h>
 #include <imgui_impl_win32.h>
+#include <vector>
 
 #pragma comment(lib, "imm32.lib")
 
@@ -23,16 +24,44 @@ bool ImGuiManager::s_initialized = false;
 namespace {
 using SetImeDataFn = void (*)(ImGuiContext*, ImGuiViewport*, ImGuiPlatformImeData*);
 
-HIMC s_defaultHimc = nullptr;
 bool s_imeAttached = false;
 BYTE s_dbcsLeadByte = 0;
 SetImeDataFn s_prevSetImeDataFn = nullptr;
 
-void SyncImeAttachment(HWND hwnd, bool enable) {
-    if (!hwnd || s_defaultHimc == nullptr || enable == s_imeAttached) {
+LRESULT CallDefaultWinProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam) {
+    return IsWindowUnicode(hWnd)
+        ? DefWindowProcW(hWnd, msg, wParam, lParam)
+        : DefWindowProcA(hWnd, msg, wParam, lParam);
+}
+
+void CommitImeResultString(HWND hWnd) {
+    HIMC himc = ImmGetContext(hWnd);
+    if (!himc) {
         return;
     }
-    ImmAssociateContext(hwnd, enable ? s_defaultHimc : nullptr);
+    const LONG byteLen = ImmGetCompositionStringW(himc, GCS_RESULTSTR, nullptr, 0);
+    if (byteLen > 0) {
+        std::vector<wchar_t> buf(static_cast<size_t>(byteLen) / sizeof(wchar_t));
+        const LONG copied = ImmGetCompositionStringW(himc, GCS_RESULTSTR, buf.data(), static_cast<DWORD>(byteLen));
+        if (copied > 0) {
+            const size_t charCount = static_cast<size_t>(copied) / sizeof(wchar_t);
+            ImGuiIO& io = ImGui::GetIO();
+            for (size_t i = 0; i < charCount; ++i) {
+                if (buf[i] != L'\0') {
+                    io.AddInputCharacterUTF16(static_cast<ImWchar16>(buf[i]));
+                }
+            }
+        }
+    }
+    ImmReleaseContext(hWnd, himc);
+}
+
+void SyncImeAttachment(HWND hwnd, bool enable) {
+    if (!hwnd || enable == s_imeAttached) {
+        return;
+    }
+    // Use IACE_DEFAULT so IME re-attaches reliably even when DxLib detached it at startup.
+    ImmAssociateContextEx(hwnd, nullptr, enable ? IACE_DEFAULT : 0);
     s_imeAttached = enable;
     if (!enable) {
         s_dbcsLeadByte = 0;
@@ -103,33 +132,36 @@ LRESULT CALLBACK DxLibImGuiWndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lP
     if (msg == WM_MOUSEMOVE) {
         lParam = RemapClientMouseLParamToDrawScreen(hWnd, lParam);
     }
-    if (!IsWindowUnicode(hWnd)) {
-        if (msg == WM_IME_CHAR) {
-            ImGuiIO& io = ImGui::GetIO();
-            const UINT ch = static_cast<UINT>(wParam);
-            if (ch < 0x80u) {
-                io.AddInputCharacterUTF16(static_cast<ImWchar16>(ch));
+    if (s_imeAttached) {
+        switch (msg) {
+            case WM_IME_SETCONTEXT:
+            case WM_IME_STARTCOMPOSITION:
+            case WM_IME_ENDCOMPOSITION:
+            case WM_IME_NOTIFY:
+            case WM_IME_REQUEST: {
+                const LRESULT res = CallDefaultWinProc(hWnd, msg, wParam, lParam);
+                SetUseHookWinProcReturnValue(TRUE);
+                return res;
             }
-            else {
-                char bytes[2] = {};
-                int len = 0;
-                if (ch > 0xFFu) {
-                    bytes[0] = static_cast<char>((ch >> 8) & 0xFFu);
-                    bytes[1] = static_cast<char>(ch & 0xFFu);
-                    len = 2;
+            case WM_IME_COMPOSITION: {
+                if ((lParam & GCS_RESULTSTR) != 0) {
+                    CommitImeResultString(hWnd);
+                    lParam &= ~static_cast<LPARAM>(GCS_RESULTSTR);
                 }
-                else {
-                    bytes[0] = static_cast<char>(ch & 0xFFu);
-                    len = 1;
-                }
-                wchar_t wch = 0;
-                if (MultiByteToWideChar(CP_ACP, 0, bytes, len, &wch, 1) == 1) {
-                    io.AddInputCharacterUTF16(static_cast<ImWchar16>(wch));
-                }
+                const LRESULT res = CallDefaultWinProc(hWnd, msg, wParam, lParam);
+                SetUseHookWinProcReturnValue(TRUE);
+                return res;
             }
-            SetUseHookWinProcReturnValue(TRUE);
-            return TRUE;
+            case WM_IME_CHAR: {
+                // Result characters are already committed via WM_IME_COMPOSITION (UTF-16).
+                SetUseHookWinProcReturnValue(TRUE);
+                return 0;
+            }
+            default:
+                break;
         }
+    }
+    if (!IsWindowUnicode(hWnd)) {
         if (msg == WM_CHAR) {
             const BYTE b = static_cast<BYTE>(wParam & 0xFFu);
             if (s_dbcsLeadByte != 0) {
@@ -226,9 +258,10 @@ bool ImGuiManager::Init() {
     s_prevSetImeDataFn = platformIo.Platform_SetImeDataFn;
     platformIo.Platform_SetImeDataFn = DxLibSetImeData;
 
-    // Enable IME in DxLib (disabled by default) and detach it until an ImGui text input is active.
-    SetUseIMEFlag(TRUE);
-    s_defaultHimc = ImmAssociateContext(hwnd, nullptr);
+    // Keep DxLib's internal IME handler off to avoid swallowing WM_IME_* messages,
+    // and attach/detach the OS default IME context directly when ImGui text inputs focus.
+    SetUseIMEFlag(FALSE);
+    ImmAssociateContextEx(hwnd, nullptr, 0);
     s_imeAttached = false;
     s_dbcsLeadByte = 0;
 
@@ -278,11 +311,8 @@ void ImGuiManager::Shutdown() {
     }
     s_initialized = false;
     SetHookWinProc(nullptr);
-    if (s_defaultHimc != nullptr) {
-        if (HWND hwnd = GetMainWindowHandle()) {
-            SyncImeAttachment(hwnd, true);
-        }
-        s_defaultHimc = nullptr;
+    if (HWND hwnd = GetMainWindowHandle()) {
+        ImmAssociateContextEx(hwnd, nullptr, IACE_DEFAULT);
     }
     s_imeAttached = false;
     s_dbcsLeadByte = 0;

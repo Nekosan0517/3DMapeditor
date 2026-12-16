@@ -45,16 +45,25 @@ void VoxelEditor3D::SyncSelectedBlockById(const std::string& preferredBlockId) {
     const auto& defs = m_registry.GetAll();
     if (defs.empty()) {
         m_selectedBlockIndex = 0;
+        if (m_rotateOverlay.active && m_rotateOverlay.isPlacementTarget) {
+            CloseRotateGizmo();
+        }
         return;
     }
     if (!preferredBlockId.empty()) {
         const int idx = m_registry.FindIndex(preferredBlockId);
         if (idx >= 0) {
             m_selectedBlockIndex = static_cast<size_t>(idx);
+            if (!IsSelectedBlockOrientable() && m_rotateOverlay.active && m_rotateOverlay.isPlacementTarget) {
+                CloseRotateGizmo();
+            }
             return;
         }
     }
     m_selectedBlockIndex = (std::min)(m_selectedBlockIndex, defs.size() - 1);
+    if (!IsSelectedBlockOrientable() && m_rotateOverlay.active && m_rotateOverlay.isPlacementTarget) {
+        CloseRotateGizmo();
+    }
 }
 
 void VoxelEditor3D::SetPlacementFacing(BlockFacing facing) {
@@ -69,6 +78,27 @@ void VoxelEditor3D::RotatePlacementAroundWorldAxis(RotateAxis axis, int quarterS
     if (IsHorizontalFacing(m_placementFacing)) {
         m_lastHorizontalPlacementFacing = m_placementFacing;
     }
+}
+
+bool VoxelEditor3D::IsSelectedBlockOrientable() const {
+    if (m_colorPaintMode) {
+        return false;
+    }
+    const BlockDefinition* def = GetSelectedBlockDefinition();
+    return def != nullptr && (def->hasOrientation || !def->footprint.Sanitized().IsUnit());
+}
+
+bool VoxelEditor3D::IsBlockOrientable(const VoxelBlock& block) const {
+    if (m_colorPaintMode || block.useCustomColor) {
+        return false;
+    }
+    if (!block.footprint.Sanitized().IsUnit()) {
+        return true;
+    }
+    if (const BlockDefinition* def = m_registry.Find(block.blockId)) {
+        return def->hasOrientation || !def->footprint.Sanitized().IsUnit();
+    }
+    return block.hasOrientation;
 }
 
 void VoxelEditor3D::SetColorPaintMode(bool enabled) {

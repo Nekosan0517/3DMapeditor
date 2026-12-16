@@ -123,6 +123,9 @@ public:
     BlockQuarterTurn GetPlacementTurn() const { return m_placementTurn; }
     void SetPlacementTurn(BlockQuarterTurn turn) { m_placementTurn = turn; }
     void RotatePlacementAroundWorldAxis(RotateAxis axis, int quarterSteps);
+    bool IsSelectedBlockOrientable() const;
+    bool IsBlockOrientable(const VoxelBlock& block) const;
+    bool CanRotateCurrentSelection() const;
 
     bool& RotateHoveredOnWasd() { return m_rotateHoveredOnWasd; }
     bool& AutoFollowPlacedBlock() { return m_autoFollowPlacedBlock; }

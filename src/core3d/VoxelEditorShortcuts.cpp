@@ -89,6 +89,10 @@ void VoxelEditor3D::ApplyOrientationStep(BlockOrientStep step) {
     }
 
     auto orientPlacement = [&]() {
+        if (!IsSelectedBlockOrientable()) {
+            m_statusMessage = "選択中のブロックは向き変更に非対応です";
+            return;
+        }
         if (IsHorizontalFacing(m_placementFacing)) {
             m_lastHorizontalPlacementFacing = m_placementFacing;
         }

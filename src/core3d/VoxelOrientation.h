@@ -66,8 +66,7 @@ std::vector<VoxelBlock> RotateBlocksAroundBoundsCenter(
     const std::vector<VoxelBlock>& blocks,
     const VoxelBounds& bounds,
     RotateAxis axis,
-    int quarterSteps,
-    bool enableOrientationForSingle = false);
+    int quarterSteps);
 
 // Maps a 6-bit local face mask (-Z,+Z,-X,+X,+Y,-Y) to world space under (facing, turn).
 uint8_t RotateFaceMaskToWorld(uint8_t localMask, BlockFacing facing, BlockQuarterTurn turn);
