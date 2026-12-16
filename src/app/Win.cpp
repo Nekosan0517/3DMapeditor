@@ -23,6 +23,8 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 {
     // --- 初期化フェーズ ---
     SetUseCharCodeFormat(DX_CHARCODEFORMAT_UTF8);
+    // Disable DxLib's TSF client so ImGui's Win32 IMM32 bridge owns Japanese IME handling without conflict.
+    SetUseTSFFlag(FALSE);
     SetUseIMEFlag(TRUE);
     SetMainWindowText("3Dマップエディタ");
     SetUseDirect3DVersion(DX_DIRECT3D_11);

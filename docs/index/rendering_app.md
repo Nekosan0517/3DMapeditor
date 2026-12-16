@@ -17,7 +17,7 @@ SameLuid(anon):12, GpuSelector::SelectBestD3D11AdapterIndex:18
 ### `src/app/GpuSelector.h` (9L)
 ns GpuSelector:3, SelectBestD3D11AdapterIndex:7
 
-### `src/app/Win.cpp` (96L)
+### `src/app/Win.cpp` (98L)
 WinMain:22
 
 ### `src/core3d/BlockVisualResolver.cpp` (125L) [Core3D::]
@@ -43,6 +43,18 @@ MakeVertex3D:10, class ScopedWorldTransform:27 (pub:28, priv:44), class ScopedLi
 
 ### `src/core3d/GpuMeshBuffer.h` (35L)
 class GpuMeshBuffer:9
+
+### `src/core3d/ImGuiImeController.cpp` (303L) [Core3D::ImGuiImeController::]
+struct LogicalImeGeometry:24, ResolveTargetHwnd(anon):37, EnsureImeContextAttached(anon):47, CancelAndCloseIme(anon):58, CaptureLogicalImeGeometry(anon):71, ApplyImeGeometry(anon):89, SyncImeInputState(anon):143, CommitAnsiImeResultStringUtf16(anon):164, OnPlatformSetImeData(anon):192, Attach:210, Detach:224, IsComposing:241, IsTextInputActive:245, HandleMessage:252
+
+### `src/core3d/ImGuiImeController.h` (24L)
+ns ImGuiImeController:11, Attach:13, Detach:14, IsComposing:16, IsTextInputActive:17, HandleMessage:20
+
+### `src/core3d/ImGuiWin32Bridge.cpp` (167L) [Core3D::ImGuiWin32Bridge::]
+RemapClientMouseLParamToDrawScreen(anon):24, TryHandleAnsiDbcsChar(anon):41, ShouldSuppressKeyForIme(anon):59, DxLibImGuiWndProc(anon):66, QueryDrawScreenScale:122, CallDefaultWinProc:142, Attach:148, Detach:159
+
+### `src/core3d/ImGuiWin32Bridge.h` (53L)
+struct DrawScreenScale:11, ns ImGuiWin32Bridge:43, Attach:45, Detach:46, QueryDrawScreenScale:48, CallDefaultWinProc:49
 
 ### `src/core3d/ModelCache.cpp` (56L) [ModelCache::]
 GetOrLoad:10, Invalidate:43, Clear:49

@@ -30,7 +30,9 @@
 | ブロック編集 ImGui パネル（登録/保存・カラー・再編集・上書き確認モーダル） | `BlockEditorUI.h` / `.cpp` | `BlockEditorSession.h`, `ImGuiWidgets.h`, `EditorPanelSections.h` | [`editor`](index/editor.md) |
 | 3Dモデル読込・マルチブロック配置プレビュー（セッション・3D枠描画・設定 UI） | `ModelImportSession.h` / `.cpp`, `ModelImportPreviewDraw.h` / `.cpp`, `ModelImportUI.h` / `.cpp` | `ModelPlacement.h`, `ModelTransformGizmo.h`, `ModelRenderer.h`, `Camera3D.h`, `EditorWorkspace.h` | [`rendering_app`](index/rendering_app.md) |
 | 3Dモデル配置用 無限段階ギズモ（平行移動3軸/3平面・連続回転リング・描画） | `ModelTransformGizmo.h` / `.cpp`, `ModelTransformGizmoRotate.cpp`, `ModelTransformGizmoDraw.cpp` | `ModelPlacement.h`, `Camera3D.h`, `DxRenderUtil.h` | [`rendering_app`](index/rendering_app.md) |
-| ImGui (DX11 + Win32) 初期化・フレーム管理 | `ImGuiManager.h` / `.cpp` | `src/app/Win.cpp` | [`editor`](index/editor.md) |
+| ImGui (DX11 + Win32) 初期化・フレーム・フォント管理 | `ImGuiManager.h` / `.cpp` | `ImGuiWin32Bridge.h`, `src/app/Win.cpp` | [`editor`](index/editor.md) |
+| DxLib Win32 フック・描画スクリーン双方向座標変換・入力ルーティング | `ImGuiWin32Bridge.h` / `.cpp` | `ImGuiManager.cpp`, `ImGuiImeController.h` | [`rendering_app`](index/rendering_app.md) |
+| Win32 IMM32 日本語 IME 制御・候補位置スケーリング・コンポジション管理 | `ImGuiImeController.h` / `.cpp` | `ImGuiWin32Bridge.h` | [`rendering_app`](index/rendering_app.md) |
 | 複数選択・3D範囲ボックス (`VoxelSelection`) | `VoxelSelection.h` / `.cpp` | `VoxelBounds.h`, `VoxelMap.h` | [`voxel_core`](index/voxel_core.md) |
 | 整数3D境界ボックス (`VoxelBounds`・DxLib非依存) | `VoxelBounds.h` / `.cpp` | `VoxelTypes.h` | [`voxel_core`](index/voxel_core.md) |
 | Undo/Redo 履歴 (`IVoxelCommand`, `VoxelBatchCommand`, `VoxelHistory`) | `VoxelHistory.h` / `.cpp` | `VoxelMap.h` | [`voxel_core`](index/voxel_core.md) |

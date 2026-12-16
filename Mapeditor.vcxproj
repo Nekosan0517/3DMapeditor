@@ -117,8 +117,10 @@
     <ClCompile Include="src\core3d\EditorPanelSections.cpp" />
     <ClCompile Include="src\core3d\EditorWorkspace.cpp" />
     <ClCompile Include="src\core3d\GpuMeshBuffer.cpp" />
+    <ClCompile Include="src\core3d\ImGuiImeController.cpp" />
     <ClCompile Include="src\core3d\ImGuiManager.cpp" />
     <ClCompile Include="src\core3d\ImGuiWidgets.cpp" />
+    <ClCompile Include="src\core3d\ImGuiWin32Bridge.cpp" />
     <ClCompile Include="src\core3d\JsonFileIO.cpp" />
     <ClCompile Include="src\core3d\MapJsonSerializer.cpp" />
     <ClCompile Include="src\core3d\ModelCache.cpp" />
@@ -187,8 +189,10 @@
     <ClInclude Include="src\core3d\EditorPanelSections.h" />
     <ClInclude Include="src\core3d\EditorWorkspace.h" />
     <ClInclude Include="src\core3d\GpuMeshBuffer.h" />
+    <ClInclude Include="src\core3d\ImGuiImeController.h" />
     <ClInclude Include="src\core3d\ImGuiManager.h" />
     <ClInclude Include="src\core3d\ImGuiWidgets.h" />
+    <ClInclude Include="src\core3d\ImGuiWin32Bridge.h" />
     <ClInclude Include="src\core3d\JsonFileIO.h" />
     <ClInclude Include="src\core3d\MapJsonSerializer.h" />
     <ClInclude Include="src\core3d\ModelCache.h" />

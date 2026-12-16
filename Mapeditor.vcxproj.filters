@@ -57,10 +57,16 @@
     <ClCompile Include="src\core3d\GpuMeshBuffer.cpp">
       <Filter>src\core3d</Filter>
     </ClCompile>
+    <ClCompile Include="src\core3d\ImGuiImeController.cpp">
+      <Filter>src\core3d</Filter>
+    </ClCompile>
     <ClCompile Include="src\core3d\ImGuiManager.cpp">
       <Filter>src\core3d</Filter>
     </ClCompile>
     <ClCompile Include="src\core3d\ImGuiWidgets.cpp">
+      <Filter>src\core3d</Filter>
+    </ClCompile>
+    <ClCompile Include="src\core3d\ImGuiWin32Bridge.cpp">
       <Filter>src\core3d</Filter>
     </ClCompile>
     <ClCompile Include="src\core3d\JsonFileIO.cpp">
@@ -263,10 +269,16 @@
     <ClInclude Include="src\core3d\GpuMeshBuffer.h">
       <Filter>src\core3d</Filter>
     </ClInclude>
+    <ClInclude Include="src\core3d\ImGuiImeController.h">
+      <Filter>src\core3d</Filter>
+    </ClInclude>
     <ClInclude Include="src\core3d\ImGuiManager.h">
       <Filter>src\core3d</Filter>
     </ClInclude>
     <ClInclude Include="src\core3d\ImGuiWidgets.h">
+      <Filter>src\core3d</Filter>
+    </ClInclude>
+    <ClInclude Include="src\core3d\ImGuiWin32Bridge.h">
       <Filter>src\core3d</Filter>
     </ClInclude>
     <ClInclude Include="src\core3d\JsonFileIO.h">
