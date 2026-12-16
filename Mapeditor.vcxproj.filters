@@ -15,9 +15,6 @@
     <ClCompile Include="src\app\FileDialog.cpp">
       <Filter>src\app</Filter>
     </ClCompile>
-    <ClCompile Include="src\app\GpuSelector.cpp">
-      <Filter>src\app</Filter>
-    </ClCompile>
     <ClCompile Include="src\app\Win.cpp">
       <Filter>src\app</Filter>
     </ClCompile>
@@ -39,9 +36,6 @@
     <ClCompile Include="src\core3d\Camera3D.cpp">
       <Filter>src\core3d</Filter>
     </ClCompile>
-    <ClCompile Include="src\core3d\DxRenderUtil.cpp">
-      <Filter>src\core3d</Filter>
-    </ClCompile>
     <ClCompile Include="src\core3d\EditorHudOverlay.cpp">
       <Filter>src\core3d</Filter>
     </ClCompile>
@@ -54,19 +48,19 @@
     <ClCompile Include="src\core3d\EditorWorkspace.cpp">
       <Filter>src\core3d</Filter>
     </ClCompile>
+    <ClCompile Include="src\core3d\GpuDevice.cpp">
+      <Filter>src\core3d</Filter>
+    </ClCompile>
     <ClCompile Include="src\core3d\GpuMeshBuffer.cpp">
       <Filter>src\core3d</Filter>
     </ClCompile>
-    <ClCompile Include="src\core3d\ImGuiImeController.cpp">
+    <ClCompile Include="src\core3d\GpuShaders.cpp">
       <Filter>src\core3d</Filter>
     </ClCompile>
     <ClCompile Include="src\core3d\ImGuiManager.cpp">
       <Filter>src\core3d</Filter>
     </ClCompile>
     <ClCompile Include="src\core3d\ImGuiWidgets.cpp">
-      <Filter>src\core3d</Filter>
-    </ClCompile>
-    <ClCompile Include="src\core3d\ImGuiWin32Bridge.cpp">
       <Filter>src\core3d</Filter>
     </ClCompile>
     <ClCompile Include="src\core3d\JsonFileIO.cpp">
@@ -106,6 +100,15 @@
       <Filter>src\core3d</Filter>
     </ClCompile>
     <ClCompile Include="src\core3d\PathUtils.cpp">
+      <Filter>src\core3d</Filter>
+    </ClCompile>
+    <ClCompile Include="src\core3d\PlatformInput.cpp">
+      <Filter>src\core3d</Filter>
+    </ClCompile>
+    <ClCompile Include="src\core3d\RenderQueue3D.cpp">
+      <Filter>src\core3d</Filter>
+    </ClCompile>
+    <ClCompile Include="src\core3d\RenderUtil3D.cpp">
       <Filter>src\core3d</Filter>
     </ClCompile>
     <ClCompile Include="src\core3d\UserBlockManager.cpp">
@@ -230,9 +233,6 @@
     <ClInclude Include="src\app\FileDialog.h">
       <Filter>src\app</Filter>
     </ClInclude>
-    <ClInclude Include="src\app\GpuSelector.h">
-      <Filter>src\app</Filter>
-    </ClInclude>
     <ClInclude Include="src\core3d\BlockEditorSession.h">
       <Filter>src\core3d</Filter>
     </ClInclude>
@@ -251,13 +251,13 @@
     <ClInclude Include="src\core3d\Camera3D.h">
       <Filter>src\core3d</Filter>
     </ClInclude>
-    <ClInclude Include="src\core3d\DxRenderUtil.h">
-      <Filter>src\core3d</Filter>
-    </ClInclude>
     <ClInclude Include="src\core3d\EditorHudOverlay.h">
       <Filter>src\core3d</Filter>
     </ClInclude>
     <ClInclude Include="src\core3d\EditorInputState.h">
+      <Filter>src\core3d</Filter>
+    </ClInclude>
+    <ClInclude Include="src\core3d\EditorKey.h">
       <Filter>src\core3d</Filter>
     </ClInclude>
     <ClInclude Include="src\core3d\EditorPanelSections.h">
@@ -266,10 +266,13 @@
     <ClInclude Include="src\core3d\EditorWorkspace.h">
       <Filter>src\core3d</Filter>
     </ClInclude>
+    <ClInclude Include="src\core3d\GpuDevice.h">
+      <Filter>src\core3d</Filter>
+    </ClInclude>
     <ClInclude Include="src\core3d\GpuMeshBuffer.h">
       <Filter>src\core3d</Filter>
     </ClInclude>
-    <ClInclude Include="src\core3d\ImGuiImeController.h">
+    <ClInclude Include="src\core3d\GpuShaders.h">
       <Filter>src\core3d</Filter>
     </ClInclude>
     <ClInclude Include="src\core3d\ImGuiManager.h">
@@ -278,13 +281,13 @@
     <ClInclude Include="src\core3d\ImGuiWidgets.h">
       <Filter>src\core3d</Filter>
     </ClInclude>
-    <ClInclude Include="src\core3d\ImGuiWin32Bridge.h">
-      <Filter>src\core3d</Filter>
-    </ClInclude>
     <ClInclude Include="src\core3d\JsonFileIO.h">
       <Filter>src\core3d</Filter>
     </ClInclude>
     <ClInclude Include="src\core3d\MapJsonSerializer.h">
+      <Filter>src\core3d</Filter>
+    </ClInclude>
+    <ClInclude Include="src\core3d\Math3D.h">
       <Filter>src\core3d</Filter>
     </ClInclude>
     <ClInclude Include="src\core3d\ModelCache.h">
@@ -315,6 +318,15 @@
       <Filter>src\core3d</Filter>
     </ClInclude>
     <ClInclude Include="src\core3d\PathUtils.h">
+      <Filter>src\core3d</Filter>
+    </ClInclude>
+    <ClInclude Include="src\core3d\PlatformInput.h">
+      <Filter>src\core3d</Filter>
+    </ClInclude>
+    <ClInclude Include="src\core3d\RenderQueue3D.h">
+      <Filter>src\core3d</Filter>
+    </ClInclude>
+    <ClInclude Include="src\core3d\RenderUtil3D.h">
       <Filter>src\core3d</Filter>
     </ClInclude>
     <ClInclude Include="src\core3d\UserBlockManager.h">

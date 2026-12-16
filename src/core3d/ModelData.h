@@ -1,7 +1,7 @@
 #pragma once
 
-#include "DxLib.h"
 #include "core3d/GpuMeshBuffer.h"
+#include "core3d/Math3D.h"
 #include "core3d/VoxelTypes.h"
 #include <cstdint>
 #include <vector>
@@ -9,7 +9,7 @@
 namespace Core3D {
 
 struct MeshData3D {
-    std::vector<VERTEX3D> vertices;
+    std::vector<Vertex3D> vertices;
     std::vector<unsigned short> indices;
     // Outer boundary face group for voxel models: 0..5 = -Z,+Z,-X,+X,+Y,-Y; -1 = interior / unpartitioned.
     int8_t faceGroup = -1;
@@ -29,7 +29,7 @@ struct MeshData3D {
 };
 
 struct LocalLightEmitter {
-    VECTOR localPos{};
+    Vec3 localPos{};
     ColorRGB color{ 255, 235, 190 };
     float intensityScale = 1.0f;
 };
@@ -45,8 +45,8 @@ struct ModelData3D {
     std::vector<LocalLightEmitter> localLights;
     size_t totalTriangles = 0;
     // Axis-aligned bounding box of the raw loaded model vertices (before ModelPlacementTransform).
-    VECTOR boundsMin{ -0.5f, -0.5f, -0.5f };
-    VECTOR boundsMax{ 0.5f, 0.5f, 0.5f };
+    Vec3 boundsMin{ -0.5f, -0.5f, -0.5f };
+    Vec3 boundsMax{ 0.5f, 0.5f, 0.5f };
     bool hasBounds = false;
     // Local-space 6-bit mask of fully opaque outer boundary planes (-Z,+Z,-X,+X,+Y,-Y).
     uint8_t opaqueFaceMask = 0;

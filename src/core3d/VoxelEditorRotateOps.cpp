@@ -113,7 +113,7 @@ void VoxelEditor3D::ToggleRotateGizmo() {
 }
 
 bool VoxelEditor3D::TryGetRotateGizmoTransform(
-    VoxelBounds& outBounds, VECTOR& outCenter, float& outRadius) const {
+    VoxelBounds& outBounds, Vec3& outCenter, float& outRadius) const {
     if (!IsRotateGizmoVisible()) {
         return false;
     }
@@ -139,7 +139,7 @@ bool VoxelEditor3D::TryGetRotateGizmoTransform(
 
 bool VoxelEditor3D::TryHandleRotateGizmoMousePress() {
     VoxelBounds bounds{};
-    VECTOR center{};
+    Vec3 center{};
     float radius = 1.0f;
     if (!TryGetRotateGizmoTransform(bounds, center, radius)) {
         return false;
@@ -148,7 +148,7 @@ bool VoxelEditor3D::TryHandleRotateGizmoMousePress() {
     const int mx = m_input.GetMouseX();
     const int my = m_input.GetMouseY();
     float hitAngle = 0.0f;
-    auto hitAxis = VoxelRotateGizmo::HitTest(center, radius, mx, my, &hitAngle);
+    auto hitAxis = VoxelRotateGizmo::HitTest(m_camera, center, radius, mx, my, &hitAngle);
     if (!hitAxis) {
         if (IsPlacementRotateGizmoActive()) {
             CloseRotateGizmo();
@@ -158,7 +158,7 @@ bool VoxelEditor3D::TryHandleRotateGizmoMousePress() {
         return false;
     }
 
-    VoxelRotateGizmo::BeginDrag(m_rotateOverlay.gizmo, *hitAxis, center, radius, mx, my, hitAngle);
+    VoxelRotateGizmo::BeginDrag(m_rotateOverlay.gizmo, m_camera, *hitAxis, center, radius, mx, my, hitAngle);
     m_rotateOverlay.previewBaseBlocks = IsPlacementRotateGizmoActive()
         ? std::vector<VoxelBlock>{}
         : m_selection.CollectSelectedBlocks(m_voxelMap);
@@ -176,7 +176,7 @@ void VoxelEditor3D::UpdateRotateGizmoHoverAndDrag() {
     }
 
     VoxelBounds bounds{};
-    VECTOR center{};
+    Vec3 center{};
     float radius = 1.0f;
     if (!TryGetRotateGizmoTransform(bounds, center, radius)) {
         gizmo.hoveredAxis.reset();
@@ -190,7 +190,7 @@ void VoxelEditor3D::UpdateRotateGizmoHoverAndDrag() {
     const int my = m_input.GetMouseY();
     if (!gizmo.isDragging) {
         gizmo.hoveredAxis = m_input.CanStartLeftAction()
-            ? VoxelRotateGizmo::HitTest(center, radius, mx, my)
+            ? VoxelRotateGizmo::HitTest(m_camera, center, radius, mx, my)
             : std::nullopt;
         return;
     }
@@ -202,7 +202,7 @@ void VoxelEditor3D::UpdateRotateGizmoHoverAndDrag() {
             return;
         }
         const int prevSteps = gizmo.snappedQuarterSteps;
-        const int nextSteps = VoxelRotateGizmo::UpdateDrag(gizmo, center, radius, mx, my);
+        const int nextSteps = VoxelRotateGizmo::UpdateDrag(gizmo, m_camera, center, radius, mx, my);
         if (nextSteps != prevSteps) {
             const int deg = nextSteps * 90;
             m_statusMessage = std::string(RotateAxisToDisplayName(gizmo.dragAxis)) +

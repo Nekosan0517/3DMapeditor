@@ -1,6 +1,6 @@
 #pragma once
 
-#include "DxLib.h"
+#include "core3d/Math3D.h"
 #include "core3d/VoxelTypes.h"
 #include <filesystem>
 #include <string>
@@ -38,23 +38,23 @@ inline constexpr int kAlignKeep = 2;
 // Sanitizes scale/rotation/offset to finite, safe values.
 ModelPlacementTransform Sanitize(const ModelPlacementTransform& t);
 
-// Builds the local-space DxLib row-vector matrix (Scale -> RotX -> RotY -> RotZ -> Translate).
-MATRIX BuildLocalMatrix(const ModelPlacementTransform& t);
+// Builds the local-space column-vector matrix (Scale -> RotX -> RotY -> RotZ -> Translate).
+Mat4 BuildLocalMatrix(const ModelPlacementTransform& t);
 
 // Computes the axis-aligned bounding box of [srcMin, srcMax] after applying transform t.
 void ComputeTransformedBounds(
-    const VECTOR& srcMin,
-    const VECTOR& srcMax,
+    const Vec3& srcMin,
+    const Vec3& srcMax,
     const ModelPlacementTransform& t,
-    VECTOR& outMin,
-    VECTOR& outMax);
+    Vec3& outMin,
+    Vec3& outMax);
 
 // Computes a uniform-scale transform that fits the model inside the target footprint box
 // (scaled by targetExtentRatio, default 1.0 = exact footprint bounds).
 // If alignBottom is true, places the model's bottom at Y = -footprint.y * 0.5; otherwise centers at (0, 0, 0).
 ModelPlacementTransform ComputeAutoFitTransform(
-    const VECTOR& srcMin,
-    const VECTOR& srcMax,
+    const Vec3& srcMin,
+    const Vec3& srcMax,
     bool alignBottom,
     float targetExtentRatio = 1.0f,
     BlockFootprint footprint = {});
@@ -62,8 +62,8 @@ ModelPlacementTransform ComputeAutoFitTransform(
 // Adjusts only offsetX/Y/Z so the transformed model aligns to a slot inside [-sx/2, +sx/2] x [-sy/2, +sy/2] x [-sz/2, +sz/2].
 // Each slot parameter: -1 = min edge, 0 = center (0.0), +1 = max edge, kAlignKeep = unchanged.
 void AlignToBlockSlot(
-    const VECTOR& srcMin,
-    const VECTOR& srcMax,
+    const Vec3& srcMin,
+    const Vec3& srcMax,
     ModelPlacementTransform& t,
     int slotX,
     int slotY,

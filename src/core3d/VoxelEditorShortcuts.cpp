@@ -3,7 +3,7 @@
 #endif
 #include "core3d/VoxelEditor3D.h"
 
-#include "DxLib.h"
+#include "core3d/EditorKey.h"
 #include "core3d/VoxelOrientation.h"
 #include <string>
 #include <utility>
@@ -14,7 +14,7 @@ bool VoxelEditor3D::HandleCtrlShortcuts() {
     if (!m_input.IsCtrlHeld()) {
         return false;
     }
-    if (m_input.IsKeyJustPressed(KEY_INPUT_Z)) {
+    if (m_input.IsKeyJustPressed(EditorKey::Z)) {
         if (m_input.IsShiftHeld()) {
             Redo();
         }
@@ -22,16 +22,16 @@ bool VoxelEditor3D::HandleCtrlShortcuts() {
             Undo();
         }
     }
-    else if (m_input.IsKeyJustPressed(KEY_INPUT_Y)) {
+    else if (m_input.IsKeyJustPressed(EditorKey::Y)) {
         Redo();
     }
-    else if (m_input.IsKeyJustPressed(KEY_INPUT_C)) {
+    else if (m_input.IsKeyJustPressed(EditorKey::C)) {
         CopySelection();
     }
-    else if (m_input.IsKeyJustPressed(KEY_INPUT_X)) {
+    else if (m_input.IsKeyJustPressed(EditorKey::X)) {
         CutSelection();
     }
-    else if (m_input.IsKeyJustPressed(KEY_INPUT_V)) {
+    else if (m_input.IsKeyJustPressed(EditorKey::V)) {
         EnterPasteMode();
     }
     return true;
@@ -138,13 +138,13 @@ void VoxelEditor3D::HandleKeyboardShortcuts() {
         return;
     }
 
-    constexpr std::pair<int, VoxelToolMode> kToolKeys[] = {
-        { KEY_INPUT_1, VoxelToolMode::Place },
-        { KEY_INPUT_2, VoxelToolMode::Select },
-        { KEY_INPUT_3, VoxelToolMode::RangeSelect },
-        { KEY_INPUT_4, VoxelToolMode::Fill },
-        { KEY_INPUT_5, VoxelToolMode::Move },
-        { KEY_INPUT_6, VoxelToolMode::Rotate },
+    constexpr std::pair<EditorKey, VoxelToolMode> kToolKeys[] = {
+        { EditorKey::Key1, VoxelToolMode::Place },
+        { EditorKey::Key2, VoxelToolMode::Select },
+        { EditorKey::Key3, VoxelToolMode::RangeSelect },
+        { EditorKey::Key4, VoxelToolMode::Fill },
+        { EditorKey::Key5, VoxelToolMode::Move },
+        { EditorKey::Key6, VoxelToolMode::Rotate },
     };
     for (const auto& [keyCode, mode] : kToolKeys) {
         if (m_input.IsKeyJustPressed(keyCode)) {
@@ -152,29 +152,29 @@ void VoxelEditor3D::HandleKeyboardShortcuts() {
         }
     }
 
-    if (m_input.IsKeyJustPressed(KEY_INPUT_R)) {
+    if (m_input.IsKeyJustPressed(EditorKey::R)) {
         ToggleRotateGizmo();
         return;
     }
 
-    if (m_input.IsKeyJustPressed(KEY_INPUT_ESCAPE)) {
+    if (m_input.IsKeyJustPressed(EditorKey::Escape)) {
         HandleEscapeCancel();
         return;
     }
 
-    if (m_toolMode == VoxelToolMode::Fill && m_input.IsKeyJustPressed(KEY_INPUT_RETURN)) {
+    if (m_toolMode == VoxelToolMode::Fill && m_input.IsKeyJustPressed(EditorKey::Return)) {
         ApplyFill();
     }
 
-    if (m_colorPaintMode && m_input.IsKeyJustPressed(KEY_INPUT_I)) {
+    if (m_colorPaintMode && m_input.IsKeyJustPressed(EditorKey::I)) {
         PickColorFromHoveredOrSelected();
     }
 
-    constexpr std::pair<int, BlockOrientStep> kOrientKeys[] = {
-        { KEY_INPUT_A, BlockOrientStep::Left },
-        { KEY_INPUT_D, BlockOrientStep::Right },
-        { KEY_INPUT_W, BlockOrientStep::Up },
-        { KEY_INPUT_S, BlockOrientStep::Down },
+    constexpr std::pair<EditorKey, BlockOrientStep> kOrientKeys[] = {
+        { EditorKey::A, BlockOrientStep::Left },
+        { EditorKey::D, BlockOrientStep::Right },
+        { EditorKey::W, BlockOrientStep::Up },
+        { EditorKey::S, BlockOrientStep::Down },
     };
     for (const auto& [keyCode, step] : kOrientKeys) {
         if (m_input.IsKeyJustPressed(keyCode)) {
@@ -182,26 +182,26 @@ void VoxelEditor3D::HandleKeyboardShortcuts() {
         }
     }
 
-    if (m_input.IsKeyJustPressed(KEY_INPUT_DOWN)) {
+    if (m_input.IsKeyJustPressed(EditorKey::Down)) {
         SetActiveLayerY(m_activeLayerY - 1);
         if (m_moveTool.isDragging) {
             m_moveTool.dragPlaneY = ClampLayerY(m_moveTool.dragPlaneY - 1);
         }
     }
-    if (m_input.IsKeyJustPressed(KEY_INPUT_UP)) {
+    if (m_input.IsKeyJustPressed(EditorKey::Up)) {
         SetActiveLayerY(m_activeLayerY + 1);
         if (m_moveTool.isDragging) {
             m_moveTool.dragPlaneY = ClampLayerY(m_moveTool.dragPlaneY + 1);
         }
     }
 
-    if (m_input.IsKeyJustPressed(KEY_INPUT_C)) {
+    if (m_input.IsKeyJustPressed(EditorKey::C)) {
         ResetCameraAndSelection();
     }
 
-    if (m_input.IsKeyJustPressed(KEY_INPUT_X) ||
-        m_input.IsKeyJustPressed(KEY_INPUT_DELETE) ||
-        m_input.IsKeyJustPressed(KEY_INPUT_BACK)) {
+    if (m_input.IsKeyJustPressed(EditorKey::X) ||
+        m_input.IsKeyJustPressed(EditorKey::Delete) ||
+        m_input.IsKeyJustPressed(EditorKey::Backspace)) {
         if (!DeleteSelectedBlocks()) {
             if (m_hoverHit && RemoveBlockAt(m_hoverHit->hitCoord)) {
                 m_statusMessage = "指したブロックを削除しました";

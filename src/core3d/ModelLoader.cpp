@@ -3,7 +3,7 @@
 #endif
 #include "core3d/ModelLoader.h"
 
-#include "core3d/DxRenderUtil.h"
+#include "core3d/Math3D.h"
 #include "core3d/PathUtils.h"
 #include <algorithm>
 #include <assimp/Importer.hpp>
@@ -66,19 +66,19 @@ const aiScene* ReadAssimpSceneWithFallback(
     return IsSceneValid(scene) ? scene : nullptr;
 }
 
-VERTEX3D MakeAssimpVertex(
+Vertex3D MakeAssimpVertex(
     const aiMesh* aiM, unsigned int v, bool hasNormals, bool hasUv,
-    const COLOR_U8& dif, const COLOR_U8& spc) {
-    const VECTOR pos = VGet(aiM->mVertices[v].x, aiM->mVertices[v].y, aiM->mVertices[v].z);
-    const VECTOR norm = hasNormals
-        ? VGet(aiM->mNormals[v].x, aiM->mNormals[v].y, aiM->mNormals[v].z)
-        : VGet(0.0f, 1.0f, 0.0f);
+    const ColorU8& dif) {
+    const Vec3 pos(aiM->mVertices[v].x, aiM->mVertices[v].y, aiM->mVertices[v].z);
+    const Vec3 norm = hasNormals
+        ? Vec3(aiM->mNormals[v].x, aiM->mNormals[v].y, aiM->mNormals[v].z)
+        : Vec3(0.0f, 1.0f, 0.0f);
     const float u = hasUv ? aiM->mTextureCoords[0][v].x : 0.0f;
     const float vt = hasUv ? aiM->mTextureCoords[0][v].y : 0.0f;
-    return MakeVertex3D(pos, norm, dif, spc, u, vt);
+    return MakeMeshVertex(pos, norm, dif, u, vt);
 }
 
-void ExpandModelBounds(ModelData3D& model, const VECTOR& pos) noexcept {
+void ExpandModelBounds(ModelData3D& model, const Vec3& pos) noexcept {
     if (!model.hasBounds) {
         model.boundsMin = pos;
         model.boundsMax = pos;
@@ -98,8 +98,7 @@ void AppendAssimpMesh(const aiMesh* aiM, ModelData3D& outModel) {
         return;
     }
 
-    const COLOR_U8 dif = GetColorU8(255, 255, 255, 255);
-    const COLOR_U8 spc = GetColorU8(0, 0, 0, 0);
+    const ColorU8 dif = MakeColorU8(255, 255, 255, 255);
     const bool hasNormals = aiM->HasNormals();
     const bool hasUv = aiM->HasTextureCoords(0);
 
@@ -107,7 +106,7 @@ void AppendAssimpMesh(const aiMesh* aiM, ModelData3D& outModel) {
         MeshData3D mesh;
         mesh.vertices.reserve(aiM->mNumVertices);
         for (unsigned int v = 0; v < aiM->mNumVertices; ++v) {
-            const VERTEX3D vert = MakeAssimpVertex(aiM, v, hasNormals, hasUv, dif, spc);
+            const Vertex3D vert = MakeAssimpVertex(aiM, v, hasNormals, hasUv, dif);
             ExpandModelBounds(outModel, vert.pos);
             mesh.vertices.push_back(vert);
         }
@@ -164,7 +163,7 @@ void AppendAssimpMesh(const aiMesh* aiM, ModelData3D& outModel) {
             if (remapGen[idx] != currentGen) {
                 remapGen[idx] = currentGen;
                 remapIdx[idx] = static_cast<unsigned short>(batch.vertices.size());
-                const VERTEX3D vert = MakeAssimpVertex(aiM, idx, hasNormals, hasUv, dif, spc);
+                const Vertex3D vert = MakeAssimpVertex(aiM, idx, hasNormals, hasUv, dif);
                 ExpandModelBounds(outModel, vert.pos);
                 batch.vertices.push_back(vert);
             }

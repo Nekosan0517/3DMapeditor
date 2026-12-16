@@ -1,20 +1,18 @@
 #pragma once
 
+#include <SDL3/SDL.h>
+
 namespace Core3D {
 
-// Manages Dear ImGui lifecycle on top of DxLib (DirectX 11 + Win32).
+// Manages Dear ImGui lifecycle with official SDL3 platform + SDL_GPU3 renderer backends.
 class ImGuiManager {
 public:
-    // Call after DxLib_Init().
     static bool Init();
-
-    // Call at the beginning of each frame before issuing ImGui widgets.
+    static void ProcessEvent(const SDL_Event& ev);
     static void BeginFrame();
-
-    // Call right before ScreenFlip().
-    static void EndFrameAndRender();
-
-    // Call before DxLib_End().
+    static void EndFrame();
+    static void PrepareDrawData(SDL_GPUCommandBuffer* cmdBuf);
+    static void RenderDrawData(SDL_GPUCommandBuffer* cmdBuf, SDL_GPURenderPass* renderPass);
     static void Shutdown();
 
     static bool IsInitialized();

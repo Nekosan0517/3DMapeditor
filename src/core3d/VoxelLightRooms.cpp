@@ -139,3 +139,4 @@ void VoxelLightGrid::PropagateEnclosedRooms(const VoxelCoord& minBound, const Vo
 }
 
 } // namespace Core3D
+

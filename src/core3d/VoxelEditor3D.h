@@ -209,7 +209,7 @@ private:
     void CloseRotateGizmo();
     void CancelRotateGizmoDrag();
     bool IsPlacementRotateGizmoActive() const;
-    bool TryGetRotateGizmoTransform(VoxelBounds& outBounds, VECTOR& outCenter, float& outRadius) const;
+    bool TryGetRotateGizmoTransform(VoxelBounds& outBounds, Vec3& outCenter, float& outRadius) const;
     bool TryHandleRotateGizmoMousePress();
     void UpdateRotateGizmoHoverAndDrag();
 

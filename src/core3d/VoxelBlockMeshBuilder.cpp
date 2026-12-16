@@ -3,7 +3,7 @@
 #endif
 #include "core3d/VoxelBlockMeshBuilder.h"
 
-#include "core3d/DxRenderUtil.h"
+#include "core3d/Math3D.h"
 #include "core3d/VoxelFaceTable.h"
 #include <algorithm>
 #include <array>
@@ -71,7 +71,7 @@ ColorRGB UnpackColorKey(uint32_t k) noexcept {
 
 void AppendQuadToGroup(
     std::vector<MeshData3D>& groupMeshes, int8_t faceGroup,
-    const std::array<VECTOR, 4>& positions, const VECTOR& normal,
+    const std::array<Vec3, 4>& positions, const Vec3& normal,
     const ColorRGB& color, size_t& totalTriangles) {
 
     if (groupMeshes.empty() || groupMeshes.back().vertices.size() + 4 > kMaxVerticesPerMesh) {
@@ -81,9 +81,8 @@ void AppendQuadToGroup(
     }
     MeshData3D& dst = groupMeshes.back();
     const unsigned short base = static_cast<unsigned short>(dst.vertices.size());
-    const COLOR_U8 dif = GetColorU8(color.r, color.g, color.b, 255);
-    const COLOR_U8 spc = GetColorU8(30, 30, 30, 255);
-    for (const auto& pos : positions) dst.vertices.push_back(MakeVertex3D(pos, normal, dif, spc));
+    const ColorU8 dif = MakeColorU8(color.r, color.g, color.b, 255);
+    for (const auto& pos : positions) dst.vertices.push_back(MakeMeshVertex(pos, normal, dif));
     for (unsigned short qi : kVoxelQuadIndices) dst.indices.push_back(static_cast<unsigned short>(base + qi));
     totalTriangles += 2;
 }
@@ -95,7 +94,7 @@ void EmitGreedySliceQuads(
     size_t& totalTriangles) {
 
     const size_t strideU = static_cast<size_t>(dimU);
-    const VECTOR normal = face.Normal();
+    const Vec3 normal = face.Normal();
 
     for (int v = 0; v < dimV; ++v) {
         for (int u = 0; u < dimU; ) {
@@ -129,9 +128,9 @@ void EmitGreedySliceQuads(
             bounds[face.vAxis][0] = static_cast<float>(v) * g.step - g.half[face.vAxis];
             bounds[face.vAxis][1] = static_cast<float>(v + h) * g.step - g.half[face.vAxis];
 
-            std::array<VECTOR, 4> quadPos{};
+            std::array<Vec3, 4> quadPos{};
             for (size_t c = 0; c < 4; ++c) {
-                quadPos[c] = VGet(bounds[0][face.corners[c][0]], bounds[1][face.corners[c][1]], bounds[2][face.corners[c][2]]);
+                quadPos[c] = Vec3(bounds[0][face.corners[c][0]], bounds[1][face.corners[c][1]], bounds[2][face.corners[c][2]]);
             }
             auto& dstGroup = IsEmissiveKey(cKey) ? emissiveTargetGroup : litTargetGroup;
             AppendQuadToGroup(dstGroup, groupTag, quadPos, normal, UnpackColorKey(cKey), totalTriangles);
@@ -208,7 +207,7 @@ void ExtractLocalLights(
         const double inv = 1.0 / static_cast<double>(count);
         ClusterInfo info;
         info.cellCount = count;
-        info.emitter.localPos = VGet(
+        info.emitter.localPos = Vec3(
             static_cast<float>(sumX * inv) * g.step - g.half[0],
             static_cast<float>(sumY * inv) * g.step - g.half[1],
             static_cast<float>(sumZ * inv) * g.step - g.half[2]);

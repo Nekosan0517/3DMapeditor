@@ -24,7 +24,7 @@ struct DdaState {
 };
 
 bool IntersectRayAABB(
-    const Ray3D& ray, const VECTOR& boxMin, const VECTOR& boxMax,
+    const Ray3D& ray, const Vec3& boxMin, const Vec3& boxMax,
     float& outTMin, float& outTMax, VoxelCoord& outNormal) {
 
     float tMin = 0.0f, tMax = (std::numeric_limits<float>::max)();
@@ -124,7 +124,7 @@ std::optional<VoxelRaycastHit> RaycastVoxelMap(
     }
 
     const float s = map.GetVoxelSize();
-    VECTOR boxMin{}, boxMax{};
+    Vec3 boxMin{}, boxMax{};
     BoundsToWorldAABB(VoxelBounds{ minC, maxC }, s, s * 0.5f, boxMin, boxMax);
 
     float tEnterF = 0.0f, tExitF = 0.0f;
@@ -171,7 +171,7 @@ std::optional<VoxelCoord> RaycastHorizontalPlaneAtOrigin(
 }
 
 bool ShouldUseXYVerticalPlane(const Camera3D& camera) {
-    const VECTOR pos = camera.GetPosition(), target = camera.GetTarget();
+    const Vec3 pos = camera.GetPosition(), target = camera.GetTarget();
     return std::fabs(target.z - pos.z) >= std::fabs(target.x - pos.x);
 }
 

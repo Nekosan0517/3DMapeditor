@@ -3,8 +3,8 @@
 #endif
 #include "core3d/VoxelGridRenderer.h"
 
-#include "DxLib.h"
-#include "core3d/DxRenderUtil.h"
+#include "core3d/RenderQueue3D.h"
+#include "core3d/RenderUtil3D.h"
 #include "core3d/VoxelRenderer3D.h"
 #include "core3d/VoxelTransform.h"
 
@@ -13,37 +13,36 @@ namespace Core3D {
 namespace {
 
 void DrawGridPlaneQuad(
-    const VECTOR& p0, const VECTOR& p1, const VECTOR& p2, const VECTOR& p3,
+    const Vec3& p0, const Vec3& p1, const Vec3& p2, const Vec3& p3,
     int r, int g, int b, int alpha) {
 
-    const COLOR_U8 dif = GetColorU8(r, g, b, 255);
-    const COLOR_U8 spc = GetColorU8(0, 0, 0, 0);
-    const VECTOR norm = VGet(0.0f, 1.0f, 0.0f);
+    const ColorU8 dif = MakeColorU8(r, g, b, 255);
+    const Vec3 norm(0.0f, 1.0f, 0.0f);
 
     ScopedBackCulling noCull(false);
     ScopedZWrite noZWrite(false);
 
     DynamicMeshBatch& batch = VoxelRenderer3D::GetScratchBatch();
     batch.Clear();
-    batch.AppendQuad(p0, p1, p2, p3, dif, norm, spc);
-    batch.FlushTriangles(DX_NONE_GRAPH, TRUE, alpha);
+    batch.AppendQuad(p0, p1, p2, p3, dif, norm);
+    batch.FlushTriangles(false, alpha);
 }
 
 void DrawOriginAxes(float ox, float oy, float oz, float voxelSize, bool accent) {
     const float axisLen = voxelSize * 2.5f;
-    const unsigned int xCol = accent ? GetColor(245, 85, 85) : GetColor(235, 70, 70);
-    const unsigned int yCol = accent ? GetColor(85, 245, 110) : GetColor(70, 235, 95);
-    const unsigned int zCol = accent ? GetColor(90, 165, 255) : GetColor(75, 145, 250);
+    const ColorU8 xCol = accent ? MakeColorU8(245, 85, 85) : MakeColorU8(235, 70, 70);
+    const ColorU8 yCol = accent ? MakeColorU8(85, 245, 110) : MakeColorU8(70, 235, 95);
+    const ColorU8 zCol = accent ? MakeColorU8(90, 165, 255) : MakeColorU8(75, 145, 250);
 
-    DrawLine3D(VGet(ox, oy, oz), VGet(ox + axisLen, oy, oz), xCol);
-    DrawLine3D(VGet(ox, oy, oz), VGet(ox, oy + axisLen, oz), yCol);
-    DrawLine3D(VGet(ox, oy, oz), VGet(ox, oy, oz + axisLen), zCol);
+    RenderQueue3D::AddLine(Vec3(ox, oy, oz), Vec3(ox + axisLen, oy, oz), xCol);
+    RenderQueue3D::AddLine(Vec3(ox, oy, oz), Vec3(ox, oy + axisLen, oz), yCol);
+    RenderQueue3D::AddLine(Vec3(ox, oy, oz), Vec3(ox, oy, oz + axisLen), zCol);
 }
 
 void DrawHorizontalGrid(
     int centerX, int centerZ, int planeGridY, float yBias, float voxelSize, int extent,
     int quadR, int quadG, int quadB, int quadAlpha,
-    unsigned int minorColor, unsigned int majorColor, bool accentAxes) {
+    ColorU8 minorColor, ColorU8 majorColor, bool accentAxes) {
 
     const float planeY = (static_cast<float>(planeGridY) - 0.5f) * voxelSize;
     const float minX = (static_cast<float>(centerX - extent) - 0.5f) * voxelSize;
@@ -53,16 +52,16 @@ void DrawHorizontalGrid(
 
     ScopedLighting noLight(false);
     DrawGridPlaneQuad(
-        VGet(minX, planeY, minZ), VGet(maxX, planeY, minZ),
-        VGet(maxX, planeY, maxZ), VGet(minX, planeY, maxZ),
+        Vec3(minX, planeY, minZ), Vec3(maxX, planeY, minZ),
+        Vec3(maxX, planeY, maxZ), Vec3(minX, planeY, maxZ),
         quadR, quadG, quadB, quadAlpha);
 
     for (int i = -extent; i <= extent + 1; ++i) {
-        const unsigned int col = (i % 5 == 0) ? majorColor : minorColor;
+        const ColorU8 col = (i % 5 == 0) ? majorColor : minorColor;
         const float xPos = (static_cast<float>(centerX + i) - 0.5f) * voxelSize;
         const float zPos = (static_cast<float>(centerZ + i) - 0.5f) * voxelSize;
-        DrawLine3D(VGet(minX, planeY, zPos), VGet(maxX, planeY, zPos), col);
-        DrawLine3D(VGet(xPos, planeY, minZ), VGet(xPos, planeY, maxZ), col);
+        RenderQueue3D::AddLine(Vec3(minX, planeY, zPos), Vec3(maxX, planeY, zPos), col);
+        RenderQueue3D::AddLine(Vec3(xPos, planeY, minZ), Vec3(xPos, planeY, maxZ), col);
     }
 
     DrawOriginAxes(
@@ -77,13 +76,13 @@ void DrawHorizontalGrid(
 void VoxelGridRenderer::DrawGrid(int activeLayerY, float voxelSize, int gridHalfExtent) {
     DrawHorizontalGrid(
         0, 0, activeLayerY, 0.01f, voxelSize, gridHalfExtent,
-        120, 125, 135, 48, GetColor(65, 68, 75), GetColor(105, 112, 125), false);
+        120, 125, 135, 48, MakeColorU8(65, 68, 75), MakeColorU8(105, 112, 125), false);
 }
 
 void VoxelGridRenderer::DrawBoundedGrid(
     const VoxelBounds& bounds, int activeLayerY, float voxelSize, bool drawGridPlane, int blockSubdivisionStep) {
 
-    VECTOR boxMin{}, boxMax{};
+    Vec3 boxMin{}, boxMax{};
     BoundsToWorldAABB(bounds, voxelSize, voxelSize * 0.5f, boxMin, boxMax);
     const float minX = boxMin.x, maxX = boxMax.x;
     const float minY = boxMin.y, maxY = boxMax.y;
@@ -97,55 +96,54 @@ void VoxelGridRenderer::DrawBoundedGrid(
     if (drawGridPlane) {
         const float planeY = (static_cast<float>(activeLayerY) - 0.5f) * voxelSize;
         DrawGridPlaneQuad(
-            VGet(minX, planeY, minZ), VGet(maxX, planeY, minZ),
-            VGet(maxX, planeY, maxZ), VGet(minX, planeY, maxZ),
+            Vec3(minX, planeY, minZ), Vec3(maxX, planeY, minZ),
+            Vec3(maxX, planeY, maxZ), Vec3(minX, planeY, maxZ),
             110, 125, 145, 44);
 
-        const unsigned int minorColor = GetColor(68, 74, 86);
-        const unsigned int majorColor = GetColor(115, 130, 152);
-        const unsigned int blockDivColor = GetColor(90, 210, 255);
+        const ColorU8 minorColor = MakeColorU8(68, 74, 86);
+        const ColorU8 majorColor = MakeColorU8(115, 130, 152);
+        const ColorU8 blockDivColor = MakeColorU8(90, 210, 255);
 
         for (int ix = 0; ix <= sizeX; ++ix) {
             const float xPos = minX + static_cast<float>(ix) * voxelSize;
             const bool isBlockDiv = (blockSubdivisionStep > 0 && ix > 0 && ix < sizeX && (ix % blockSubdivisionStep == 0));
-            const unsigned int col = isBlockDiv ? blockDivColor : ((ix % 4 == 0 || ix == sizeX) ? majorColor : minorColor);
-            DrawLine3D(VGet(xPos, planeY, minZ), VGet(xPos, planeY, maxZ), col);
+            const ColorU8 col = isBlockDiv ? blockDivColor : ((ix % 4 == 0 || ix == sizeX) ? majorColor : minorColor);
+            RenderQueue3D::AddLine(Vec3(xPos, planeY, minZ), Vec3(xPos, planeY, maxZ), col);
         }
         for (int iz = 0; iz <= sizeZ; ++iz) {
             const float zPos = minZ + static_cast<float>(iz) * voxelSize;
             const bool isBlockDiv = (blockSubdivisionStep > 0 && iz > 0 && iz < sizeZ && (iz % blockSubdivisionStep == 0));
-            const unsigned int col = isBlockDiv ? blockDivColor : ((iz % 4 == 0 || iz == sizeZ) ? majorColor : minorColor);
-            DrawLine3D(VGet(minX, planeY, zPos), VGet(maxX, planeY, zPos), col);
+            const ColorU8 col = isBlockDiv ? blockDivColor : ((iz % 4 == 0 || iz == sizeZ) ? majorColor : minorColor);
+            RenderQueue3D::AddLine(Vec3(minX, planeY, zPos), Vec3(maxX, planeY, zPos), col);
         }
     }
 
     // Outer boundary frame
-    const unsigned int frameColor = GetColor(125, 200, 255);
-    DrawCube3D(VGet(minX, minY, minZ), VGet(maxX, maxY, maxZ), frameColor, frameColor, FALSE);
+    RenderQueue3D::AddWireBox(boxMin, boxMax, MakeColorU8(125, 200, 255));
 
     // 1-map-block subdivision guides on the outer boundary frame for multi-block editing
     if (blockSubdivisionStep > 0) {
-        const unsigned int divColor = GetColor(70, 155, 205);
+        const ColorU8 divColor = MakeColorU8(70, 155, 205);
         for (int ix = blockSubdivisionStep; ix < sizeX; ix += blockSubdivisionStep) {
             const float x = minX + static_cast<float>(ix) * voxelSize;
-            DrawLine3D(VGet(x, minY, minZ), VGet(x, maxY, minZ), divColor);
-            DrawLine3D(VGet(x, minY, maxZ), VGet(x, maxY, maxZ), divColor);
-            DrawLine3D(VGet(x, minY, minZ), VGet(x, minY, maxZ), divColor);
-            DrawLine3D(VGet(x, maxY, minZ), VGet(x, maxY, maxZ), divColor);
+            RenderQueue3D::AddLine(Vec3(x, minY, minZ), Vec3(x, maxY, minZ), divColor);
+            RenderQueue3D::AddLine(Vec3(x, minY, maxZ), Vec3(x, maxY, maxZ), divColor);
+            RenderQueue3D::AddLine(Vec3(x, minY, minZ), Vec3(x, minY, maxZ), divColor);
+            RenderQueue3D::AddLine(Vec3(x, maxY, minZ), Vec3(x, maxY, maxZ), divColor);
         }
         for (int iy = blockSubdivisionStep; iy < sizeY; iy += blockSubdivisionStep) {
             const float y = minY + static_cast<float>(iy) * voxelSize;
-            DrawLine3D(VGet(minX, y, minZ), VGet(maxX, y, minZ), divColor);
-            DrawLine3D(VGet(minX, y, maxZ), VGet(maxX, y, maxZ), divColor);
-            DrawLine3D(VGet(minX, y, minZ), VGet(minX, y, maxZ), divColor);
-            DrawLine3D(VGet(maxX, y, minZ), VGet(maxX, y, maxZ), divColor);
+            RenderQueue3D::AddLine(Vec3(minX, y, minZ), Vec3(maxX, y, minZ), divColor);
+            RenderQueue3D::AddLine(Vec3(minX, y, maxZ), Vec3(maxX, y, maxZ), divColor);
+            RenderQueue3D::AddLine(Vec3(minX, y, minZ), Vec3(minX, y, maxZ), divColor);
+            RenderQueue3D::AddLine(Vec3(maxX, y, minZ), Vec3(maxX, y, maxZ), divColor);
         }
         for (int iz = blockSubdivisionStep; iz < sizeZ; iz += blockSubdivisionStep) {
             const float z = minZ + static_cast<float>(iz) * voxelSize;
-            DrawLine3D(VGet(minX, minY, z), VGet(minX, maxY, z), divColor);
-            DrawLine3D(VGet(maxX, minY, z), VGet(maxX, maxY, z), divColor);
-            DrawLine3D(VGet(minX, minY, z), VGet(maxX, minY, z), divColor);
-            DrawLine3D(VGet(minX, maxY, z), VGet(maxX, maxY, z), divColor);
+            RenderQueue3D::AddLine(Vec3(minX, minY, z), Vec3(minX, maxY, z), divColor);
+            RenderQueue3D::AddLine(Vec3(maxX, minY, z), Vec3(maxX, maxY, z), divColor);
+            RenderQueue3D::AddLine(Vec3(minX, minY, z), Vec3(maxX, minY, z), divColor);
+            RenderQueue3D::AddLine(Vec3(minX, maxY, z), Vec3(maxX, maxY, z), divColor);
         }
     }
 
@@ -155,10 +153,10 @@ void VoxelGridRenderer::DrawBoundedGrid(
     const float arrowHalfW = (maxX - minX) * 0.12f;
     const float arrowBaseZ = maxZ + voxelSize * 0.35f;
     const float arrowTipZ = arrowBaseZ + arrowLen;
-    const unsigned int frontColor = GetColor(255, 215, 85);
-    DrawLine3D(VGet(midX, minY, arrowBaseZ), VGet(midX, minY, arrowTipZ), frontColor);
-    DrawLine3D(VGet(midX, minY, arrowTipZ), VGet(midX - arrowHalfW, minY, arrowTipZ - arrowLen * 0.45f), frontColor);
-    DrawLine3D(VGet(midX, minY, arrowTipZ), VGet(midX + arrowHalfW, minY, arrowTipZ - arrowLen * 0.45f), frontColor);
+    const ColorU8 frontColor = MakeColorU8(255, 215, 85);
+    RenderQueue3D::AddLine(Vec3(midX, minY, arrowBaseZ), Vec3(midX, minY, arrowTipZ), frontColor);
+    RenderQueue3D::AddLine(Vec3(midX, minY, arrowTipZ), Vec3(midX - arrowHalfW, minY, arrowTipZ - arrowLen * 0.45f), frontColor);
+    RenderQueue3D::AddLine(Vec3(midX, minY, arrowTipZ), Vec3(midX + arrowHalfW, minY, arrowTipZ - arrowLen * 0.45f), frontColor);
 
     DrawOriginAxes(minX, minY + 0.01f, minZ, voxelSize, true);
 }
@@ -166,7 +164,7 @@ void VoxelGridRenderer::DrawBoundedGrid(
 void VoxelGridRenderer::DrawFillOriginGrid(const VoxelCoord& origin, float voxelSize, int gridHalfExtent) {
     DrawHorizontalGrid(
         origin.x, origin.z, origin.y, 0.015f, voxelSize, gridHalfExtent,
-        95, 130, 145, 52, GetColor(55, 92, 108), GetColor(90, 170, 200), true);
+        95, 130, 145, 52, MakeColorU8(55, 92, 108), MakeColorU8(90, 170, 200), true);
 }
 
 void VoxelGridRenderer::DrawFillVerticalGrid(
@@ -182,11 +180,11 @@ void VoxelGridRenderer::DrawFillVerticalGrid(
     const float activeSideY = (currentY >= origin.y) ? 0.5f : -0.5f;
     const float activeLineY = (static_cast<float>(currentY) + activeSideY) * voxelSize;
 
-    const unsigned int minorColor = GetColor(55, 108, 95);
-    const unsigned int majorColor = GetColor(92, 192, 165);
-    const unsigned int baseYColor = GetColor(255, 215, 80);
-    const unsigned int activeYColor = GetColor(90, 245, 255);
-    const unsigned int axisYColor = GetColor(95, 255, 130);
+    const ColorU8 minorColor = MakeColorU8(55, 108, 95);
+    const ColorU8 majorColor = MakeColorU8(92, 192, 165);
+    const ColorU8 baseYColor = MakeColorU8(255, 215, 80);
+    const ColorU8 activeYColor = MakeColorU8(90, 245, 255);
+    const ColorU8 axisYColor = MakeColorU8(95, 255, 130);
 
     // Anchor plane to the outer face of the origin block so it never penetrates the fill region.
     const int centerH = useXYPlane ? origin.x : origin.z;
@@ -198,8 +196,8 @@ void VoxelGridRenderer::DrawFillVerticalGrid(
     const float maxH = (static_cast<float>(centerH + hExtent) + 0.5f) * voxelSize;
     const float originEdgeH = (static_cast<float>(centerH) + ((endH >= centerH) ? -0.5f : 0.5f)) * voxelSize;
 
-    auto makePt = [&](float h, float y) -> VECTOR {
-        return useXYPlane ? VGet(h, y, fixedCoord) : VGet(fixedCoord, y, h);
+    auto makePt = [&](float h, float y) -> Vec3 {
+        return useXYPlane ? Vec3(h, y, fixedCoord) : Vec3(fixedCoord, y, h);
     };
 
     ScopedLighting noLight(false);
@@ -208,19 +206,19 @@ void VoxelGridRenderer::DrawFillVerticalGrid(
         95, 140, 130, 56);
 
     for (int i = -hExtent; i <= hExtent + 1; ++i) {
-        const unsigned int col = (i % 5 == 0) ? majorColor : minorColor;
+        const ColorU8 col = (i % 5 == 0) ? majorColor : minorColor;
         const float hPos = (static_cast<float>(centerH + i) - 0.5f) * voxelSize;
-        DrawLine3D(makePt(hPos, minY), makePt(hPos, maxY), col);
+        RenderQueue3D::AddLine(makePt(hPos, minY), makePt(hPos, maxY), col);
     }
     for (int j = -vExtent; j <= vExtent + 1; ++j) {
-        const unsigned int col = (j % 5 == 0) ? majorColor : minorColor;
+        const ColorU8 col = (j % 5 == 0) ? majorColor : minorColor;
         const float yPos = (static_cast<float>(origin.y + j) - 0.5f) * voxelSize;
-        DrawLine3D(makePt(minH, yPos), makePt(maxH, yPos), col);
+        RenderQueue3D::AddLine(makePt(minH, yPos), makePt(maxH, yPos), col);
     }
 
-    DrawLine3D(makePt(originEdgeH, minY), makePt(originEdgeH, maxY), axisYColor);
-    DrawLine3D(makePt(minH, baseLineY), makePt(maxH, baseLineY), baseYColor);
-    DrawLine3D(makePt(minH, activeLineY), makePt(maxH, activeLineY), activeYColor);
+    RenderQueue3D::AddLine(makePt(originEdgeH, minY), makePt(originEdgeH, maxY), axisYColor);
+    RenderQueue3D::AddLine(makePt(minH, baseLineY), makePt(maxH, baseLineY), baseYColor);
+    RenderQueue3D::AddLine(makePt(minH, activeLineY), makePt(maxH, activeLineY), activeYColor);
 }
 
 } // namespace Core3D

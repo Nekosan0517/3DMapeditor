@@ -3,7 +3,6 @@
 #endif
 #include "core3d/VoxelEditor3D.h"
 
-#include "DxLib.h"
 #include "core3d/BlockVisualResolver.h"
 #include "core3d/ModelRenderer.h"
 #include "core3d/VoxelGridRenderer.h"
@@ -20,18 +19,18 @@ void DrawTranslucentModelIfLoaded(
     const ModelPlacementTransform& placement = {}) {
     if (modelPath.empty()) { return; }
     if (const auto model = cache.GetOrLoad(modelPath)) {
-        MATRIX worldMat = GetVoxelWorldMatrix(coord, footprint, voxelSize, facing, turn);
+        Mat4 worldMat = GetVoxelWorldMatrix(coord, footprint, voxelSize, facing, turn);
         if (isUserVoxel) {
             if (voxelSize != 1.0f) {
-                worldMat = MMult(MGetScale(VGet(voxelSize, voxelSize, voxelSize)), worldMat);
+                worldMat = worldMat * Mat4Scale(voxelSize);
             }
         }
         else {
-            MATRIX local = ModelPlacement::BuildLocalMatrix(placement);
+            Mat4 local = ModelPlacement::BuildLocalMatrix(placement);
             if (voxelSize != 1.0f) {
-                local = MMult(local, MGetScale(VGet(voxelSize, voxelSize, voxelSize)));
+                local = Mat4Scale(voxelSize) * local;
             }
-            worldMat = MMult(local, worldMat);
+            worldMat = worldMat * local;
         }
         ModelRenderer::DrawTranslucent(*model, worldMat, alpha);
     }
@@ -101,7 +100,7 @@ void VoxelEditor3D::RenderToolPreview(float voxelSize, const std::optional<Voxel
 
     if (m_toolMode == VoxelToolMode::Fill) {
         if (auto fillBounds = GetActiveFillBounds()) {
-            VoxelRenderer3D::DrawBoundsBox(*fillBounds, voxelSize, GetColor(75, 215, 255), false);
+            VoxelRenderer3D::DrawBoundsBox(*fillBounds, voxelSize, MakeColorU8(75, 215, 255), false);
             const VoxelBlock tmpl = MakePlacementTemplateBlock({});
             const EditorPreviewCache::FillKey key{
                 *fillBounds, m_fillTool.state.shape, tmpl.blockId, tmpl.footprint, tmpl.facing, tmpl.quarterTurn,
@@ -182,13 +181,13 @@ void VoxelEditor3D::RenderToolPreview(float voxelSize, const std::optional<Voxel
 
 void VoxelEditor3D::RenderSelectionBounds(float voxelSize, const std::optional<VoxelCoord>& liveSelectEndCoord) const {
     if (m_isSelectingBoxSecondCorner && m_selection.GetBoxAnchorA() && liveSelectEndCoord) {
-        VoxelRenderer3D::DrawBoundsBox(VoxelBounds::FromCorners(*m_selection.GetBoxAnchorA(), *liveSelectEndCoord), voxelSize, GetColor(255, 215, 70), true);
+        VoxelRenderer3D::DrawBoundsBox(VoxelBounds::FromCorners(*m_selection.GetBoxAnchorA(), *liveSelectEndCoord), voxelSize, MakeColorU8(255, 215, 70), true);
     }
     else if (m_toolMode == VoxelToolMode::Move && m_moveTool.isDragging) {
         auto baseBounds = m_selection.GetBoxBounds();
         if (!baseBounds) { baseBounds = m_selection.GetSelectedOccupiedBounds(m_voxelMap); }
         if (baseBounds) {
-            VoxelRenderer3D::DrawBoundsBox(baseBounds->Translated(m_moveTool.delta), voxelSize, GetColor(95, 255, 165), true);
+            VoxelRenderer3D::DrawBoundsBox(baseBounds->Translated(m_moveTool.delta), voxelSize, MakeColorU8(95, 255, 165), true);
         }
     }
     else {
@@ -196,13 +195,13 @@ void VoxelEditor3D::RenderSelectionBounds(float voxelSize, const std::optional<V
         if (!displayBounds && (m_toolMode == VoxelToolMode::Move || m_selection.GetSelectedBlockCount() > 1)) {
             displayBounds = m_selection.GetSelectedOccupiedBounds(m_voxelMap);
         }
-        if (displayBounds) { VoxelRenderer3D::DrawBoundsBox(*displayBounds, voxelSize, GetColor(255, 220, 75), false); }
+        if (displayBounds) { VoxelRenderer3D::DrawBoundsBox(*displayBounds, voxelSize, MakeColorU8(255, 220, 75), false); }
     }
 }
 
 void VoxelEditor3D::RenderRotateGizmoOverlay() {
     VoxelBounds bounds{};
-    VECTOR center{};
+    Vec3 center{};
     float radius = 1.0f;
     if (!TryGetRotateGizmoTransform(bounds, center, radius)) { m_previewCache.InvalidateRotate(); return; }
 
@@ -264,7 +263,7 @@ void VoxelEditor3D::RenderRotateGizmoOverlay() {
                     def ? def->modelTransform : ModelPlacementTransform{});
             }
             if (m_previewCache.rotatedBounds) {
-                VoxelRenderer3D::DrawBoundsBox(*m_previewCache.rotatedBounds, voxelSize, GetColor(95, 255, 165), false);
+                VoxelRenderer3D::DrawBoundsBox(*m_previewCache.rotatedBounds, voxelSize, MakeColorU8(95, 255, 165), false);
             }
         }
     }
@@ -272,11 +271,11 @@ void VoxelEditor3D::RenderRotateGizmoOverlay() {
 }
 
 void VoxelEditor3D::RenderScene() {
-    m_camera.ApplyToDxLib();
-    VoxelRenderer3D::Begin3DPass(m_mapRenderOptions.ambientBrightness);
+    m_camera.SyncViewportSize();
+    VoxelRenderer3D::Begin3DPass(m_camera, m_mapRenderOptions.ambientBrightness);
 
     const float voxelSize = m_voxelMap.GetVoxelSize();
-    m_lastRenderStats = VoxelRenderer3D::DrawVoxelMap(m_voxelMap, m_registry, m_modelCache, m_chunkCache, m_mapRenderOptions);
+    m_lastRenderStats = VoxelRenderer3D::DrawVoxelMap(m_camera, m_voxelMap, m_registry, m_modelCache, m_chunkCache, m_mapRenderOptions);
     RenderEditGrids(voxelSize);
     if (m_selection.HasSelectedBlocks()) {
         VoxelRenderer3D::DrawSelectedBlocks(m_selection.GetSelectedCoordSet(), m_voxelMap, voxelSize);

@@ -3,7 +3,7 @@
 #endif
 #include "core3d/EditorInputState.h"
 
-#include "DxLib.h"
+#include "core3d/PlatformInput.h"
 
 namespace Core3D {
 
@@ -11,15 +11,12 @@ void EditorInputState::Poll(bool allowMouseInput, bool allowKeyboardInput) {
     m_allowMouseInput = allowMouseInput;
     m_allowKeyboardInput = allowKeyboardInput;
 
-    GetMousePoint(&m_mouseX, &m_mouseY);
-    const int mouseButtons = GetMouseInput();
     const bool prevLeft = m_leftDown;
     const bool prevRight = m_rightDown;
     const bool prevMiddle = m_middleDown;
 
-    m_leftDown = (mouseButtons & MOUSE_INPUT_LEFT) != 0;
-    m_rightDown = (mouseButtons & MOUSE_INPUT_RIGHT) != 0;
-    m_middleDown = (mouseButtons & MOUSE_INPUT_MIDDLE) != 0;
+    PlatformInput::QueryMouse(m_mouseX, m_mouseY, m_leftDown, m_rightDown, m_middleDown);
+    m_wheelDelta = PlatformInput::ConsumeWheelDelta();
 
     if (!m_leftDown) {
         m_suppressLeftUntilRelease = false;
@@ -52,11 +49,11 @@ void EditorInputState::Poll(bool allowMouseInput, bool allowKeyboardInput) {
 
     PollKeyStates();
     m_shiftHeld = allowKeyboardInput &&
-        (m_currKeys[KEY_INPUT_LSHIFT] || m_currKeys[KEY_INPUT_RSHIFT]);
+        (IsKeyDown(EditorKey::LShift) || IsKeyDown(EditorKey::RShift));
     m_ctrlHeld = allowKeyboardInput &&
-        (m_currKeys[KEY_INPUT_LCONTROL] || m_currKeys[KEY_INPUT_RCONTROL]);
+        (IsKeyDown(EditorKey::LCtrl) || IsKeyDown(EditorKey::RCtrl));
     m_altHeld = allowKeyboardInput &&
-        (m_currKeys[KEY_INPUT_LALT] || m_currKeys[KEY_INPUT_RALT]);
+        (IsKeyDown(EditorKey::LAlt) || IsKeyDown(EditorKey::RAlt));
 }
 
 void EditorInputState::SyncOnActivated() {
@@ -71,11 +68,7 @@ void EditorInputState::SyncCurrentInputState() {
     m_allowMouseInput = false;
     m_allowKeyboardInput = false;
 
-    GetMousePoint(&m_mouseX, &m_mouseY);
-    const int mouseButtons = GetMouseInput();
-    m_leftDown = (mouseButtons & MOUSE_INPUT_LEFT) != 0;
-    m_rightDown = (mouseButtons & MOUSE_INPUT_RIGHT) != 0;
-    m_middleDown = (mouseButtons & MOUSE_INPUT_MIDDLE) != 0;
+    PlatformInput::QueryMouse(m_mouseX, m_mouseY, m_leftDown, m_rightDown, m_middleDown);
 
     m_suppressLeftUntilRelease = m_leftDown;
     m_suppressRightUntilRelease = m_rightDown;
@@ -88,8 +81,8 @@ void EditorInputState::SyncCurrentInputState() {
     m_leftJustPressed = false;
     m_rightJustPressed = false;
 
-    // Drain any wheel ticks accumulated during tab switch or modal dialog.
-    GetMouseWheelRotVol();
+    PlatformInput::DrainWheelDelta();
+    m_wheelDelta = 0.0f;
 
     PollKeyStates();
     m_prevKeys = m_currKeys;
@@ -98,29 +91,21 @@ void EditorInputState::SyncCurrentInputState() {
     m_altHeld = false;
 }
 
-bool EditorInputState::IsKeyDown(int keyCode) const {
-    return (keyCode >= 0 && keyCode < 256) &&
-           m_currKeys[static_cast<size_t>(keyCode)];
+bool EditorInputState::IsKeyDown(EditorKey key) const {
+    const size_t idx = static_cast<size_t>(key);
+    return (idx < kEditorKeyCount) && m_currKeys[idx];
 }
 
-bool EditorInputState::IsKeyJustPressed(int keyCode) const {
-    return (keyCode >= 0 && keyCode < 256) &&
-           m_currKeys[static_cast<size_t>(keyCode)] &&
-           !m_prevKeys[static_cast<size_t>(keyCode)];
+bool EditorInputState::IsKeyJustPressed(EditorKey key) const {
+    const size_t idx = static_cast<size_t>(key);
+    return (idx < kEditorKeyCount) && m_currKeys[idx] && !m_prevKeys[idx];
 }
 
 void EditorInputState::PollKeyStates() {
     m_prevKeys = m_currKeys;
-    char keyBuf[256] = {};
-    if (GetHitKeyStateAll(keyBuf) == 0) {
-        for (size_t i = 0; i < 256; ++i) {
-            m_currKeys[i] = (keyBuf[i] != 0);
-        }
-    }
-    else {
-        m_currKeys.fill(false);
+    for (size_t i = 0; i < kEditorKeyCount; ++i) {
+        m_currKeys[i] = PlatformInput::IsKeyDown(static_cast<EditorKey>(i));
     }
 }
 
 } // namespace Core3D
-

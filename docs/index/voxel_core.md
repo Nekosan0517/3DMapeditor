@@ -50,8 +50,8 @@ IsVoxelBlockFile:20, StripVoxelBlockExtension:40, SaveToJson:48, LoadFromJson:96
 ### `src/core3d/VoxelBlockAsset.h` (48L)
 struct VoxelBlockCell:10, struct VoxelBlockAsset:17, ns VoxelBlockAssetIO:26, IsVoxelBlockFile:32, StripVoxelBlockExtension:33, SaveToJson:35, LoadFromJson:40, ComputeRepresentativeColor:45
 
-### `src/core3d/VoxelBlockMeshBuilder.cpp` (341L)
-struct SubGridDims:28, struct CellLookup:44, PackCellKey(anon):57, IsEmissiveKey(anon):62, UnpackColorKey(anon):64, AppendQuadToGroup(anon):72, EmitGreedySliceQuads(anon):91, BuildMergedFullMeshes(anon):143, ExtractLocalLights(anon):165, Core3D::VoxelBlockMeshBuilder::Build:235
+### `src/core3d/VoxelBlockMeshBuilder.cpp` (340L)
+struct SubGridDims:28, struct CellLookup:44, PackCellKey(anon):57, IsEmissiveKey(anon):62, UnpackColorKey(anon):64, AppendQuadToGroup(anon):72, EmitGreedySliceQuads(anon):90, BuildMergedFullMeshes(anon):142, ExtractLocalLights(anon):164, Core3D::VoxelBlockMeshBuilder::Build:234
 
 ### `src/core3d/VoxelBlockMeshBuilder.h` (15L)
 ns VoxelBlockMeshBuilder:9, Build:11
@@ -104,8 +104,8 @@ RefreshPrimaryCoord:8, InvalidateSelectionCache:14, Clear:22, SelectSingle:30, T
 ### `src/core3d/VoxelSelection.h` (85L)
 struct VoxelSelectionSnapshot:13, class VoxelSelection:23 (pub:24, priv:67)
 
-### `src/core3d/VoxelTransform.h` (120L)
-VoxelToWorldCenter:11, MakeVoxelWorldAABB:19, BoundsToWorldCenter:30, BoundsToWorldAABB:38, GetVoxelWorldMatrix:56, GetVoxelWorldMatrix:84, GetVoxelWorldMatrix:116
+### `src/core3d/VoxelTransform.h` (103L)
+VoxelToWorldCenter:11, MakeVoxelWorldAABB:19, BoundsToWorldCenter:31, BoundsToWorldAABB:39, GetVoxelWorldMatrix:57, GetVoxelWorldMatrix:76, GetVoxelWorldMatrix:99
 
 ### `src/core3d/VoxelTypes.h` (270L)
 HashInt3:12, struct VoxelCoord:21, struct VoxelCoordHash:56, struct VoxelChunkCoord:63, struct VoxelChunkCoordHash:76, enum BlockFacing:83, enum BlockOrientStep:93, enum BlockQuarterTurn:101, struct ColorRGB:108, struct BlockLightSpec:116, SanitizeBlockLightSpec:130, struct BlockFootprint:138, struct VoxelBlock:163, NormalizeQuarterSteps:181, FacingToString:185, FacingToDisplayName:197, StringToFacing:209, QuarterTurnToDegrees:218, DegreesToQuarterTurn:222, IsHorizontalFacing:227, OrientStepToString:231, FormatCoord:242, FormatDimensions:248, FormatFootprint:254, ExtractCoords:261

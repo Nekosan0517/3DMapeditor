@@ -1,8 +1,9 @@
 #pragma once
 
-#include "DxLib.h"
 #include "core3d/BlockRegistry.h"
+#include "core3d/Camera3D.h"
 #include "core3d/GpuMeshBuffer.h"
+#include "core3d/Math3D.h"
 #include "core3d/ModelCache.h"
 #include "core3d/VoxelLightBaker.h"
 #include "core3d/VoxelMap.h"
@@ -24,19 +25,19 @@ struct VoxelRenderStats {
 
 struct ChunkModelInstance {
     std::shared_ptr<const ModelData3D> model;
-    MATRIX world{};
+    Mat4 world = Mat4Identity();
 };
 
 struct ChunkUserVoxelInstance {
     std::shared_ptr<const ModelData3D> model;
-    MATRIX world{};
+    Mat4 world = Mat4Identity();
     uint8_t visibleLocalFaceMask = 0x3Fu;
     bool emissiveMeshesOnly = false;
 };
 
 struct ChunkRenderData {
-    VECTOR worldMin{};
-    VECTOR worldMax{};
+    Vec3 worldMin{};
+    Vec3 worldMax{};
     std::vector<GpuMeshBuffer> solidMeshes;
     std::vector<GpuMeshBuffer> userVoxelMeshes;
     std::vector<ChunkUserVoxelInstance> userVoxelInstances;
@@ -66,7 +67,8 @@ public:
 
     // Draws all frustum-visible chunks and collects per-frame render statistics.
     void Draw(
-        int solidGraphHandle,
+        const Camera3D& camera,
+        bool showWireframe,
         bool showOrientationIndicators,
         LightingDisplayMode lightingMode,
         VoxelRenderStats& outStats,

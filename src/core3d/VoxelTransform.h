@@ -1,6 +1,6 @@
 #pragma once
 
-#include "DxLib.h"
+#include "core3d/Math3D.h"
 #include "core3d/VoxelBounds.h"
 #include "core3d/VoxelFootprint.h"
 #include "core3d/VoxelOrientation.h"
@@ -8,8 +8,8 @@
 
 namespace Core3D {
 
-inline VECTOR VoxelToWorldCenter(const VoxelCoord& coord, float voxelSize) {
-    return VGet(
+inline Vec3 VoxelToWorldCenter(const VoxelCoord& coord, float voxelSize) noexcept {
+    return Vec3(
         static_cast<float>(coord.x) * voxelSize,
         static_cast<float>(coord.y) * voxelSize,
         static_cast<float>(coord.z) * voxelSize);
@@ -20,15 +20,16 @@ inline void MakeVoxelWorldAABB(
     const VoxelCoord& coord,
     float voxelSize,
     float halfExtent,
-    VECTOR& outMin,
-    VECTOR& outMax) {
-    const VECTOR center = VoxelToWorldCenter(coord, voxelSize);
-    outMin = VGet(center.x - halfExtent, center.y - halfExtent, center.z - halfExtent);
-    outMax = VGet(center.x + halfExtent, center.y + halfExtent, center.z + halfExtent);
+    Vec3& outMin,
+    Vec3& outMax) noexcept {
+    const Vec3 center = VoxelToWorldCenter(coord, voxelSize);
+    const Vec3 half(halfExtent);
+    outMin = center - half;
+    outMax = center + half;
 }
 
-inline VECTOR BoundsToWorldCenter(const VoxelBounds& bounds, float voxelSize) {
-    return VGet(
+inline Vec3 BoundsToWorldCenter(const VoxelBounds& bounds, float voxelSize) noexcept {
+    return Vec3(
         static_cast<float>(bounds.min.x + bounds.max.x) * 0.5f * voxelSize,
         static_cast<float>(bounds.min.y + bounds.max.y) * 0.5f * voxelSize,
         static_cast<float>(bounds.min.z + bounds.max.z) * 0.5f * voxelSize);
@@ -39,54 +40,45 @@ inline void BoundsToWorldAABB(
     const VoxelBounds& bounds,
     float voxelSize,
     float padHalfExtent,
-    VECTOR& outMin,
-    VECTOR& outMax) {
-    outMin = VGet(
+    Vec3& outMin,
+    Vec3& outMax) noexcept {
+    outMin = Vec3(
         static_cast<float>(bounds.min.x) * voxelSize - padHalfExtent,
         static_cast<float>(bounds.min.y) * voxelSize - padHalfExtent,
         static_cast<float>(bounds.min.z) * voxelSize - padHalfExtent);
-    outMax = VGet(
+    outMax = Vec3(
         static_cast<float>(bounds.max.x) * voxelSize + padHalfExtent,
         static_cast<float>(bounds.max.y) * voxelSize + padHalfExtent,
         static_cast<float>(bounds.max.z) * voxelSize + padHalfExtent);
 }
 
-// Builds an exact DxLib left-handed row-vector world matrix from the integer orientation basis.
-// Row0 = local +X (right = up x forward), Row1 = local +Y (up), Row2 = local +Z (forward), Row3 = center.
-inline MATRIX GetVoxelWorldMatrix(
+// Builds an exact left-handed column-vector world matrix from the integer orientation basis.
+// Col0 = local +X (right = up x forward), Col1 = local +Y (up), Col2 = local +Z (forward), Col3 = center.
+inline Mat4 GetVoxelWorldMatrix(
     const VoxelCoord& coord,
     float voxelSize,
     BlockFacing facing,
-    BlockQuarterTurn quarterTurn) {
+    BlockQuarterTurn quarterTurn) noexcept {
 
     const BlockOrientationBasis basis = OrientationToBasis(facing, quarterTurn);
     const VoxelCoord right = basis.Right();
-    const VECTOR center = VoxelToWorldCenter(coord, voxelSize);
+    const Vec3 center = VoxelToWorldCenter(coord, voxelSize);
 
-    MATRIX m = MGetIdent();
-    m.m[0][0] = static_cast<float>(right.x);
-    m.m[0][1] = static_cast<float>(right.y);
-    m.m[0][2] = static_cast<float>(right.z);
-    m.m[1][0] = static_cast<float>(basis.up.x);
-    m.m[1][1] = static_cast<float>(basis.up.y);
-    m.m[1][2] = static_cast<float>(basis.up.z);
-    m.m[2][0] = static_cast<float>(basis.forward.x);
-    m.m[2][1] = static_cast<float>(basis.forward.y);
-    m.m[2][2] = static_cast<float>(basis.forward.z);
-    m.m[3][0] = center.x;
-    m.m[3][1] = center.y;
-    m.m[3][2] = center.z;
-    return m;
+    return BuildBasisMatrix(
+        Vec3(static_cast<float>(right.x), static_cast<float>(right.y), static_cast<float>(right.z)),
+        Vec3(static_cast<float>(basis.up.x), static_cast<float>(basis.up.y), static_cast<float>(basis.up.z)),
+        Vec3(static_cast<float>(basis.forward.x), static_cast<float>(basis.forward.y), static_cast<float>(basis.forward.z)),
+        center);
 }
 
 // Footprint-aware world matrix: aligns local [-sx/2, +sx/2] x [-sy/2, +sy/2] x [-sz/2, +sz/2]
 // to the exact geometric center of the block's rotated occupied bounds.
-inline MATRIX GetVoxelWorldMatrix(
+inline Mat4 GetVoxelWorldMatrix(
     const VoxelCoord& coord,
     BlockFootprint footprint,
     float voxelSize,
     BlockFacing facing,
-    BlockQuarterTurn quarterTurn) {
+    BlockQuarterTurn quarterTurn) noexcept {
 
     if (footprint.IsUnit()) {
         return GetVoxelWorldMatrix(coord, voxelSize, facing, quarterTurn);
@@ -95,25 +87,16 @@ inline MATRIX GetVoxelWorldMatrix(
     const BlockOrientationBasis basis = OrientationToBasis(facing, quarterTurn);
     const VoxelCoord right = basis.Right();
     const VoxelBounds occupied = GetOccupiedBounds(coord, footprint, facing, quarterTurn);
-    const VECTOR center = BoundsToWorldCenter(occupied, voxelSize);
+    const Vec3 center = BoundsToWorldCenter(occupied, voxelSize);
 
-    MATRIX m = MGetIdent();
-    m.m[0][0] = static_cast<float>(right.x);
-    m.m[0][1] = static_cast<float>(right.y);
-    m.m[0][2] = static_cast<float>(right.z);
-    m.m[1][0] = static_cast<float>(basis.up.x);
-    m.m[1][1] = static_cast<float>(basis.up.y);
-    m.m[1][2] = static_cast<float>(basis.up.z);
-    m.m[2][0] = static_cast<float>(basis.forward.x);
-    m.m[2][1] = static_cast<float>(basis.forward.y);
-    m.m[2][2] = static_cast<float>(basis.forward.z);
-    m.m[3][0] = center.x;
-    m.m[3][1] = center.y;
-    m.m[3][2] = center.z;
-    return m;
+    return BuildBasisMatrix(
+        Vec3(static_cast<float>(right.x), static_cast<float>(right.y), static_cast<float>(right.z)),
+        Vec3(static_cast<float>(basis.up.x), static_cast<float>(basis.up.y), static_cast<float>(basis.up.z)),
+        Vec3(static_cast<float>(basis.forward.x), static_cast<float>(basis.forward.y), static_cast<float>(basis.forward.z)),
+        center);
 }
 
-inline MATRIX GetVoxelWorldMatrix(const VoxelBlock& block, float voxelSize) {
+inline Mat4 GetVoxelWorldMatrix(const VoxelBlock& block, float voxelSize) noexcept {
     return GetVoxelWorldMatrix(block.coord, block.footprint, voxelSize, block.facing, block.quarterTurn);
 }
 

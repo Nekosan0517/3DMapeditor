@@ -65,32 +65,32 @@ ModelPlacementTransform Sanitize(const ModelPlacementTransform& t) {
     return out;
 }
 
-MATRIX BuildLocalMatrix(const ModelPlacementTransform& t) {
+Mat4 BuildLocalMatrix(const ModelPlacementTransform& t) {
     const ModelPlacementTransform s = Sanitize(t);
-    MATRIX m = MGetScale(VGet(s.scaleX, s.scaleY, s.scaleZ));
+    Mat4 m = Mat4Scale(Vec3(s.scaleX, s.scaleY, s.scaleZ));
     if (s.rotDegX != 0.0f) {
-        m = MMult(m, MGetRotX(s.rotDegX * kDegToRad));
+        m = Mat4RotateX(s.rotDegX * kDegToRad) * m;
     }
     if (s.rotDegY != 0.0f) {
-        m = MMult(m, MGetRotY(s.rotDegY * kDegToRad));
+        m = Mat4RotateY(s.rotDegY * kDegToRad) * m;
     }
     if (s.rotDegZ != 0.0f) {
-        m = MMult(m, MGetRotZ(s.rotDegZ * kDegToRad));
+        m = Mat4RotateZ(s.rotDegZ * kDegToRad) * m;
     }
     if (s.offsetX != 0.0f || s.offsetY != 0.0f || s.offsetZ != 0.0f) {
-        m = MMult(m, MGetTranslate(VGet(s.offsetX, s.offsetY, s.offsetZ)));
+        m = Mat4Translate(Vec3(s.offsetX, s.offsetY, s.offsetZ)) * m;
     }
     return m;
 }
 
 void ComputeTransformedBounds(
-    const VECTOR& srcMin,
-    const VECTOR& srcMax,
+    const Vec3& srcMin,
+    const Vec3& srcMax,
     const ModelPlacementTransform& t,
-    VECTOR& outMin,
-    VECTOR& outMax) {
+    Vec3& outMin,
+    Vec3& outMax) {
 
-    const MATRIX m = BuildLocalMatrix(t);
+    const Mat4 m = BuildLocalMatrix(t);
     const float xs[2] = { srcMin.x, srcMax.x };
     const float ys[2] = { srcMin.y, srcMax.y };
     const float zs[2] = { srcMin.z, srcMax.z };
@@ -99,7 +99,7 @@ void ComputeTransformedBounds(
     for (float x : xs) {
         for (float y : ys) {
             for (float z : zs) {
-                const VECTOR p = VTransform(VGet(x, y, z), m);
+                const Vec3 p = TransformPoint(m, Vec3(x, y, z));
                 if (first) {
                     outMin = p;
                     outMax = p;
@@ -119,8 +119,8 @@ void ComputeTransformedBounds(
 }
 
 ModelPlacementTransform ComputeAutoFitTransform(
-    const VECTOR& srcMin,
-    const VECTOR& srcMax,
+    const Vec3& srcMin,
+    const Vec3& srcMax,
     bool alignBottom,
     float targetExtentRatio,
     BlockFootprint footprint) {
@@ -154,8 +154,8 @@ ModelPlacementTransform ComputeAutoFitTransform(
 }
 
 void AlignToBlockSlot(
-    const VECTOR& srcMin,
-    const VECTOR& srcMax,
+    const Vec3& srcMin,
+    const Vec3& srcMax,
     ModelPlacementTransform& t,
     int slotX,
     int slotY,
@@ -167,7 +167,7 @@ void AlignToBlockSlot(
     const float halfY = static_cast<float>(fp.y) * 0.5f;
     const float halfZ = static_cast<float>(fp.z) * 0.5f;
 
-    VECTOR curMin{}, curMax{};
+    Vec3 curMin{}, curMax{};
     ComputeTransformedBounds(srcMin, srcMax, t, curMin, curMax);
 
     auto adjustAxis = [](float bMin, float bMax, float halfExtent, int slot, float& offset) {

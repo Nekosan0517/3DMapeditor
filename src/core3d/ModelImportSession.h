@@ -2,6 +2,7 @@
 
 #include "core3d/BlockRegistry.h"
 #include "core3d/Camera3D.h"
+#include "core3d/EditorInputState.h"
 #include "core3d/ModelCache.h"
 #include "core3d/ModelData.h"
 #include "core3d/ModelPlacement.h"
@@ -64,8 +65,8 @@ public:
     const ModelPlacementTransform& GetTransform() const noexcept { return m_transform; }
 
     // Returns cached local matrix and transformed bounds (recomputed only when transform changes).
-    const MATRIX& GetCachedLocalMatrix() const;
-    bool GetCachedTransformedBounds(VECTOR& outMin, VECTOR& outMax) const;
+    const Mat4& GetCachedLocalMatrix() const;
+    bool GetCachedTransformedBounds(Vec3& outMin, Vec3& outMax) const;
 
     bool& ShowBlockBox() noexcept { return m_showBlockBox; }
     bool& ShowSubGrid() noexcept { return m_showSubGrid; }
@@ -81,9 +82,9 @@ public:
 
 private:
     void SyncTransformCache() const;
-    VECTOR ComputeGizmoPivot() const;
+    Vec3 ComputeGizmoPivot() const;
     float ComputeCurrentGizmoScale() const;
-    VECTOR GetModelSourceCenter() const;
+    Vec3 GetModelSourceCenter() const;
 
     bool m_active = false;
     std::string m_modelPath;
@@ -98,9 +99,9 @@ private:
 
     mutable bool m_transformCacheValid = false;
     mutable ModelPlacementTransform m_cachedTransform{};
-    mutable MATRIX m_cachedLocalMatrix = MGetIdent();
-    mutable VECTOR m_cachedBoundsMin{};
-    mutable VECTOR m_cachedBoundsMax{};
+    mutable Mat4 m_cachedLocalMatrix = Mat4Identity();
+    mutable Vec3 m_cachedBoundsMin{};
+    mutable Vec3 m_cachedBoundsMax{};
 
     bool m_showBlockBox = true;
     bool m_showSubGrid = true;
@@ -112,13 +113,7 @@ private:
     ModelTransformGizmoState m_gizmo{};
     float m_dragGizmoScale = 0.8f;
 
-    bool m_prevLeftMouseDown = false;
-    bool m_prevRightMouseDown = false;
-    bool m_prevEscapeDown = false;
-    bool m_prevRDown = false;
-    bool m_prevWDown = false;
-    bool m_prevEDown = false;
-    bool m_prevQDown = false;
+    EditorInputState m_input;
     bool m_cancelRequested = false;
 };
 

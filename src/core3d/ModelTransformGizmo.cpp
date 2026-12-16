@@ -26,23 +26,23 @@ bool PointInTriangle2D(
     return !(hasNeg && hasPos);
 }
 
-void GetPlaneAxes(ModelGizmoHandle plane, VECTOR& outU, VECTOR& outV, VECTOR& outNormal) {
+void GetPlaneAxes(ModelGizmoHandle plane, Vec3& outU, Vec3& outV, Vec3& outNormal) {
     switch (plane) {
         case ModelGizmoHandle::PlaneXY:
-            outU = VGet(1.0f, 0.0f, 0.0f);
-            outV = VGet(0.0f, 1.0f, 0.0f);
-            outNormal = VGet(0.0f, 0.0f, 1.0f);
+            outU = Vec3(1.0f, 0.0f, 0.0f);
+            outV = Vec3(0.0f, 1.0f, 0.0f);
+            outNormal = Vec3(0.0f, 0.0f, 1.0f);
             return;
         case ModelGizmoHandle::PlaneYZ:
-            outU = VGet(0.0f, 1.0f, 0.0f);
-            outV = VGet(0.0f, 0.0f, 1.0f);
-            outNormal = VGet(1.0f, 0.0f, 0.0f);
+            outU = Vec3(0.0f, 1.0f, 0.0f);
+            outV = Vec3(0.0f, 0.0f, 1.0f);
+            outNormal = Vec3(1.0f, 0.0f, 0.0f);
             return;
         case ModelGizmoHandle::PlaneXZ:
         default:
-            outU = VGet(1.0f, 0.0f, 0.0f);
-            outV = VGet(0.0f, 0.0f, 1.0f);
-            outNormal = VGet(0.0f, 1.0f, 0.0f);
+            outU = Vec3(1.0f, 0.0f, 0.0f);
+            outV = Vec3(0.0f, 0.0f, 1.0f);
+            outNormal = Vec3(0.0f, 1.0f, 0.0f);
             return;
     }
 }
@@ -53,15 +53,15 @@ bool IsPlaneHandle(ModelGizmoHandle h) {
         h == ModelGizmoHandle::PlaneXZ;
 }
 
-bool ClosestParamOnAxis(const VECTOR& axisOrigin, const VECTOR& axisDir, const Ray3D& ray, float& outT) {
-    const VECTOR w0 = VSub(axisOrigin, ray.origin);
-    const float b = VDot(axisDir, ray.direction);
+bool ClosestParamOnAxis(const Vec3& axisOrigin, const Vec3& axisDir, const Ray3D& ray, float& outT) {
+    const Vec3 w0 = axisOrigin - ray.origin;
+    const float b = glm::dot(axisDir, ray.direction);
     const float denom = 1.0f - b * b;
     if (denom < 0.025f) {
         return false;
     }
-    const float d = VDot(axisDir, w0);
-    const float e = VDot(ray.direction, w0);
+    const float d = glm::dot(axisDir, w0);
+    const float e = glm::dot(ray.direction, w0);
     const float t = (b * e - d) / denom;
     const float s = e + t * b;
     if (s <= 0.01f) {
@@ -71,20 +71,22 @@ bool ClosestParamOnAxis(const VECTOR& axisOrigin, const VECTOR& axisDir, const R
     return true;
 }
 
-bool IntersectRayPlane(const VECTOR& planeOrigin, const VECTOR& planeNormal, const Ray3D& ray, VECTOR& outHit) {
-    const float denom = VDot(ray.direction, planeNormal);
+bool IntersectRayPlane(const Vec3& planeOrigin, const Vec3& planeNormal, const Ray3D& ray, Vec3& outHit) {
+    const float denom = glm::dot(ray.direction, planeNormal);
     if (std::fabs(denom) < 0.05f) {
         return false;
     }
-    const float s = VDot(VSub(planeOrigin, ray.origin), planeNormal) / denom;
+    const float s = glm::dot(planeOrigin - ray.origin, planeNormal) / denom;
     if (s <= 0.01f) {
         return false;
     }
-    outHit = VAdd(ray.origin, VScale(ray.direction, s));
+    outHit = ray.origin + ray.direction * s;
     return true;
 }
 
-ModelGizmoHandle HitTestTranslate(const VECTOR& pivot, float scale, int mouseX, int mouseY) {
+ModelGizmoHandle HitTestTranslate(
+    const Camera3D& camera, const Vec3& pivot, float scale, int mouseX, int mouseY) {
+
     const float mx = static_cast<float>(mouseX);
     const float my = static_cast<float>(mouseY);
 
@@ -96,9 +98,9 @@ ModelGizmoHandle HitTestTranslate(const VECTOR& pivot, float scale, int mouseX, 
     float bestDepth = (std::numeric_limits<float>::max)();
 
     for (ModelGizmoHandle axis : kAxes) {
-        const VECTOR dir = GetAxisVector(axis);
-        const VECTOR s0 = ConvWorldPosToScreenPos(VAdd(pivot, VScale(dir, scale * 0.12f)));
-        const VECTOR s1 = ConvWorldPosToScreenPos(VAdd(pivot, VScale(dir, scale * 1.14f)));
+        const Vec3 dir = GetAxisVector(axis);
+        const Vec3 s0 = camera.ProjectWorldToScreen(pivot + dir * (scale * 0.12f));
+        const Vec3 s1 = camera.ProjectWorldToScreen(pivot + dir * (scale * 1.14f));
         if (s0.z < 0.0f || s0.z > 1.0f || s1.z < 0.0f || s1.z > 1.0f) {
             continue;
         }
@@ -124,12 +126,12 @@ ModelGizmoHandle HitTestTranslate(const VECTOR& pivot, float scale, int mouseX, 
     const float b = scale * kPlanePatchMax;
 
     for (ModelGizmoHandle plane : kPlanes) {
-        VECTOR u{}, v{}, n{};
+        Vec3 u{}, v{}, n{};
         GetPlaneAxes(plane, u, v, n);
-        const VECTOR p0 = ConvWorldPosToScreenPos(VAdd(pivot, VAdd(VScale(u, a), VScale(v, a))));
-        const VECTOR p1 = ConvWorldPosToScreenPos(VAdd(pivot, VAdd(VScale(u, b), VScale(v, a))));
-        const VECTOR p2 = ConvWorldPosToScreenPos(VAdd(pivot, VAdd(VScale(u, b), VScale(v, b))));
-        const VECTOR p3 = ConvWorldPosToScreenPos(VAdd(pivot, VAdd(VScale(u, a), VScale(v, b))));
+        const Vec3 p0 = camera.ProjectWorldToScreen(pivot + u * a + v * a);
+        const Vec3 p1 = camera.ProjectWorldToScreen(pivot + u * b + v * a);
+        const Vec3 p2 = camera.ProjectWorldToScreen(pivot + u * b + v * b);
+        const Vec3 p3 = camera.ProjectWorldToScreen(pivot + u * a + v * b);
         if (p0.z < 0.0f || p0.z > 1.0f || p1.z < 0.0f || p1.z > 1.0f ||
             p2.z < 0.0f || p2.z > 1.0f || p3.z < 0.0f || p3.z > 1.0f) {
             continue;
@@ -173,51 +175,51 @@ float DistanceSqPointToSegment2D(
 
 } // namespace Detail
 
-float ComputeGizmoScale(const VECTOR& boundsMin, const VECTOR& boundsMax, bool hasBounds) {
+float ComputeGizmoScale(const Vec3& boundsMin, const Vec3& boundsMax, bool hasBounds) {
     if (!hasBounds) {
         return 0.78f;
     }
-    const VECTOR sz = VSub(boundsMax, boundsMin);
-    const float halfDiag = 0.5f * std::sqrt(sz.x * sz.x + sz.y * sz.y + sz.z * sz.z);
+    const Vec3 sz = boundsMax - boundsMin;
+    const float halfDiag = 0.5f * VecLength(sz);
     return std::clamp(halfDiag * 1.15f + 0.18f, 0.65f, 3.2f);
 }
 
-VECTOR GetAxisVector(ModelGizmoHandle handle) {
+Vec3 GetAxisVector(ModelGizmoHandle handle) {
     switch (handle) {
-        case ModelGizmoHandle::AxisX: return VGet(1.0f, 0.0f, 0.0f);
-        case ModelGizmoHandle::AxisY: return VGet(0.0f, 1.0f, 0.0f);
-        case ModelGizmoHandle::AxisZ: return VGet(0.0f, 0.0f, 1.0f);
-        default: return VGet(0.0f, 0.0f, 0.0f);
+        case ModelGizmoHandle::AxisX: return Vec3(1.0f, 0.0f, 0.0f);
+        case ModelGizmoHandle::AxisY: return Vec3(0.0f, 1.0f, 0.0f);
+        case ModelGizmoHandle::AxisZ: return Vec3(0.0f, 0.0f, 1.0f);
+        default: return Vec3(0.0f, 0.0f, 0.0f);
     }
 }
 
-void GetRotateAxisBasis(ModelGizmoHandle handle, VECTOR& outU, VECTOR& outV) {
+void GetRotateAxisBasis(ModelGizmoHandle handle, Vec3& outU, Vec3& outV) {
     switch (handle) {
         case ModelGizmoHandle::AxisX:
-            outU = VGet(0.0f, 1.0f, 0.0f);
-            outV = VGet(0.0f, 0.0f, 1.0f);
+            outU = Vec3(0.0f, 1.0f, 0.0f);
+            outV = Vec3(0.0f, 0.0f, 1.0f);
             return;
         case ModelGizmoHandle::AxisY:
-            outU = VGet(0.0f, 0.0f, 1.0f);
-            outV = VGet(1.0f, 0.0f, 0.0f);
+            outU = Vec3(0.0f, 0.0f, 1.0f);
+            outV = Vec3(1.0f, 0.0f, 0.0f);
             return;
         case ModelGizmoHandle::AxisZ:
         default:
-            outU = VGet(1.0f, 0.0f, 0.0f);
-            outV = VGet(0.0f, 1.0f, 0.0f);
+            outU = Vec3(1.0f, 0.0f, 0.0f);
+            outV = Vec3(0.0f, 1.0f, 0.0f);
             return;
     }
 }
 
 ModelGizmoHandle HitTest(
-    ModelGizmoMode mode, const VECTOR& pivot, float gizmoScale,
+    const Camera3D& camera, ModelGizmoMode mode, const Vec3& pivot, float gizmoScale,
     int mouseX, int mouseY, float* outHitAngle) {
 
     if (mode == ModelGizmoMode::Translate) {
-        return HitTestTranslate(pivot, gizmoScale, mouseX, mouseY);
+        return HitTestTranslate(camera, pivot, gizmoScale, mouseX, mouseY);
     }
     if (mode == ModelGizmoMode::Rotate) {
-        return Detail::HitTestRotate(pivot, gizmoScale, mouseX, mouseY, outHitAngle);
+        return Detail::HitTestRotate(camera, pivot, gizmoScale, mouseX, mouseY, outHitAngle);
     }
     return ModelGizmoHandle::None;
 }
@@ -226,8 +228,8 @@ void BeginDrag(
     ModelTransformGizmoState& state,
     ModelGizmoHandle handle,
     const ModelPlacementTransform& currentTransform,
-    const VECTOR& pivot,
-    const VECTOR& srcLocalCenter,
+    const Vec3& pivot,
+    const Vec3& srcLocalCenter,
     float gizmoScale,
     const Camera3D& camera,
     int mouseX,
@@ -239,20 +241,20 @@ void BeginDrag(
     state.dragStartTransform = ModelPlacement::Sanitize(currentTransform);
     state.dragStartPivot = pivot;
     state.dragStartLocalCenter = srcLocalCenter;
-    state.dragCurrentDelta = VGet(0.0f, 0.0f, 0.0f);
+    state.dragCurrentDelta = Vec3(0.0f, 0.0f, 0.0f);
     state.dragAccumulatedRad = 0.0f;
     state.dragStartMouseX = mouseX;
     state.dragStartMouseY = mouseY;
 
     if (state.mode == ModelGizmoMode::Rotate) {
-        Detail::BeginRotateDrag(state, handle, pivot, gizmoScale, mouseX, mouseY, hitAngle);
+        Detail::BeginRotateDrag(state, camera, handle, pivot, gizmoScale, mouseX, mouseY, hitAngle);
         return;
     }
 
     if (state.mode == ModelGizmoMode::Translate) {
         const Ray3D ray = camera.ScreenToRay(mouseX, mouseY);
         if (IsPlaneHandle(handle)) {
-            VECTOR u{}, v{}, n{};
+            Vec3 u{}, v{}, n{};
             GetPlaneAxes(handle, u, v, n);
             state.useScreenAxisFallback = false;
             if (!IntersectRayPlane(pivot, n, ray, state.dragStartPlaneHit)) {
@@ -260,14 +262,14 @@ void BeginDrag(
             }
             return;
         }
-        const VECTOR axisDir = GetAxisVector(handle);
+        const Vec3 axisDir = GetAxisVector(handle);
         if (ClosestParamOnAxis(pivot, axisDir, ray, state.dragStartAxisT)) {
             state.useScreenAxisFallback = false;
             return;
         }
         state.useScreenAxisFallback = true;
-        const VECTOR s0 = ConvWorldPosToScreenPos(pivot);
-        const VECTOR s1 = ConvWorldPosToScreenPos(VAdd(pivot, VScale(axisDir, gizmoScale)));
+        const Vec3 s0 = camera.ProjectWorldToScreen(pivot);
+        const Vec3 s1 = camera.ProjectWorldToScreen(pivot + axisDir * gizmoScale);
         const float dx = s1.x - s0.x;
         const float dy = s1.y - s0.y;
         const float len = std::hypot(dx, dy);
@@ -296,28 +298,28 @@ bool UpdateDrag(
         return false;
     }
     if (state.mode == ModelGizmoMode::Rotate) {
-        return Detail::UpdateRotateDrag(state, gizmoScale, mouseX, mouseY, outTransform);
+        return Detail::UpdateRotateDrag(state, camera, gizmoScale, mouseX, mouseY, outTransform);
     }
     if (state.mode != ModelGizmoMode::Translate) {
         return false;
     }
 
     const Ray3D ray = camera.ScreenToRay(mouseX, mouseY);
-    VECTOR delta = state.dragCurrentDelta;
+    Vec3 delta = state.dragCurrentDelta;
 
     if (IsPlaneHandle(state.dragHandle)) {
-        VECTOR u{}, v{}, n{};
+        Vec3 u{}, v{}, n{};
         GetPlaneAxes(state.dragHandle, u, v, n);
-        VECTOR hit{};
+        Vec3 hit{};
         if (IntersectRayPlane(state.dragStartPivot, n, ray, hit)) {
-            const VECTOR raw = VSub(hit, state.dragStartPlaneHit);
-            const float du = std::clamp(VDot(raw, u), -kMaxDragOffsetDelta, kMaxDragOffsetDelta);
-            const float dv = std::clamp(VDot(raw, v), -kMaxDragOffsetDelta, kMaxDragOffsetDelta);
-            delta = VAdd(VScale(u, du), VScale(v, dv));
+            const Vec3 raw = hit - state.dragStartPlaneHit;
+            const float du = std::clamp(glm::dot(raw, u), -kMaxDragOffsetDelta, kMaxDragOffsetDelta);
+            const float dv = std::clamp(glm::dot(raw, v), -kMaxDragOffsetDelta, kMaxDragOffsetDelta);
+            delta = u * du + v * dv;
         }
     }
     else {
-        const VECTOR axisDir = GetAxisVector(state.dragHandle);
+        const Vec3 axisDir = GetAxisVector(state.dragHandle);
         float moveAmount = 0.0f;
         bool valid = false;
         if (!state.useScreenAxisFallback) {
@@ -335,7 +337,7 @@ bool UpdateDrag(
         }
         if (valid) {
             moveAmount = std::clamp(moveAmount, -kMaxDragOffsetDelta, kMaxDragOffsetDelta);
-            delta = VScale(axisDir, moveAmount);
+            delta = axisDir * moveAmount;
         }
     }
 

@@ -13,7 +13,7 @@ namespace VoxelLightBaker {
 namespace {
 
 // Lightweight directional shading based on face normal (no GPU directional lights needed).
-float ComputeDirectionalShade(const VECTOR& n) noexcept {
+float ComputeDirectionalShade(const Vec3& n) noexcept {
     const float up = std::clamp(n.y, -1.0f, 1.0f);
     const float side = 0.06f * n.x - 0.04f * n.z;
     if (up >= 0.0f) {
@@ -31,7 +31,7 @@ inline int VecToFaceDir(int dx, int dy, int dz) noexcept {
     return 0;             // -Z
 }
 
-inline int DominantWorldFace(const VECTOR& n) noexcept {
+inline int DominantWorldFace(const Vec3& n) noexcept {
     const float ax = std::abs(n.x);
     const float ay = std::abs(n.y);
     const float az = std::abs(n.z);
@@ -109,7 +109,7 @@ inline LightRGB BilerpLight(
 } // namespace
 
 void BakeBlockVertices(
-    std::vector<VERTEX3D>& vertices,
+    std::vector<Vertex3D>& vertices,
     size_t startIndex,
     const VoxelCoord& blockCoord,
     const ChunkBuildLightingParams& params) {
@@ -130,7 +130,7 @@ void BakeBlockVertices(
     }
 
     for (size_t i = startIndex; i < vertices.size(); ++i) {
-        VERTEX3D& v = vertices[i];
+        Vertex3D& v = vertices[i];
         const float base = ComputeDirectionalShade(v.norm) * ambient;
         float lr = base;
         float lg = base;
@@ -168,14 +168,14 @@ void BakeBlockVertices(
         const float r = static_cast<float>(v.dif.r) * lr;
         const float g = static_cast<float>(v.dif.g) * lg;
         const float b = static_cast<float>(v.dif.b) * lb;
-        v.dif.r = static_cast<BYTE>(std::clamp(static_cast<int>(r + 0.5f), 0, 255));
-        v.dif.g = static_cast<BYTE>(std::clamp(static_cast<int>(g + 0.5f), 0, 255));
-        v.dif.b = static_cast<BYTE>(std::clamp(static_cast<int>(b + 0.5f), 0, 255));
+        v.dif.r = static_cast<uint8_t>(std::clamp(static_cast<int>(r + 0.5f), 0, 255));
+        v.dif.g = static_cast<uint8_t>(std::clamp(static_cast<int>(g + 0.5f), 0, 255));
+        v.dif.b = static_cast<uint8_t>(std::clamp(static_cast<int>(b + 0.5f), 0, 255));
     }
 }
 
 void BakeSolidCubeFace(
-    std::vector<VERTEX3D>& vertices,
+    std::vector<Vertex3D>& vertices,
     size_t startIndex,
     const VoxelCoord& blockCoord,
     int worldFace,
@@ -191,7 +191,7 @@ void BakeSolidCubeFace(
     const bool hasGrid = (params.lightGrid != nullptr && params.lightGrid->HasLitCells());
 
     for (size_t c = 0; c < 4; ++c) {
-        VERTEX3D& v = vertices[startIndex + c];
+        Vertex3D& v = vertices[startIndex + c];
         float lr = base;
         float lg = base;
         float lb = base;
@@ -203,9 +203,9 @@ void BakeSolidCubeFace(
             lg += bl.g;
             lb += bl.b;
         }
-        v.dif.r = static_cast<BYTE>(std::clamp(static_cast<int>(static_cast<float>(v.dif.r) * lr + 0.5f), 0, 255));
-        v.dif.g = static_cast<BYTE>(std::clamp(static_cast<int>(static_cast<float>(v.dif.g) * lg + 0.5f), 0, 255));
-        v.dif.b = static_cast<BYTE>(std::clamp(static_cast<int>(static_cast<float>(v.dif.b) * lb + 0.5f), 0, 255));
+        v.dif.r = static_cast<uint8_t>(std::clamp(static_cast<int>(static_cast<float>(v.dif.r) * lr + 0.5f), 0, 255));
+        v.dif.g = static_cast<uint8_t>(std::clamp(static_cast<int>(static_cast<float>(v.dif.g) * lg + 0.5f), 0, 255));
+        v.dif.b = static_cast<uint8_t>(std::clamp(static_cast<int>(static_cast<float>(v.dif.b) * lb + 0.5f), 0, 255));
     }
 }
 

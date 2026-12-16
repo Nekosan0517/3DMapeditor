@@ -1,11 +1,13 @@
 #pragma once
 
-#include "DxLib.h"
+#include "core3d/Math3D.h"
+#include <SDL3/SDL_gpu.h>
+#include <cstdint>
 #include <vector>
 
 namespace Core3D {
 
-// RAII owner for a paired DxLib 3D vertex/index GPU buffer (non-copyable, movable).
+// RAII owner for a paired SDL_GPU 3D vertex/index GPU buffer (non-copyable, movable).
 class GpuMeshBuffer {
 public:
     GpuMeshBuffer() = default;
@@ -16,19 +18,17 @@ public:
     GpuMeshBuffer& operator=(GpuMeshBuffer&& other) noexcept;
 
     void Release();
-    bool Upload(const std::vector<VERTEX3D>& vertices, const std::vector<unsigned short>& indices);
-    bool EnsureUploaded(const std::vector<VERTEX3D>& vertices, const std::vector<unsigned short>& indices);
-    bool Draw(int graphHandle = DX_NONE_GRAPH, int transFlag = FALSE) const;
+    bool Upload(const std::vector<Vertex3D>& vertices, const std::vector<unsigned short>& indices);
+    bool EnsureUploaded(const std::vector<Vertex3D>& vertices, const std::vector<unsigned short>& indices);
+    bool Draw(bool useWireframeTex = false) const;
 
-    bool IsValid() const { return m_vertexBuf != -1 && m_indexBuf != -1 && m_triangleCount > 0; }
-    int GetVertexBufferHandle() const { return m_vertexBuf; }
-    int GetIndexBufferHandle() const { return m_indexBuf; }
-    int GetTriangleCount() const { return m_triangleCount; }
+    bool IsValid() const { return m_vertexBuf != nullptr && m_indexBuf != nullptr && m_indexCount >= 3; }
+    int GetTriangleCount() const { return static_cast<int>(m_indexCount / 3); }
 
 private:
-    int m_vertexBuf = -1;
-    int m_indexBuf = -1;
-    int m_triangleCount = 0;
+    SDL_GPUBuffer* m_vertexBuf = nullptr;
+    SDL_GPUBuffer* m_indexBuf = nullptr;
+    uint32_t m_indexCount = 0;
     bool m_uploadAttempted = false;
 };
 

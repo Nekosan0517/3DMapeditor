@@ -2,13 +2,15 @@
   "$schema": "https://raw.githubusercontent.com/microsoft/vcpkg-tool/main/docs/vcpkg.schema.json",
   "name": "3d-map-editor",
   "version-string": "0.1.0",
-  "description": "3D Map Editor built on DxLib with Dear ImGui, nlohmann/json, and Assimp",
+  "description": "3D Map Editor built on SDL3 + SDL_GPU (D3D12) + GLM with Dear ImGui, nlohmann/json, and Assimp",
   "dependencies": [
+    "sdl3",
+    "glm",
     {
       "name": "imgui",
       "features": [
-        "dx11-binding",
-        "win32-binding"
+        "sdl3-binding",
+        "sdlgpu3-binding"
       ]
     },
     "nlohmann-json",
