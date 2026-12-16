@@ -30,6 +30,7 @@ public:
     static void RequestUiSettings(const UiScaleSettings& settings, bool persistNow = true);
     static void StepUiScale(float delta, bool persistNow = true);
     static void ResetUiSettings(bool persistNow = true);
+    static void ResetPanelLayout();
 
 private:
     static bool s_initialized;

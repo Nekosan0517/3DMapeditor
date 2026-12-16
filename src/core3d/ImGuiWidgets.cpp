@@ -27,7 +27,7 @@ ImGuiCond ResolvePanelLayoutCond(const char* title) {
     auto& lastRev = s_appliedRevisions[title ? title : ""];
     if (lastRev == 0) {
         lastRev = currentRev;
-        return ImGuiCond_FirstUseEver;
+        return (currentRev > 1) ? ImGuiCond_Always : ImGuiCond_FirstUseEver;
     }
     if (lastRev != currentRev) {
         lastRev = currentRev;

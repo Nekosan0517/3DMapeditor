@@ -74,6 +74,13 @@ void DrawUiScalePopupContent() {
     if (ImGui::Button("デフォルトに戻す (100%)")) {
         ImGuiManager::ResetUiSettings(true);
     }
+    ImGui::SameLine();
+    if (ImGui::Button("配置リセット")) {
+        ImGuiManager::ResetPanelLayout();
+    }
+    if (ImGui::IsItemHovered()) {
+        ImGui::SetTooltip("各パネルを現在のウィンドウ端（初期位置）へ戻す");
+    }
     ImGui::TextDisabled("ショートカット: Ctrl + '+' / '-' / '0'");
 }
 

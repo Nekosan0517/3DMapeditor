@@ -7,8 +7,8 @@
 | Module | Files | Total Lines |
 |--------|------:|------------:|
 | `src/app/` | 4 | 334 |
-| `src/core3d/` | 130 | 20254 |
-| **Total** | **134** | **20588** |
+| `src/core3d/` | 130 | 20266 |
+| **Total** | **134** | **20600** |
 
 ## Split Indexes
 
@@ -53,8 +53,8 @@
 | `src/core3d/GpuMeshBuffer.h` | 35 | [`index/rendering_app.md`](index/rendering_app.md) |
 | `src/core3d/GpuShaders.cpp` | 380 | [`index/rendering_app.md`](index/rendering_app.md) |
 | `src/core3d/GpuShaders.h` | 80 | [`index/rendering_app.md`](index/rendering_app.md) |
-| `src/core3d/ImGuiManager.cpp` | 285 | [`index/editor.md`](index/editor.md) |
-| `src/core3d/ImGuiManager.h` | 38 | [`index/editor.md`](index/editor.md) |
+| `src/core3d/ImGuiManager.cpp` | 289 | [`index/editor.md`](index/editor.md) |
+| `src/core3d/ImGuiManager.h` | 39 | [`index/editor.md`](index/editor.md) |
 | `src/core3d/ImGuiWidgets.cpp` | 291 | [`index/editor.md`](index/editor.md) |
 | `src/core3d/ImGuiWidgets.h` | 91 | [`index/editor.md`](index/editor.md) |
 | `src/core3d/JsonFileIO.cpp` | 108 | [`index/voxel_core.md`](index/voxel_core.md) |
@@ -154,6 +154,6 @@
 | `src/core3d/VoxelSelection.h` | 85 | [`index/voxel_core.md`](index/voxel_core.md) |
 | `src/core3d/VoxelTransform.h` | 103 | [`index/voxel_core.md`](index/voxel_core.md) |
 | `src/core3d/VoxelTypes.h` | 270 | [`index/voxel_core.md`](index/voxel_core.md) |
-| `src/core3d/WorkspaceUI.cpp` | 268 | [`index/editor.md`](index/editor.md) |
+| `src/core3d/WorkspaceUI.cpp` | 275 | [`index/editor.md`](index/editor.md) |
 | `src/core3d/WorkspaceUI.h` | 20 | [`index/editor.md`](index/editor.md) |
 

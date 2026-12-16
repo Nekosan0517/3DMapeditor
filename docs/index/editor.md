@@ -38,10 +38,10 @@ EditorWorkspace:10, PopulateMapDemoBlocks:21, GetActiveEditor:25, Update:29, Ren
 ### `src/core3d/EditorWorkspace.h` (72L)
 enum WorkspaceTab:14, class EditorWorkspace:21
 
-### `src/core3d/ImGuiManager.cpp` (285L) [ImGuiManager::]
-FindJapaneseFontPathUtf8(anon):32, LoadJapaneseUiFont(anon):59, ApplyStyleFromSettings(anon):70, ApplyPendingSettingsBeforeFrame(anon):79, HandleUiScaleShortcuts(anon):103, Init:132, ProcessEvent:177, BeginFrame:185, EndFrame:195, PrepareDrawData:202, RenderDrawData:212, Shutdown:222, IsInitialized:237, WantCaptureMouse:241, WantCaptureKeyboard:249, GetUiSettings:257, GetUiScale:261, GetLayoutRevision:265, RequestUiSettings:269, StepUiScale:275, ResetUiSettings:281
+### `src/core3d/ImGuiManager.cpp` (289L) [ImGuiManager::]
+FindJapaneseFontPathUtf8(anon):32, LoadJapaneseUiFont(anon):59, ApplyStyleFromSettings(anon):70, ApplyPendingSettingsBeforeFrame(anon):79, HandleUiScaleShortcuts(anon):103, Init:132, ProcessEvent:177, BeginFrame:185, EndFrame:195, PrepareDrawData:202, RenderDrawData:212, Shutdown:222, IsInitialized:237, WantCaptureMouse:241, WantCaptureKeyboard:249, GetUiSettings:257, GetUiScale:261, GetLayoutRevision:265, RequestUiSettings:269, StepUiScale:275, ResetUiSettings:281, ResetPanelLayout:285
 
-### `src/core3d/ImGuiManager.h` (38L)
+### `src/core3d/ImGuiManager.h` (39L)
 class ImGuiManager:11
 
 ### `src/core3d/ImGuiWidgets.cpp` (291L) [Core3D::ImGuiWidgets::]
@@ -95,8 +95,8 @@ struct MapPaletteCache:22, SyncPaletteCache(anon):31, DrawPaletteRow(anon):58, D
 ### `src/core3d/VoxelEditorUI.h` (31L)
 struct MapEditorUICallbacks:9, ns VoxelEditorUI:19, RenderToolsWindow:21
 
-### `src/core3d/WorkspaceUI.cpp` (268L)
-DrawUiScalePopupContent(anon):38, DrawTopBarScaleControls(anon):80, RenderWorkspaceTabBar(anon):132, Core3D::WorkspaceUI::Render:196
+### `src/core3d/WorkspaceUI.cpp` (275L)
+DrawUiScalePopupContent(anon):38, DrawTopBarScaleControls(anon):87, RenderWorkspaceTabBar(anon):139, Core3D::WorkspaceUI::Render:203
 
 ### `src/core3d/WorkspaceUI.h` (20L)
 ns WorkspaceUI:10, Render:12

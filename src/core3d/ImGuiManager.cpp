@@ -282,4 +282,8 @@ void ImGuiManager::ResetUiSettings(bool persistNow) {
     RequestUiSettings(UiScaleSettings{}, persistNow);
 }
 
+void ImGuiManager::ResetPanelLayout() {
+    ++s_layoutRevision;
+}
+
 } // namespace Core3D
