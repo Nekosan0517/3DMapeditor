@@ -260,6 +260,9 @@
     <ClInclude Include="src\core3d\EditorInputState.h">
       <Filter>src\core3d</Filter>
     </ClInclude>
+    <ClInclude Include="src\core3d\EditorKey.h">
+      <Filter>src\core3d</Filter>
+    </ClInclude>
     <ClInclude Include="src\core3d\EditorPanelSections.h">
       <Filter>src\core3d</Filter>
     </ClInclude>

@@ -202,7 +202,7 @@ void VoxelEditor3D::RenderSelectionBounds(float voxelSize, const std::optional<V
 
 void VoxelEditor3D::RenderRotateGizmoOverlay() {
     VoxelBounds bounds{};
-    VECTOR center{};
+    Vec3 center{};
     float radius = 1.0f;
     if (!TryGetRotateGizmoTransform(bounds, center, radius)) { m_previewCache.InvalidateRotate(); return; }
 
@@ -276,7 +276,7 @@ void VoxelEditor3D::RenderScene() {
     VoxelRenderer3D::Begin3DPass(m_mapRenderOptions.ambientBrightness);
 
     const float voxelSize = m_voxelMap.GetVoxelSize();
-    m_lastRenderStats = VoxelRenderer3D::DrawVoxelMap(m_voxelMap, m_registry, m_modelCache, m_chunkCache, m_mapRenderOptions);
+    m_lastRenderStats = VoxelRenderer3D::DrawVoxelMap(m_camera, m_voxelMap, m_registry, m_modelCache, m_chunkCache, m_mapRenderOptions);
     RenderEditGrids(voxelSize);
     if (m_selection.HasSelectedBlocks()) {
         VoxelRenderer3D::DrawSelectedBlocks(m_selection.GetSelectedCoordSet(), m_voxelMap, voxelSize);

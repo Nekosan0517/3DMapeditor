@@ -30,6 +30,10 @@ void DynamicMeshBatch::AppendTriangle(const VERTEX3D& a, const VERTEX3D& b, cons
     m_vertices.push_back(c);
 }
 
+void DynamicMeshBatch::AppendTriangle(const Vertex3D& a, const Vertex3D& b, const Vertex3D& c) {
+    AppendTriangle(ToDxVertex3D(a), ToDxVertex3D(b), ToDxVertex3D(c));
+}
+
 void DynamicMeshBatch::AppendQuad(
     const VECTOR& a, const VECTOR& b, const VECTOR& c, const VECTOR& d,
     const COLOR_U8& dif,
@@ -46,6 +50,13 @@ void DynamicMeshBatch::AppendQuad(
     m_vertices.push_back(va);
     m_vertices.push_back(vc);
     m_vertices.push_back(vd);
+}
+
+void DynamicMeshBatch::AppendQuad(
+    const Vec3& a, const Vec3& b, const Vec3& c, const Vec3& d,
+    const ColorU8& dif,
+    const Vec3& norm) {
+    AppendQuad(ToDxVec(a), ToDxVec(b), ToDxVec(c), ToDxVec(d), ToDxColorU8(dif), ToDxVec(norm));
 }
 
 void DynamicMeshBatch::AppendIndexedCubeFace(

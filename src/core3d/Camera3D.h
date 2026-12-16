@@ -1,42 +1,64 @@
 #pragma once
 
-#include "DxLib.h"
+#include "core3d/EditorInputState.h"
+#include "core3d/Math3D.h"
 #include <chrono>
 #include <optional>
 
 namespace Core3D {
 
 struct Ray3D {
-    VECTOR origin{ 0.0f, 0.0f, 0.0f };
-    VECTOR direction{ 0.0f, 0.0f, 1.0f };
+    Vec3 origin{ 0.0f, 0.0f, 0.0f };
+    Vec3 direction{ 0.0f, 0.0f, 1.0f };
 };
 
 // Orbit camera for 3D voxel editing (right-drag orbit, middle-drag pan, wheel zoom).
 class Camera3D {
 public:
+    static constexpr float kNearZ = 0.1f;
+    static constexpr float kFarZ = 500.0f;
+    static constexpr float kDefaultFovYRad = 1.0471975512f; // 60 degrees (matches DxLib default)
+
     Camera3D();
 
     void Reset();
-    void ResetTo(const VECTOR& target, float distance);
-    void FocusOn(const VECTOR& newTarget);
+    void ResetTo(const Vec3& target, float distance);
+    void FocusOn(const Vec3& newTarget);
     void ResetInputAnchor();
-    void Update(bool allowOrbit, bool allowPan, bool allowWheel);
+    void SetViewportSize(int width, int height);
+    void Update(const EditorInputState& input, bool allowOrbit, bool allowPan, bool allowWheel);
+
+    // Temporary DxLib camera sync kept during Phase 2 until Phase 4 removes DxLib.
     void ApplyToDxLib() const;
 
-    VECTOR GetPosition() const;
-    VECTOR GetTarget() const { return m_target; }
+    Vec3 GetPosition() const;
+    Vec3 GetTarget() const { return m_target; }
+    int GetViewportWidth() const { return m_viewportWidth; }
+    int GetViewportHeight() const { return m_viewportHeight; }
 
-    // Generates a 3D world ray from screen coordinates (call after ApplyToDxLib).
+    Mat4 GetViewMatrix() const;
+    Mat4 GetProjMatrix() const;
+    Mat4 GetViewProjMatrix() const;
+    FrustumPlanes GetFrustumPlanes() const;
+
+    // Projects a 3D world point to logical screen coordinates (x, y in pixels, z in [0, 1] inside clip).
+    Vec3 ProjectWorldToScreen(const Vec3& worldPos) const;
+
+    // Generates a 3D world ray from logical screen coordinates.
     Ray3D ScreenToRay(int screenX, int screenY) const;
+
+    bool IsAabbVisible(const Vec3& bMin, const Vec3& bMax) const;
 
 private:
     void UpdateFocusTransition(float dt);
 
-    VECTOR m_target{ 0.0f, 0.0f, 0.0f };
-    std::optional<VECTOR> m_focusTarget;
+    Vec3 m_target{ 0.0f, 0.0f, 0.0f };
+    std::optional<Vec3> m_focusTarget;
     float m_yaw = -0.785398f;   // -45 deg
     float m_pitch = 0.610865f;  // ~35 deg
     float m_distance = 18.0f;
+    int m_viewportWidth = 1280;
+    int m_viewportHeight = 720;
 
     std::chrono::steady_clock::time_point m_lastUpdateTime{};
     bool m_hasLastUpdateTime = false;

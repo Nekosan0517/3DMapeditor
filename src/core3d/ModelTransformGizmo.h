@@ -1,7 +1,7 @@
 #pragma once
 
-#include "DxLib.h"
 #include "core3d/Camera3D.h"
+#include "core3d/Math3D.h"
 #include "core3d/ModelPlacement.h"
 #include "core3d/VoxelOrientation.h"
 #include <cstdint>
@@ -32,15 +32,15 @@ struct ModelTransformGizmoState {
 
     // Snapshot captured at drag start for continuous delta application and cancel/revert.
     ModelPlacementTransform dragStartTransform{};
-    VECTOR dragStartPivot{ 0.0f, 0.0f, 0.0f };
-    VECTOR dragStartLocalCenter{ 0.0f, 0.0f, 0.0f };
-    MATRIX dragStartRotMatrix = MGetIdent();
+    Vec3 dragStartPivot{ 0.0f, 0.0f, 0.0f };
+    Vec3 dragStartLocalCenter{ 0.0f, 0.0f, 0.0f };
+    Mat4 dragStartRotMatrix = Mat4Identity();
 
     // Translate drag state (continuous, infinite precision).
     bool useScreenAxisFallback = false;
     float dragStartAxisT = 0.0f;
-    VECTOR dragStartPlaneHit{ 0.0f, 0.0f, 0.0f };
-    VECTOR dragCurrentDelta{ 0.0f, 0.0f, 0.0f };
+    Vec3 dragStartPlaneHit{ 0.0f, 0.0f, 0.0f };
+    Vec3 dragCurrentDelta{ 0.0f, 0.0f, 0.0f };
     int dragStartMouseX = 0;
     int dragStartMouseY = 0;
     float screenAxisDirX = 1.0f;
@@ -61,7 +61,7 @@ struct ModelTransformGizmoState {
         dragHandle = ModelGizmoHandle::None;
         useScreenAxisFallback = false;
         useScreenTangentDrag = false;
-        dragCurrentDelta = VGet(0.0f, 0.0f, 0.0f);
+        dragCurrentDelta = Vec3(0.0f, 0.0f, 0.0f);
         dragAccumulatedRad = 0.0f;
     }
 
@@ -83,18 +83,19 @@ inline constexpr float kPlanePatchMin = 0.20f;
 inline constexpr float kPlanePatchMax = 0.42f;
 
 // Computes an appropriate gizmo radius/arm-length for the model's current transformed bounds.
-float ComputeGizmoScale(const VECTOR& boundsMin, const VECTOR& boundsMax, bool hasBounds);
+float ComputeGizmoScale(const Vec3& boundsMin, const Vec3& boundsMax, bool hasBounds);
 
 // Returns unit direction vector for AxisX/AxisY/AxisZ.
-VECTOR GetAxisVector(ModelGizmoHandle handle);
+Vec3 GetAxisVector(ModelGizmoHandle handle);
 
 // Returns orthonormal (U, V) basis for the rotation plane of AxisX/AxisY/AxisZ (+angle rotates U -> V).
-void GetRotateAxisBasis(ModelGizmoHandle handle, VECTOR& outU, VECTOR& outV);
+void GetRotateAxisBasis(ModelGizmoHandle handle, Vec3& outU, Vec3& outV);
 
 // Hit-tests the currently active gizmo mode at screen coordinates (mouseX, mouseY).
 ModelGizmoHandle HitTest(
+    const Camera3D& camera,
     ModelGizmoMode mode,
-    const VECTOR& pivot,
+    const Vec3& pivot,
     float gizmoScale,
     int mouseX,
     int mouseY,
@@ -105,8 +106,8 @@ void BeginDrag(
     ModelTransformGizmoState& state,
     ModelGizmoHandle handle,
     const ModelPlacementTransform& currentTransform,
-    const VECTOR& pivot,
-    const VECTOR& srcLocalCenter,
+    const Vec3& pivot,
+    const Vec3& srcLocalCenter,
     float gizmoScale,
     const Camera3D& camera,
     int mouseX,
@@ -125,9 +126,9 @@ bool UpdateDrag(
 
 // Draws the active 3D gizmo (translate arrows + plane patches, or continuous rotate rings + arc).
 void Draw(
-    const VECTOR& pivot,
+    const Vec3& pivot,
     float gizmoScale,
-    const VECTOR& cameraPos,
+    const Vec3& cameraPos,
     const ModelTransformGizmoState& state);
 
 // Human-readable handle name (e.g. "X軸", "XY平面").
@@ -137,12 +138,13 @@ namespace Detail {
 float DistanceSqPointToSegment2D(
     float px, float py, float ax, float ay, float bx, float by, float& outT);
 ModelGizmoHandle HitTestRotate(
-    const VECTOR& pivot, float radius, int mouseX, int mouseY, float* outHitAngle);
+    const Camera3D& camera,
+    const Vec3& pivot, float radius, int mouseX, int mouseY, float* outHitAngle);
 void BeginRotateDrag(
-    ModelTransformGizmoState& state, ModelGizmoHandle handle,
-    const VECTOR& pivot, float radius, int mouseX, int mouseY, float hitAngle);
+    ModelTransformGizmoState& state, const Camera3D& camera, ModelGizmoHandle handle,
+    const Vec3& pivot, float radius, int mouseX, int mouseY, float hitAngle);
 bool UpdateRotateDrag(
-    ModelTransformGizmoState& state, float radius,
+    ModelTransformGizmoState& state, const Camera3D& camera, float radius,
     int mouseX, int mouseY, ModelPlacementTransform& outTransform);
 } // namespace Detail
 

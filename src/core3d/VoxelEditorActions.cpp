@@ -263,8 +263,7 @@ bool VoxelEditor3D::MoveSelectedBlocks(const VoxelCoord& delta) {
 void VoxelEditor3D::FocusCameraOnSelection() {
     m_selection.PruneMissingBlocks(m_voxelMap);
     if (auto bounds = m_selection.GetSelectedOccupiedBounds(m_voxelMap)) {
-        const Vec3 c = BoundsToWorldCenter(*bounds, m_voxelMap.GetVoxelSize());
-        m_camera.FocusOn(VGet(c.x, c.y, c.z));
+        m_camera.FocusOn(BoundsToWorldCenter(*bounds, m_voxelMap.GetVoxelSize()));
     }
 }
 

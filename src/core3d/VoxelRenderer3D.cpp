@@ -140,6 +140,7 @@ void VoxelRenderer3D::Shutdown() {
 }
 
 VoxelRenderStats VoxelRenderer3D::DrawVoxelMap(
+    const Camera3D& camera,
     VoxelMap& map,
     const BlockRegistry& registry,
     ModelCache& modelCache,
@@ -154,7 +155,7 @@ VoxelRenderStats VoxelRenderer3D::DrawVoxelMap(
 
     const int solidGraph = options.showWireframe ? GetWireframeTextureHandle() : DX_NONE_GRAPH;
     ScopedDrawMode drawMode(DX_DRAWMODE_BILINEAR, solidGraph != DX_NONE_GRAPH);
-    chunkCache.Draw(solidGraph, options.showOrientationIndicators, effectiveMode, stats, options.forceAllEmissive);
+    chunkCache.Draw(camera, solidGraph, options.showOrientationIndicators, effectiveMode, stats, options.forceAllEmissive);
     return stats;
 }
 

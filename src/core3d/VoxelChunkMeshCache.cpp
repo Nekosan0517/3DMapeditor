@@ -195,6 +195,7 @@ void VoxelChunkRenderCache::RebuildChunk(
 }
 
 void VoxelChunkRenderCache::Draw(
+    const Camera3D& camera,
     int solidGraphHandle,
     bool showOrientationIndicators,
     LightingDisplayMode lightingMode,
@@ -213,8 +214,9 @@ void VoxelChunkRenderCache::Draw(
         m_visibleScratch.reserve(m_chunks.size());
     }
 
+    const FrustumPlanes frustum = camera.GetFrustumPlanes();
     for (const auto& [cc, chunk] : m_chunks) {
-        if (CheckCameraViewClip_Box(ToDxVec(chunk.worldMin), ToDxVec(chunk.worldMax)) == TRUE) {
+        if (!frustum.IntersectsAabb(chunk.worldMin, chunk.worldMax)) {
             continue;
         }
         m_visibleScratch.push_back(&chunk);

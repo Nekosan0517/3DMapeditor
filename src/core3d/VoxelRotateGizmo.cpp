@@ -23,12 +23,13 @@ float WrapAnglePi(float angle) {
 // Projects mouse into the ring's screen-space affine (U, V) ellipse basis.
 // Immune to perspective plane blow-ups and exact at any non-edge-on camera angle.
 bool ComputeScreenEllipseAngle(
-    const VECTOR& center, const VECTOR& u, const VECTOR& v, float radius,
+    const Camera3D& camera,
+    const Vec3& center, const Vec3& u, const Vec3& v, float radius,
     int mouseX, int mouseY, bool& outIsEdgeOn, float& outAngle) {
 
-    const VECTOR c2 = ConvWorldPosToScreenPos(center);
-    const VECTOR u2p = ConvWorldPosToScreenPos(VAdd(center, VScale(u, radius)));
-    const VECTOR v2p = ConvWorldPosToScreenPos(VAdd(center, VScale(v, radius)));
+    const Vec3 c2 = camera.ProjectWorldToScreen(center);
+    const Vec3 u2p = camera.ProjectWorldToScreen(center + u * radius);
+    const Vec3 v2p = camera.ProjectWorldToScreen(center + v * radius);
     const float ux = u2p.x - c2.x;
     const float uy = u2p.y - c2.y;
     const float vx = v2p.x - c2.x;
@@ -75,19 +76,19 @@ float DistanceSqPointToSegment2D(
 
 } // namespace
 
-void GetAxisBasis(RotateAxis axis, VECTOR& outU, VECTOR& outV) {
+void GetAxisBasis(RotateAxis axis, Vec3& outU, Vec3& outV) {
     switch (axis) {
         case RotateAxis::X:
-            outU = VGet(0.0f, 1.0f, 0.0f);
-            outV = VGet(0.0f, 0.0f, 1.0f);
+            outU = Vec3(0.0f, 1.0f, 0.0f);
+            outV = Vec3(0.0f, 0.0f, 1.0f);
             return;
         case RotateAxis::Y:
-            outU = VGet(0.0f, 0.0f, 1.0f);
-            outV = VGet(1.0f, 0.0f, 0.0f);
+            outU = Vec3(0.0f, 0.0f, 1.0f);
+            outV = Vec3(1.0f, 0.0f, 0.0f);
             return;
         case RotateAxis::Z:
-            outU = VGet(1.0f, 0.0f, 0.0f);
-            outV = VGet(0.0f, 1.0f, 0.0f);
+            outU = Vec3(1.0f, 0.0f, 0.0f);
+            outV = Vec3(0.0f, 1.0f, 0.0f);
             return;
     }
 }
@@ -104,7 +105,8 @@ float ComputeRadius(const std::optional<VoxelBounds>& bounds, float voxelSize) {
 }
 
 std::optional<RotateAxis> HitTest(
-    const VECTOR& center, float radius, int mouseX, int mouseY, float* outHitAngle) {
+    const Camera3D& camera,
+    const Vec3& center, float radius, int mouseX, int mouseY, float* outHitAngle) {
 
     const float mx = static_cast<float>(mouseX);
     const float my = static_cast<float>(mouseY);
@@ -115,14 +117,14 @@ std::optional<RotateAxis> HitTest(
 
     constexpr RotateAxis kAxes[3] = { RotateAxis::X, RotateAxis::Y, RotateAxis::Z };
     for (RotateAxis axis : kAxes) {
-        VECTOR u{}, v{};
+        Vec3 u{}, v{};
         GetAxisBasis(axis, u, v);
-        VECTOR prevScreen = ConvWorldPosToScreenPos(RingPoint(center, u, v, radius, 0.0f));
+        Vec3 prevScreen = camera.ProjectWorldToScreen(RingPoint(center, u, v, radius, 0.0f));
 
         for (int i = 1; i <= kRingSegments; ++i) {
             const float a0 = (static_cast<float>(i - 1) / static_cast<float>(kRingSegments)) * kTwoPi;
             const float a1 = (static_cast<float>(i) / static_cast<float>(kRingSegments)) * kTwoPi;
-            const VECTOR currScreen = ConvWorldPosToScreenPos(RingPoint(center, u, v, radius, a1));
+            const Vec3 currScreen = camera.ProjectWorldToScreen(RingPoint(center, u, v, radius, a1));
 
             if (prevScreen.z >= 0.0f && prevScreen.z <= 1.0f && currScreen.z >= 0.0f && currScreen.z <= 1.0f) {
                 float segT = 0.0f;
@@ -147,7 +149,7 @@ std::optional<RotateAxis> HitTest(
 }
 
 void BeginDrag(
-    RotateGizmoState& state, RotateAxis axis, const VECTOR& center, float radius,
+    RotateGizmoState& state, const Camera3D& camera, RotateAxis axis, const Vec3& center, float radius,
     int mouseX, int mouseY, float hitAngle) {
 
     state.isDragging = true;
@@ -157,12 +159,13 @@ void BeginDrag(
     state.dragStartMouseX = mouseX;
     state.dragStartMouseY = mouseY;
 
-    VECTOR u{}, v{};
+    Vec3 u{}, v{};
     GetAxisBasis(axis, u, v);
 
     bool isEdgeOn = false;
     float ellipseAngle = hitAngle;
-    const bool validEllipse = ComputeScreenEllipseAngle(center, u, v, radius, mouseX, mouseY, isEdgeOn, ellipseAngle);
+    const bool validEllipse = ComputeScreenEllipseAngle(
+        camera, center, u, v, radius, mouseX, mouseY, isEdgeOn, ellipseAngle);
     if (!isEdgeOn) {
         state.useScreenTangentDrag = false;
         const float startAngle = validEllipse ? ellipseAngle : hitAngle;
@@ -177,10 +180,10 @@ void BeginDrag(
     state.dragPrevAngle = hitAngle;
     state.displayBaseAngle = std::round(hitAngle / kHalfPi) * kHalfPi;
 
-    const VECTOR p0 = RingPoint(center, u, v, radius, hitAngle);
-    const VECTOR tangent = RingTangent(u, v, hitAngle);
-    const VECTOR s0 = ConvWorldPosToScreenPos(p0);
-    const VECTOR s1 = ConvWorldPosToScreenPos(VAdd(p0, VScale(tangent, radius * 0.25f)));
+    const Vec3 p0 = RingPoint(center, u, v, radius, hitAngle);
+    const Vec3 tangent = RingTangent(u, v, hitAngle);
+    const Vec3 s0 = camera.ProjectWorldToScreen(p0);
+    const Vec3 s1 = camera.ProjectWorldToScreen(p0 + tangent * (radius * 0.25f));
     const float tx = s1.x - s0.x;
     const float ty = s1.y - s0.y;
     const float tLen = std::hypot(tx, ty);
@@ -197,7 +200,7 @@ void BeginDrag(
 }
 
 int UpdateDrag(
-    RotateGizmoState& state, const VECTOR& center, float radius, int mouseX, int mouseY) {
+    RotateGizmoState& state, const Camera3D& camera, const Vec3& center, float radius, int mouseX, int mouseY) {
 
     if (!state.isDragging) {
         return 0;
@@ -210,11 +213,11 @@ int UpdateDrag(
         state.dragAccumulatedAngle = (projected / state.screenPixelsPerQuarterTurn) * kHalfPi;
     }
     else {
-        VECTOR u{}, v{};
+        Vec3 u{}, v{};
         GetAxisBasis(state.dragAxis, u, v);
         bool isEdgeOn = false;
         float angle = 0.0f;
-        if (ComputeScreenEllipseAngle(center, u, v, radius, mouseX, mouseY, isEdgeOn, angle)) {
+        if (ComputeScreenEllipseAngle(camera, center, u, v, radius, mouseX, mouseY, isEdgeOn, angle)) {
             state.dragAccumulatedAngle += WrapAnglePi(angle - state.dragPrevAngle);
             state.dragPrevAngle = angle;
         }

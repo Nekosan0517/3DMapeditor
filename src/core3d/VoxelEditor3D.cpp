@@ -45,6 +45,7 @@ void VoxelEditor3D::Update(bool allowMouseInput, bool allowKeyboardInput) {
     }
 
     m_camera.Update(
+        m_input,
         m_input.CanUseRightMouse(),
         m_input.CanUseMiddleMouse(),
         m_input.IsMouseAllowed());
@@ -60,8 +61,8 @@ void VoxelEditor3D::Update(bool allowMouseInput, bool allowKeyboardInput) {
     }
 
     auto captureHoverSignature = [this]() {
-        const VECTOR pos = m_camera.GetPosition();
-        const VECTOR tgt = m_camera.GetTarget();
+        const Vec3 pos = m_camera.GetPosition();
+        const Vec3 tgt = m_camera.GetTarget();
         return std::tuple{
             m_voxelMap.GetMutationVersion(),
             m_activeLayerY,

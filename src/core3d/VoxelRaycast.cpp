@@ -171,7 +171,7 @@ std::optional<VoxelCoord> RaycastHorizontalPlaneAtOrigin(
 }
 
 bool ShouldUseXYVerticalPlane(const Camera3D& camera) {
-    const VECTOR pos = camera.GetPosition(), target = camera.GetTarget();
+    const Vec3 pos = camera.GetPosition(), target = camera.GetTarget();
     return std::fabs(target.z - pos.z) >= std::fabs(target.x - pos.x);
 }
 

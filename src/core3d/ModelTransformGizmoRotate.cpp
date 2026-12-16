@@ -21,21 +21,22 @@ float WrapAnglePi(float angle) {
     return angle;
 }
 
-VECTOR RingPoint(const VECTOR& center, const VECTOR& u, const VECTOR& v, float radius, float angle) {
-    return VAdd(center, VAdd(VScale(u, radius * std::cos(angle)), VScale(v, radius * std::sin(angle))));
+Vec3 RingPoint(const Vec3& center, const Vec3& u, const Vec3& v, float radius, float angle) {
+    return center + u * (radius * std::cos(angle)) + v * (radius * std::sin(angle));
 }
 
-VECTOR RingTangent(const VECTOR& u, const VECTOR& v, float angle) {
-    return VAdd(VScale(u, -std::sin(angle)), VScale(v, std::cos(angle)));
+Vec3 RingTangent(const Vec3& u, const Vec3& v, float angle) {
+    return u * (-std::sin(angle)) + v * std::cos(angle);
 }
 
 bool ComputeScreenEllipseAngle(
-    const VECTOR& center, const VECTOR& u, const VECTOR& v, float radius,
+    const Camera3D& camera,
+    const Vec3& center, const Vec3& u, const Vec3& v, float radius,
     int mouseX, int mouseY, bool& outIsEdgeOn, float& outAngle) {
 
-    const VECTOR c2 = ConvWorldPosToScreenPos(center);
-    const VECTOR u2p = ConvWorldPosToScreenPos(VAdd(center, VScale(u, radius)));
-    const VECTOR v2p = ConvWorldPosToScreenPos(VAdd(center, VScale(v, radius)));
+    const Vec3 c2 = camera.ProjectWorldToScreen(center);
+    const Vec3 u2p = camera.ProjectWorldToScreen(center + u * radius);
+    const Vec3 v2p = camera.ProjectWorldToScreen(center + v * radius);
     const float ux = u2p.x - c2.x;
     const float uy = u2p.y - c2.y;
     const float vx = v2p.x - c2.x;
@@ -61,35 +62,35 @@ bool ComputeScreenEllipseAngle(
     return true;
 }
 
-MATRIX BuildRotationMatrixXYZ(float degX, float degY, float degZ) {
-    MATRIX m = MGetIdent();
-    if (degX != 0.0f) { m = MMult(m, MGetRotX(degX * kDegToRad)); }
-    if (degY != 0.0f) { m = MMult(m, MGetRotY(degY * kDegToRad)); }
-    if (degZ != 0.0f) { m = MMult(m, MGetRotZ(degZ * kDegToRad)); }
+Mat4 BuildRotationMatrixXYZ(float degX, float degY, float degZ) {
+    Mat4 m = Mat4Identity();
+    if (degX != 0.0f) { m = Mat4RotateX(degX * kDegToRad) * m; }
+    if (degY != 0.0f) { m = Mat4RotateY(degY * kDegToRad) * m; }
+    if (degZ != 0.0f) { m = Mat4RotateZ(degZ * kDegToRad) * m; }
     return m;
 }
 
-MATRIX BuildSingleAxisRotation(ModelGizmoHandle axis, float rad) {
+Mat4 BuildSingleAxisRotation(ModelGizmoHandle axis, float rad) {
     switch (axis) {
-        case ModelGizmoHandle::AxisX: return MGetRotX(rad);
-        case ModelGizmoHandle::AxisY: return MGetRotY(rad);
-        case ModelGizmoHandle::AxisZ: return MGetRotZ(rad);
-        default: return MGetIdent();
+        case ModelGizmoHandle::AxisX: return Mat4RotateX(rad);
+        case ModelGizmoHandle::AxisY: return Mat4RotateY(rad);
+        case ModelGizmoHandle::AxisZ: return Mat4RotateZ(rad);
+        default: return Mat4Identity();
     }
 }
 
-// Decomposes DxLib left-handed row-vector matrix Rx(rx) * Ry(ry) * Rz(rz) into degrees.
-void DecomposeRotationMatrixXYZ(const MATRIX& m, float& outDegX, float& outDegY, float& outDegZ) {
-    const float sinY = std::clamp(-m.m[0][2], -1.0f, 1.0f);
+// Decomposes left-handed column-vector matrix Rz(rz) * Ry(ry) * Rx(rx) into degrees.
+void DecomposeRotationMatrixXYZ(const Mat4& m, float& outDegX, float& outDegY, float& outDegZ) {
+    const float sinY = std::clamp(-m[0][2], -1.0f, 1.0f);
     const float ry = std::asin(sinY);
     float rx = 0.0f;
     float rz = 0.0f;
     if (std::fabs(sinY) < 0.99995f) {
-        rx = std::atan2(m.m[1][2], m.m[2][2]);
-        rz = std::atan2(m.m[0][1], m.m[0][0]);
+        rx = std::atan2(m[1][2], m[2][2]);
+        rz = std::atan2(m[0][1], m[0][0]);
     }
     else {
-        rx = std::atan2(-m.m[2][1], m.m[1][1]);
+        rx = std::atan2(-m[2][1], m[1][1]);
         rz = 0.0f;
     }
     outDegX = rx * kRadToDeg;
@@ -100,7 +101,8 @@ void DecomposeRotationMatrixXYZ(const MATRIX& m, float& outDegX, float& outDegY,
 } // namespace
 
 ModelGizmoHandle HitTestRotate(
-    const VECTOR& pivot, float radius, int mouseX, int mouseY, float* outHitAngle) {
+    const Camera3D& camera,
+    const Vec3& pivot, float radius, int mouseX, int mouseY, float* outHitAngle) {
 
     const float mx = static_cast<float>(mouseX);
     const float my = static_cast<float>(mouseY);
@@ -113,13 +115,13 @@ ModelGizmoHandle HitTestRotate(
         ModelGizmoHandle::AxisX, ModelGizmoHandle::AxisY, ModelGizmoHandle::AxisZ
     };
     for (ModelGizmoHandle axis : kAxes) {
-        VECTOR u{}, v{};
+        Vec3 u{}, v{};
         GetRotateAxisBasis(axis, u, v);
-        VECTOR prev = ConvWorldPosToScreenPos(RingPoint(pivot, u, v, radius, 0.0f));
+        Vec3 prev = camera.ProjectWorldToScreen(RingPoint(pivot, u, v, radius, 0.0f));
         for (int i = 1; i <= kRingSegments; ++i) {
             const float a0 = (static_cast<float>(i - 1) / static_cast<float>(kRingSegments)) * kTwoPi;
             const float a1 = (static_cast<float>(i) / static_cast<float>(kRingSegments)) * kTwoPi;
-            const VECTOR curr = ConvWorldPosToScreenPos(RingPoint(pivot, u, v, radius, a1));
+            const Vec3 curr = camera.ProjectWorldToScreen(RingPoint(pivot, u, v, radius, a1));
             if (prev.z >= 0.0f && prev.z <= 1.0f && curr.z >= 0.0f && curr.z <= 1.0f) {
                 float segT = 0.0f;
                 const float distSq = DistanceSqPointToSegment2D(mx, my, prev.x, prev.y, curr.x, curr.y, segT);
@@ -141,20 +143,20 @@ ModelGizmoHandle HitTestRotate(
 }
 
 void BeginRotateDrag(
-    ModelTransformGizmoState& state, ModelGizmoHandle handle,
-    const VECTOR& pivot, float radius, int mouseX, int mouseY, float hitAngle) {
+    ModelTransformGizmoState& state, const Camera3D& camera, ModelGizmoHandle handle,
+    const Vec3& pivot, float radius, int mouseX, int mouseY, float hitAngle) {
 
     state.dragStartRotMatrix = BuildRotationMatrixXYZ(
         state.dragStartTransform.rotDegX,
         state.dragStartTransform.rotDegY,
         state.dragStartTransform.rotDegZ);
 
-    VECTOR u{}, v{};
+    Vec3 u{}, v{};
     GetRotateAxisBasis(handle, u, v);
     bool isEdgeOn = false;
     float ellipseAngle = hitAngle;
     const bool validEllipse = ComputeScreenEllipseAngle(
-        pivot, u, v, radius, mouseX, mouseY, isEdgeOn, ellipseAngle);
+        camera, pivot, u, v, radius, mouseX, mouseY, isEdgeOn, ellipseAngle);
     if (!isEdgeOn) {
         state.useScreenTangentDrag = false;
         const float startAngle = validEllipse ? ellipseAngle : hitAngle;
@@ -166,10 +168,10 @@ void BeginRotateDrag(
     state.useScreenTangentDrag = true;
     state.dragStartAngle = hitAngle;
     state.dragPrevAngle = hitAngle;
-    const VECTOR p0 = RingPoint(pivot, u, v, radius, hitAngle);
-    const VECTOR tangent = RingTangent(u, v, hitAngle);
-    const VECTOR s0 = ConvWorldPosToScreenPos(p0);
-    const VECTOR s1 = ConvWorldPosToScreenPos(VAdd(p0, VScale(tangent, radius * 0.25f)));
+    const Vec3 p0 = RingPoint(pivot, u, v, radius, hitAngle);
+    const Vec3 tangent = RingTangent(u, v, hitAngle);
+    const Vec3 s0 = camera.ProjectWorldToScreen(p0);
+    const Vec3 s1 = camera.ProjectWorldToScreen(p0 + tangent * (radius * 0.25f));
     const float tx = s1.x - s0.x;
     const float ty = s1.y - s0.y;
     const float tLen = std::hypot(tx, ty);
@@ -186,7 +188,7 @@ void BeginRotateDrag(
 }
 
 bool UpdateRotateDrag(
-    ModelTransformGizmoState& state, float radius,
+    ModelTransformGizmoState& state, const Camera3D& camera, float radius,
     int mouseX, int mouseY, ModelPlacementTransform& outTransform) {
 
     if (state.useScreenTangentDrag) {
@@ -196,28 +198,28 @@ bool UpdateRotateDrag(
         state.dragAccumulatedRad = (projected / state.screenPixelsPerQuarterTurn) * kHalfPi;
     }
     else {
-        VECTOR u{}, v{};
+        Vec3 u{}, v{};
         GetRotateAxisBasis(state.dragHandle, u, v);
         bool isEdgeOn = false;
         float angle = 0.0f;
-        if (ComputeScreenEllipseAngle(state.dragStartPivot, u, v, radius, mouseX, mouseY, isEdgeOn, angle)) {
+        if (ComputeScreenEllipseAngle(camera, state.dragStartPivot, u, v, radius, mouseX, mouseY, isEdgeOn, angle)) {
             state.dragAccumulatedRad += WrapAnglePi(angle - state.dragPrevAngle);
             state.dragPrevAngle = angle;
         }
     }
 
-    const MATRIX rotDelta = BuildSingleAxisRotation(state.dragHandle, state.dragAccumulatedRad);
-    const MATRIX newRot = MMult(state.dragStartRotMatrix, rotDelta);
+    const Mat4 rotDelta = BuildSingleAxisRotation(state.dragHandle, state.dragAccumulatedRad);
+    const Mat4 newRot = rotDelta * state.dragStartRotMatrix;
 
     ModelPlacementTransform next = state.dragStartTransform;
     DecomposeRotationMatrixXYZ(newRot, next.rotDegX, next.rotDegY, next.rotDegZ);
 
     // Keep the model's visual center stationary at dragStartPivot while rotating.
-    const VECTOR scaledLocalCenter = VGet(
+    const Vec3 scaledLocalCenter(
         state.dragStartLocalCenter.x * next.scaleX,
         state.dragStartLocalCenter.y * next.scaleY,
         state.dragStartLocalCenter.z * next.scaleZ);
-    const VECTOR rotatedCenter = VTransform(scaledLocalCenter, newRot);
+    const Vec3 rotatedCenter = TransformPoint(newRot, scaledLocalCenter);
     next.offsetX = state.dragStartPivot.x - rotatedCenter.x;
     next.offsetY = state.dragStartPivot.y - rotatedCenter.y;
     next.offsetZ = state.dragStartPivot.z - rotatedCenter.z;
@@ -229,4 +231,3 @@ bool UpdateRotateDrag(
 } // namespace Detail
 } // namespace ModelTransformGizmo
 } // namespace Core3D
-

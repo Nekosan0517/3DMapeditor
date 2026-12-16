@@ -1,6 +1,7 @@
 #pragma once
 
 #include "core3d/BlockRegistry.h"
+#include "core3d/Camera3D.h"
 #include "core3d/GpuMeshBuffer.h"
 #include "core3d/Math3D.h"
 #include "core3d/ModelCache.h"
@@ -66,6 +67,7 @@ public:
 
     // Draws all frustum-visible chunks and collects per-frame render statistics.
     void Draw(
+        const Camera3D& camera,
         int solidGraphHandle,
         bool showOrientationIndicators,
         LightingDisplayMode lightingMode,

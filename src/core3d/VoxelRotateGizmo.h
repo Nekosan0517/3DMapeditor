@@ -1,6 +1,7 @@
 #pragma once
 
-#include "DxLib.h"
+#include "core3d/Camera3D.h"
+#include "core3d/Math3D.h"
 #include "core3d/VoxelBounds.h"
 #include "core3d/VoxelOrientation.h"
 #include <cmath>
@@ -49,23 +50,24 @@ inline constexpr float kTwoPi = 6.28318530718f;
 inline constexpr float kHalfPi = 1.57079632679f;
 inline constexpr int kRingSegments = 48;
 
-inline VECTOR RingPoint(const VECTOR& center, const VECTOR& u, const VECTOR& v, float radius, float angle) {
-    return VAdd(center, VAdd(VScale(u, radius * std::cos(angle)), VScale(v, radius * std::sin(angle))));
+inline Vec3 RingPoint(const Vec3& center, const Vec3& u, const Vec3& v, float radius, float angle) noexcept {
+    return center + u * (radius * std::cos(angle)) + v * (radius * std::sin(angle));
 }
 
-inline VECTOR RingTangent(const VECTOR& u, const VECTOR& v, float angle) {
-    return VAdd(VScale(u, -std::sin(angle)), VScale(v, std::cos(angle)));
+inline Vec3 RingTangent(const Vec3& u, const Vec3& v, float angle) noexcept {
+    return u * (-std::sin(angle)) + v * std::cos(angle);
 }
 
 // Returns orthonormal basis (U, V) in the rotation plane such that rotating +90 deg around axis maps U -> V.
-void GetAxisBasis(RotateAxis axis, VECTOR& outU, VECTOR& outV);
+void GetAxisBasis(RotateAxis axis, Vec3& outU, Vec3& outV);
 
 // Computes an appropriate ring radius enclosing the target voxel(s).
 float ComputeRadius(const std::optional<VoxelBounds>& bounds, float voxelSize);
 
 // Screen-space 2D distance hit-test against all 3 rings and their 90-degree face knobs.
 std::optional<RotateAxis> HitTest(
-    const VECTOR& center,
+    const Camera3D& camera,
+    const Vec3& center,
     float radius,
     int mouseX,
     int mouseY,
@@ -73,8 +75,9 @@ std::optional<RotateAxis> HitTest(
 
 void BeginDrag(
     RotateGizmoState& state,
+    const Camera3D& camera,
     RotateAxis axis,
-    const VECTOR& center,
+    const Vec3& center,
     float radius,
     int mouseX,
     int mouseY,
@@ -83,16 +86,17 @@ void BeginDrag(
 // Updates drag state via screen-ellipse inverse transform and returns current 90-degree snapped steps.
 int UpdateDrag(
     RotateGizmoState& state,
-    const VECTOR& center,
+    const Camera3D& camera,
+    const Vec3& center,
     float radius,
     int mouseX,
     int mouseY);
 
 // Draws thick camera-facing 3D ribbon rings, 90-degree face knobs, axis guides, and snapped sector.
 void Draw(
-    const VECTOR& center,
+    const Vec3& center,
     float radius,
-    const VECTOR& cameraPos,
+    const Vec3& cameraPos,
     const RotateGizmoState& state);
 
 } // namespace VoxelRotateGizmo

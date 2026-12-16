@@ -186,6 +186,7 @@
     <ClInclude Include="src\core3d\DxRenderUtil.h" />
     <ClInclude Include="src\core3d\EditorHudOverlay.h" />
     <ClInclude Include="src\core3d\EditorInputState.h" />
+    <ClInclude Include="src\core3d\EditorKey.h" />
     <ClInclude Include="src\core3d\EditorPanelSections.h" />
     <ClInclude Include="src\core3d\EditorWorkspace.h" />
     <ClInclude Include="src\core3d\GpuMeshBuffer.h" />

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "core3d/EditorKey.h"
 #include <array>
 
 namespace Core3D {
@@ -13,6 +14,7 @@ public:
 
     int GetMouseX() const { return m_mouseX; }
     int GetMouseY() const { return m_mouseY; }
+    float GetMouseWheelDelta() const { return m_wheelDelta; }
     bool IsMouseAllowed() const { return m_allowMouseInput; }
     bool IsKeyboardAllowed() const { return m_allowKeyboardInput; }
 
@@ -26,8 +28,8 @@ public:
     bool IsLeftMouseJustPressed() const { return m_leftJustPressed; }
     bool IsRightMouseJustPressed() const { return m_rightJustPressed; }
 
-    bool IsKeyDown(int keyCode) const;
-    bool IsKeyJustPressed(int keyCode) const;
+    bool IsKeyDown(EditorKey key) const;
+    bool IsKeyJustPressed(EditorKey key) const;
     bool IsShiftHeld() const { return m_shiftHeld; }
     bool IsCtrlHeld() const { return m_ctrlHeld; }
     bool IsAltHeld() const { return m_altHeld; }
@@ -38,6 +40,7 @@ private:
 
     int m_mouseX = 0;
     int m_mouseY = 0;
+    float m_wheelDelta = 0.0f;
     bool m_allowMouseInput = false;
     bool m_allowKeyboardInput = false;
 
@@ -54,8 +57,8 @@ private:
     bool m_suppressRightUntilRelease = false;
     bool m_suppressMiddleUntilRelease = false;
 
-    std::array<bool, 256> m_prevKeys{};
-    std::array<bool, 256> m_currKeys{};
+    std::array<bool, kEditorKeyCount> m_prevKeys{};
+    std::array<bool, kEditorKeyCount> m_currKeys{};
     bool m_shiftHeld = false;
     bool m_ctrlHeld = false;
     bool m_altHeld = false;

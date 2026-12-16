@@ -7,11 +7,56 @@
 
 namespace Core3D {
 
+namespace {
+
+int ToDxKeyCode(EditorKey key) noexcept {
+    switch (key) {
+        case EditorKey::Key1:      return KEY_INPUT_1;
+        case EditorKey::Key2:      return KEY_INPUT_2;
+        case EditorKey::Key3:      return KEY_INPUT_3;
+        case EditorKey::Key4:      return KEY_INPUT_4;
+        case EditorKey::Key5:      return KEY_INPUT_5;
+        case EditorKey::Key6:      return KEY_INPUT_6;
+        case EditorKey::A:         return KEY_INPUT_A;
+        case EditorKey::C:         return KEY_INPUT_C;
+        case EditorKey::D:         return KEY_INPUT_D;
+        case EditorKey::E:         return KEY_INPUT_E;
+        case EditorKey::I:         return KEY_INPUT_I;
+        case EditorKey::Q:         return KEY_INPUT_Q;
+        case EditorKey::R:         return KEY_INPUT_R;
+        case EditorKey::S:         return KEY_INPUT_S;
+        case EditorKey::V:         return KEY_INPUT_V;
+        case EditorKey::W:         return KEY_INPUT_W;
+        case EditorKey::X:         return KEY_INPUT_X;
+        case EditorKey::Y:         return KEY_INPUT_Y;
+        case EditorKey::Z:         return KEY_INPUT_Z;
+        case EditorKey::Escape:    return KEY_INPUT_ESCAPE;
+        case EditorKey::Return:    return KEY_INPUT_RETURN;
+        case EditorKey::Delete:    return KEY_INPUT_DELETE;
+        case EditorKey::Backspace: return KEY_INPUT_BACK;
+        case EditorKey::Up:        return KEY_INPUT_UP;
+        case EditorKey::Down:      return KEY_INPUT_DOWN;
+        case EditorKey::Left:      return KEY_INPUT_LEFT;
+        case EditorKey::Right:     return KEY_INPUT_RIGHT;
+        case EditorKey::LShift:    return KEY_INPUT_LSHIFT;
+        case EditorKey::RShift:    return KEY_INPUT_RSHIFT;
+        case EditorKey::LCtrl:     return KEY_INPUT_LCONTROL;
+        case EditorKey::RCtrl:     return KEY_INPUT_RCONTROL;
+        case EditorKey::LAlt:      return KEY_INPUT_LALT;
+        case EditorKey::RAlt:      return KEY_INPUT_RALT;
+        default:                   return -1;
+    }
+}
+
+} // namespace
+
 void EditorInputState::Poll(bool allowMouseInput, bool allowKeyboardInput) {
     m_allowMouseInput = allowMouseInput;
     m_allowKeyboardInput = allowKeyboardInput;
 
     GetMousePoint(&m_mouseX, &m_mouseY);
+    m_wheelDelta = static_cast<float>(GetMouseWheelRotVol());
+
     const int mouseButtons = GetMouseInput();
     const bool prevLeft = m_leftDown;
     const bool prevRight = m_rightDown;
@@ -52,11 +97,11 @@ void EditorInputState::Poll(bool allowMouseInput, bool allowKeyboardInput) {
 
     PollKeyStates();
     m_shiftHeld = allowKeyboardInput &&
-        (m_currKeys[KEY_INPUT_LSHIFT] || m_currKeys[KEY_INPUT_RSHIFT]);
+        (IsKeyDown(EditorKey::LShift) || IsKeyDown(EditorKey::RShift));
     m_ctrlHeld = allowKeyboardInput &&
-        (m_currKeys[KEY_INPUT_LCONTROL] || m_currKeys[KEY_INPUT_RCONTROL]);
+        (IsKeyDown(EditorKey::LCtrl) || IsKeyDown(EditorKey::RCtrl));
     m_altHeld = allowKeyboardInput &&
-        (m_currKeys[KEY_INPUT_LALT] || m_currKeys[KEY_INPUT_RALT]);
+        (IsKeyDown(EditorKey::LAlt) || IsKeyDown(EditorKey::RAlt));
 }
 
 void EditorInputState::SyncOnActivated() {
@@ -90,6 +135,7 @@ void EditorInputState::SyncCurrentInputState() {
 
     // Drain any wheel ticks accumulated during tab switch or modal dialog.
     GetMouseWheelRotVol();
+    m_wheelDelta = 0.0f;
 
     PollKeyStates();
     m_prevKeys = m_currKeys;
@@ -98,23 +144,23 @@ void EditorInputState::SyncCurrentInputState() {
     m_altHeld = false;
 }
 
-bool EditorInputState::IsKeyDown(int keyCode) const {
-    return (keyCode >= 0 && keyCode < 256) &&
-           m_currKeys[static_cast<size_t>(keyCode)];
+bool EditorInputState::IsKeyDown(EditorKey key) const {
+    const size_t idx = static_cast<size_t>(key);
+    return (idx < kEditorKeyCount) && m_currKeys[idx];
 }
 
-bool EditorInputState::IsKeyJustPressed(int keyCode) const {
-    return (keyCode >= 0 && keyCode < 256) &&
-           m_currKeys[static_cast<size_t>(keyCode)] &&
-           !m_prevKeys[static_cast<size_t>(keyCode)];
+bool EditorInputState::IsKeyJustPressed(EditorKey key) const {
+    const size_t idx = static_cast<size_t>(key);
+    return (idx < kEditorKeyCount) && m_currKeys[idx] && !m_prevKeys[idx];
 }
 
 void EditorInputState::PollKeyStates() {
     m_prevKeys = m_currKeys;
     char keyBuf[256] = {};
     if (GetHitKeyStateAll(keyBuf) == 0) {
-        for (size_t i = 0; i < 256; ++i) {
-            m_currKeys[i] = (keyBuf[i] != 0);
+        for (size_t i = 0; i < kEditorKeyCount; ++i) {
+            const int dxCode = ToDxKeyCode(static_cast<EditorKey>(i));
+            m_currKeys[i] = (dxCode >= 0 && dxCode < 256) ? (keyBuf[dxCode] != 0) : false;
         }
     }
     else {
@@ -123,4 +169,3 @@ void EditorInputState::PollKeyStates() {
 }
 
 } // namespace Core3D
-

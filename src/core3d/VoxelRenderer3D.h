@@ -33,6 +33,7 @@ public:
     static void Shutdown();
 
     static VoxelRenderStats DrawVoxelMap(
+        const Camera3D& camera,
         VoxelMap& map,
         const BlockRegistry& registry,
         ModelCache& modelCache,

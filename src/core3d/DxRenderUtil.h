@@ -200,11 +200,16 @@ public:
     void Reserve(size_t vertexCount, size_t indexCount = 0);
 
     void AppendTriangle(const VERTEX3D& a, const VERTEX3D& b, const VERTEX3D& c);
+    void AppendTriangle(const Vertex3D& a, const Vertex3D& b, const Vertex3D& c);
     void AppendQuad(
         const VECTOR& a, const VECTOR& b, const VECTOR& c, const VECTOR& d,
         const COLOR_U8& dif,
         const VECTOR& norm = VGet(0.0f, 1.0f, 0.0f),
         const COLOR_U8& spc = GetColorU8(0, 0, 0, 255));
+    void AppendQuad(
+        const Vec3& a, const Vec3& b, const Vec3& c, const Vec3& d,
+        const ColorU8& dif,
+        const Vec3& norm = Vec3(0.0f, 1.0f, 0.0f));
 
     void AppendIndexedCubeFace(
         const float xs[2], const float ys[2], const float zs[2],
