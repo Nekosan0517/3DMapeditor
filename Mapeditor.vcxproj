@@ -75,7 +75,7 @@
       <SubSystem>Windows</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <AdditionalLibraryDirectories>$(ProjectDir)packages\DxLib.vc.3.2.4.3\build\native\lib;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
-      <AdditionalDependencies>d3d11.lib;dxgi.lib;shell32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>d3d11.lib;d3dcompiler.lib;dxgi.lib;shell32.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
@@ -98,7 +98,7 @@
       <OptimizeReferences>true</OptimizeReferences>
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <AdditionalLibraryDirectories>$(ProjectDir)packages\DxLib.vc.3.2.4.3\build\native\lib;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
-      <AdditionalDependencies>d3d11.lib;dxgi.lib;shell32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>d3d11.lib;d3dcompiler.lib;dxgi.lib;shell32.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
@@ -116,7 +116,9 @@
     <ClCompile Include="src\core3d\EditorInputState.cpp" />
     <ClCompile Include="src\core3d\EditorPanelSections.cpp" />
     <ClCompile Include="src\core3d\EditorWorkspace.cpp" />
+    <ClCompile Include="src\core3d\GpuDevice.cpp" />
     <ClCompile Include="src\core3d\GpuMeshBuffer.cpp" />
+    <ClCompile Include="src\core3d\GpuShaders.cpp" />
     <ClCompile Include="src\core3d\ImGuiImeController.cpp" />
     <ClCompile Include="src\core3d\ImGuiManager.cpp" />
     <ClCompile Include="src\core3d\ImGuiWidgets.cpp" />
@@ -134,6 +136,8 @@
     <ClCompile Include="src\core3d\ModelTransformGizmoDraw.cpp" />
     <ClCompile Include="src\core3d\ModelTransformGizmoRotate.cpp" />
     <ClCompile Include="src\core3d\PathUtils.cpp" />
+    <ClCompile Include="src\core3d\PlatformInput.cpp" />
+    <ClCompile Include="src\core3d\RenderQueue3D.cpp" />
     <ClCompile Include="src\core3d\UserBlockManager.cpp" />
     <ClCompile Include="src\core3d\UserBlockScanner.cpp" />
     <ClCompile Include="src\core3d\VoxelBlockAsset.cpp" />
@@ -189,7 +193,9 @@
     <ClInclude Include="src\core3d\EditorKey.h" />
     <ClInclude Include="src\core3d\EditorPanelSections.h" />
     <ClInclude Include="src\core3d\EditorWorkspace.h" />
+    <ClInclude Include="src\core3d\GpuDevice.h" />
     <ClInclude Include="src\core3d\GpuMeshBuffer.h" />
+    <ClInclude Include="src\core3d\GpuShaders.h" />
     <ClInclude Include="src\core3d\ImGuiImeController.h" />
     <ClInclude Include="src\core3d\ImGuiManager.h" />
     <ClInclude Include="src\core3d\ImGuiWidgets.h" />
@@ -207,6 +213,8 @@
     <ClInclude Include="src\core3d\ModelRenderer.h" />
     <ClInclude Include="src\core3d\ModelTransformGizmo.h" />
     <ClInclude Include="src\core3d\PathUtils.h" />
+    <ClInclude Include="src\core3d\PlatformInput.h" />
+    <ClInclude Include="src\core3d\RenderQueue3D.h" />
     <ClInclude Include="src\core3d\UserBlockManager.h" />
     <ClInclude Include="src\core3d\UserBlockScanner.h" />
     <ClInclude Include="src\core3d\VoxelBlockAsset.h" />
