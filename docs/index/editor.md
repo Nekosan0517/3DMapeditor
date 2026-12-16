@@ -8,8 +8,8 @@ AreSameExistingFile(anon):20, MakeEditBounds(anon):28, BlockEditorSession:42, Sa
 ### `src/core3d/BlockEditorSession.h` (87L)
 class BlockEditorSession:16 (pub:17, priv:58)
 
-### `src/core3d/BlockEditorUI.cpp` (296L)
-struct BlockEditorRegistryCache:24, SyncRegistryCache(anon):32, DrawBlockRegistrationSection(anon):49, DrawColorPaletteSection(anon):164, DrawSavedUserBlocksSection(anon):209, DrawBlockGridSection(anon):231, DrawOverwriteConfirmModal(anon):246, Core3D::BlockEditorUI::RenderBlockToolsWindow:270
+### `src/core3d/BlockEditorUI.cpp` (295L)
+struct BlockEditorRegistryCache:24, SyncRegistryCache(anon):32, DrawBlockRegistrationSection(anon):49, DrawColorPaletteSection(anon):164, DrawSavedUserBlocksSection(anon):209, DrawBlockGridSection(anon):231, DrawOverwriteConfirmModal(anon):246, Core3D::BlockEditorUI::RenderBlockToolsWindow:269
 
 ### `src/core3d/BlockEditorUI.h` (22L)
 ns BlockEditorUI:10, RenderBlockToolsWindow:12
@@ -44,11 +44,11 @@ FindJapaneseFontPathUtf8(anon):32, LoadJapaneseUiFont(anon):59, ApplyStyleFromSe
 ### `src/core3d/ImGuiManager.h` (38L)
 class ImGuiManager:11
 
-### `src/core3d/ImGuiWidgets.cpp` (297L) [Core3D::ImGuiWidgets::]
-ResolvePanelLayoutCond(anon):24, RebuildCategorizedCache(anon):39, GetUiScale:71, GetEffectiveLayoutScale:75, Scaled:81, ScaledVec2:85, CalcGridButtonWidth:90, DrawHighlightButton:100, DrawEditorPanel:124, DrawRightToolsPanel:145, InputUtf8String:170, ColorEditRgb:185, DrawBlockDefinitionRow:201, DrawCategorizedBlockGroups:258
+### `src/core3d/ImGuiWidgets.cpp` (291L) [Core3D::ImGuiWidgets::]
+ResolvePanelLayoutCond(anon):24, RebuildCategorizedCache(anon):39, GetUiScale:71, Scaled:75, ScaledVec2:79, CalcGridButtonWidth:84, DrawHighlightButton:94, DrawEditorPanel:118, DrawRightToolsPanel:139, InputUtf8String:164, ColorEditRgb:179, DrawBlockDefinitionRow:195, DrawCategorizedBlockGroups:252
 
-### `src/core3d/ImGuiWidgets.h` (92L)
-ns ImGuiWidgets:13, struct CategorizedBlockGroup:15, struct CategorizedBlockCache:21, struct BlockRowResult:28, ToImVec4:33, GetUiScale:42, GetEffectiveLayoutScale:43, Scaled:44, ScaledVec2:45, CalcGridButtonWidth:46, DrawHighlightButton:49, DrawEditorPanel:55, DrawRightToolsPanel:63, InputUtf8String:70, ColorEditRgb:73, DrawBlockDefinitionRow:76, DrawCategorizedBlockGroups:84
+### `src/core3d/ImGuiWidgets.h` (91L)
+ns ImGuiWidgets:13, struct CategorizedBlockGroup:15, struct CategorizedBlockCache:21, struct BlockRowResult:28, ToImVec4:33, GetUiScale:42, Scaled:43, ScaledVec2:44, CalcGridButtonWidth:45, DrawHighlightButton:48, DrawEditorPanel:54, DrawRightToolsPanel:62, InputUtf8String:69, ColorEditRgb:72, DrawBlockDefinitionRow:75, DrawCategorizedBlockGroups:83
 
 ### `src/core3d/VoxelEditor3D.cpp` (193L) [VoxelEditor3D::]
 Core3D::ToolModeToDisplayName:11, Core3D::FillStepToDisplayName:24, VoxelEditor3D:34, Update:39, UpdateHoverTarget:101, GetCurrentGridCursorCoord:180
@@ -95,8 +95,8 @@ struct MapPaletteCache:22, SyncPaletteCache(anon):31, DrawPaletteRow(anon):58, D
 ### `src/core3d/VoxelEditorUI.h` (31L)
 struct MapEditorUICallbacks:9, ns VoxelEditorUI:19, RenderToolsWindow:21
 
-### `src/core3d/WorkspaceUI.cpp` (311L)
-DrawUiScalePopupContent(anon):38, DrawTopBarScaleControls(anon):117, RenderWorkspaceTabBar(anon):175, Core3D::WorkspaceUI::Render:239
+### `src/core3d/WorkspaceUI.cpp` (268L)
+DrawUiScalePopupContent(anon):38, DrawTopBarScaleControls(anon):80, RenderWorkspaceTabBar(anon):132, Core3D::WorkspaceUI::Render:196
 
 ### `src/core3d/WorkspaceUI.h` (20L)
 ns WorkspaceUI:10, Render:12

@@ -39,7 +39,7 @@ void DrawUiScalePopupContent() {
     UiScaleSettings settings = ImGuiManager::GetUiSettings();
     const float sliderWidth = ImGuiWidgets::Scaled(200.0f);
 
-    ImGui::TextUnformatted("UI 表示設定");
+    ImGui::TextUnformatted("UI スケール設定");
     ImGui::Separator();
 
     int scalePct = static_cast<int>(std::round(settings.uiScale * 100.0f));
@@ -70,45 +70,8 @@ void DrawUiScalePopupContent() {
         }
     }
 
-    ImGui::Spacing();
-    int fontPx = static_cast<int>(std::round(settings.fontSizePx));
-    ImGui::SetNextItemWidth(sliderWidth);
-    if (ImGui::SliderInt("文字サイズ", &fontPx, 12, 28, "%d px")) {
-        UiScaleSettings next = settings;
-        next.fontSizePx = static_cast<float>(fontPx);
-        ImGuiManager::RequestUiSettings(next, false);
-        settings = next.Sanitized();
-    }
-    if (ImGui::IsItemDeactivatedAfterEdit()) {
-        ImGuiManager::RequestUiSettings(settings, true);
-    }
-
-    struct FontPreset {
-        const char* label;
-        float sizePx;
-    };
-    static constexpr FontPreset kFontPresets[] = {
-        { "小 14", 14.0f },
-        { "標準 16", 16.0f },
-        { "大 20", 20.0f },
-        { "特大 24", 24.0f },
-    };
-    for (int i = 0; i < 4; ++i) {
-        if (i > 0) {
-            ImGui::SameLine();
-        }
-        const bool isCurrent = (std::fabs(settings.fontSizePx - kFontPresets[i].sizePx) < 0.6f);
-        if (ImGuiWidgets::DrawHighlightButton(kFontPresets[i].label, isCurrent, kActivePresetColor)) {
-            UiScaleSettings next = settings;
-            next.fontSizePx = kFontPresets[i].sizePx;
-            ImGuiManager::RequestUiSettings(next, true);
-            settings = next.Sanitized();
-        }
-    }
-
     ImGui::Separator();
-    ImGui::TextDisabled("実効文字サイズ: %.1f px", settings.EffectiveFontSizePx());
-    if (ImGui::Button("デフォルトに戻す (100% / 16px)")) {
+    if (ImGui::Button("デフォルトに戻す (100%)")) {
         ImGuiManager::ResetUiSettings(true);
     }
     ImGui::TextDisabled("ショートカット: Ctrl + '+' / '-' / '0'");
@@ -117,15 +80,9 @@ void DrawUiScalePopupContent() {
 void DrawTopBarScaleControls() {
     const UiScaleSettings settings = ImGuiManager::GetUiSettings();
     const int scalePct = static_cast<int>(std::round(settings.uiScale * 100.0f));
-    const int fontPx = static_cast<int>(std::round(settings.fontSizePx));
 
-    char summaryBtn[48];
-    if (fontPx != static_cast<int>(UiScaleSettings::kDefaultFontSizePx)) {
-        std::snprintf(summaryBtn, sizeof(summaryBtn), "表示 %d%% (%dpx)##UiScaleBtn", scalePct, fontPx);
-    }
-    else {
-        std::snprintf(summaryBtn, sizeof(summaryBtn), "表示 %d%%##UiScaleBtn", scalePct);
-    }
+    char summaryBtn[32];
+    std::snprintf(summaryBtn, sizeof(summaryBtn), "表示 %d%%##UiScaleBtn", scalePct);
 
     const ImGuiStyle& style = ImGui::GetStyle();
     const float btnHeight = ImGui::GetFrameHeight();
@@ -155,7 +112,7 @@ void DrawTopBarScaleControls() {
         ImGui::OpenPopup("UiScaleSettingsPopup");
     }
     if (ImGui::IsItemHovered()) {
-        ImGui::SetTooltip("UIスケール・文字サイズ設定");
+        ImGui::SetTooltip("UIスケール設定");
     }
 
     ImGui::SameLine();

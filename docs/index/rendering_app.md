@@ -125,11 +125,11 @@ Clear:8, ReleaseMemory:13, Reserve:18, AppendTriangle:27, AppendQuad:33, AppendI
 ### `src/core3d/RenderUtil3D.h` (142L)
 class ScopedWorldTransform:12 (pub:13, priv:29), class ScopedLighting:34 (pub:35, priv:44), class ScopedZBuffer:48 (pub:49, priv:58), class ScopedZWrite:62 (pub:63, priv:72), class ScopedBackCulling:76 (pub:77, priv:86), class ScopedAlphaBlend:90 (pub:91, priv:107), class DynamicMeshBatch:113 (pub:114, priv:136)
 
-### `src/core3d/UiScaleSettings.cpp` (90L) [Core3D::]
-SanitizeFiniteFloat(anon):19, UiScaleSettings::Sanitized:28, UiScaleSettings::EffectiveFontSizePx:37, UiScaleSettings::NearlyEquals:41, GetUiScaleSettingsPath:46, LoadUiScaleSettings:54, SaveUiScaleSettings:76
+### `src/core3d/UiScaleSettings.cpp` (79L) [Core3D::]
+SanitizeFiniteFloat(anon):19, UiScaleSettings::Sanitized:28, UiScaleSettings::NearlyEquals:35, GetUiScaleSettingsPath:39, LoadUiScaleSettings:47, SaveUiScaleSettings:66
 
-### `src/core3d/UiScaleSettings.h` (35L)
-struct UiScaleSettings:8, GetUiScaleSettingsPath:27, LoadUiScaleSettings:30, SaveUiScaleSettings:33
+### `src/core3d/UiScaleSettings.h` (30L)
+struct UiScaleSettings:8, GetUiScaleSettingsPath:22, LoadUiScaleSettings:25, SaveUiScaleSettings:28
 
 ### `src/core3d/VoxelChunkMeshBuilder.cpp` (369L)
 PaddedIndex(anon):24, struct CpuMeshAccumulator:28, ComputeVisibleWorldFaceMaskFromGrid(anon):47, EmitSolidCube(anon):62, AppendTransformedMeshListMasked(anon):89, CountVisibleVertices(anon):117, EmitUserVoxelMeshList(anon):125, EmitModelOrUserVoxel(anon):143, AppendArrowPrism(anon):184, AppendOrientationArrow(anon):193, Core3D::VoxelChunkMeshBuilder::BuildChunk:227

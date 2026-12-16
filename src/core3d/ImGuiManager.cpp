@@ -60,7 +60,7 @@ void LoadJapaneseUiFont() {
     ImGuiIO& io = ImGui::GetIO();
     const std::string fontPathUtf8 = FindJapaneseFontPathUtf8();
     if (!fontPathUtf8.empty()) {
-        if (io.Fonts->AddFontFromFileTTF(fontPathUtf8.c_str(), UiScaleSettings::kDefaultFontSizePx) != nullptr) {
+        if (io.Fonts->AddFontFromFileTTF(fontPathUtf8.c_str(), UiScaleSettings::kBaseFontSizePx) != nullptr) {
             return;
         }
     }
@@ -71,7 +71,7 @@ void ApplyStyleFromSettings(const UiScaleSettings& settings) {
     ImGuiStyle& style = ImGui::GetStyle();
     style = s_baseStyle;
     style.ScaleAllSizes(settings.uiScale);
-    style.FontSizeBase = settings.fontSizePx;
+    style.FontSizeBase = UiScaleSettings::kBaseFontSizePx;
     style.FontScaleMain = settings.uiScale;
     style.FontScaleDpi = 1.0f;
 }

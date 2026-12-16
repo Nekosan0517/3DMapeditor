@@ -28,19 +28,12 @@ float SanitizeFiniteFloat(float value, float fallback, float minVal, float maxVa
 UiScaleSettings UiScaleSettings::Sanitized() const noexcept {
     UiScaleSettings result;
     const float clampedScale = SanitizeFiniteFloat(uiScale, kDefaultUiScale, kMinUiScale, kMaxUiScale);
-    const float clampedFont = SanitizeFiniteFloat(fontSizePx, kDefaultFontSizePx, kMinFontSizePx, kMaxFontSizePx);
     result.uiScale = std::round(clampedScale * 100.0f) / 100.0f;
-    result.fontSizePx = std::round(clampedFont * 2.0f) / 2.0f;
     return result;
 }
 
-float UiScaleSettings::EffectiveFontSizePx() const noexcept {
-    return fontSizePx * uiScale;
-}
-
 bool UiScaleSettings::NearlyEquals(const UiScaleSettings& other) const noexcept {
-    return std::fabs(uiScale - other.uiScale) < 0.001f &&
-        std::fabs(fontSizePx - other.fontSizePx) < 0.05f;
+    return std::fabs(uiScale - other.uiScale) < 0.001f;
 }
 
 std::filesystem::path GetUiScaleSettingsPath() {
@@ -62,9 +55,6 @@ UiScaleSettings LoadUiScaleSettings() {
         if (root.contains("uiScale") && root["uiScale"].is_number()) {
             settings.uiScale = root["uiScale"].get<float>();
         }
-        if (root.contains("fontSizePx") && root["fontSizePx"].is_number()) {
-            settings.fontSizePx = root["fontSizePx"].get<float>();
-        }
     }
     catch (...) {
         return UiScaleSettings{};
@@ -77,8 +67,7 @@ bool SaveUiScaleSettings(const UiScaleSettings& settings) {
     const UiScaleSettings clean = settings.Sanitized();
     nlohmann::json root = {
         { "version", kSettingsSchemaVersion },
-        { "uiScale", clean.uiScale },
-        { "fontSizePx", clean.fontSizePx }
+        { "uiScale", clean.uiScale }
     };
 
     JsonFileIO::WriteOptions opts{};
@@ -88,4 +77,3 @@ bool SaveUiScaleSettings(const UiScaleSettings& settings) {
 }
 
 } // namespace Core3D
-

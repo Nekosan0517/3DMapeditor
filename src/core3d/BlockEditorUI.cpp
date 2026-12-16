@@ -251,13 +251,12 @@ void DrawOverwriteConfirmModal(BlockEditorSession& session) {
         ImGui::Text("同名のブロックファイルが既に存在します。上書きしますか？");
         ImGui::TextColored(ImVec4(1.0f, 0.85f, 0.45f, 1.0f), "%s", session.GetPendingOverwriteTarget().c_str());
         ImGui::Separator();
-        const float layoutScale = ImGuiWidgets::GetEffectiveLayoutScale();
-        if (ImGuiWidgets::DrawHighlightButton("上書きして登録", true, kOverwriteButtonColor, ImVec2(140.0f * layoutScale, 0.0f))) {
+        if (ImGuiWidgets::DrawHighlightButton("上書きして登録", true, kOverwriteButtonColor, ImVec2(ImGuiWidgets::Scaled(140.0f), 0.0f))) {
             session.ConfirmOverwriteSave();
             ImGui::CloseCurrentPopup();
         }
         ImGui::SameLine();
-        if (ImGui::Button("キャンセル", ImVec2(120.0f * layoutScale, 0.0f))) {
+        if (ImGui::Button("キャンセル", ImVec2(ImGuiWidgets::Scaled(120.0f), 0.0f))) {
             session.CancelOverwriteSave();
             ImGui::CloseCurrentPopup();
         }

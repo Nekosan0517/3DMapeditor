@@ -40,7 +40,6 @@ inline ImVec4 ToImVec4(const ColorRGB& color, float alpha = 1.0f) {
 
 // UI scaling helpers synchronized with ImGuiManager.
 float GetUiScale();
-float GetEffectiveLayoutScale();
 float Scaled(float basePx);
 ImVec2 ScaledVec2(float baseX, float baseY);
 float CalcGridButtonWidth(int columns, float minWidthPx = 40.0f);

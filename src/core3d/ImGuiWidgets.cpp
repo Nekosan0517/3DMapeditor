@@ -72,12 +72,6 @@ float GetUiScale() {
     return ImGuiManager::GetUiScale();
 }
 
-float GetEffectiveLayoutScale() {
-    const UiScaleSettings settings = ImGuiManager::GetUiSettings();
-    const float fontRatio = settings.EffectiveFontSizePx() / UiScaleSettings::kDefaultFontSizePx;
-    return (std::max)(settings.uiScale, fontRatio);
-}
-
 float Scaled(float basePx) {
     return basePx * GetUiScale();
 }
@@ -150,7 +144,7 @@ void DrawRightToolsPanel(
     const std::function<void()>& drawBody) {
 
     const float margin = Scaled(kBaseRightPanelMargin);
-    const float desiredWidth = kBaseRightPanelWidth * GetEffectiveLayoutScale();
+    const float desiredWidth = Scaled(kBaseRightPanelWidth);
     const float maxAllowedWidth = (std::max)(260.0f, static_cast<float>(screenWidth) * kMaxRightPanelScreenRatio);
     const float panelWidth = std::clamp(desiredWidth, 260.0f, maxAllowedWidth);
 
