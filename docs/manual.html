@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>3Dマップエディタ 操作マニュアル (Ver. 1.2)</title>
+  <title>3Dマップエディタ 操作マニュアル (Ver. 1.3)</title>
   <style>
     :root {
       --bg: #f4f6f9;
@@ -410,18 +410,19 @@
     <div class="header-inner">
       <div class="header-title-row">
         <h1>3Dマップエディタ 操作マニュアル</h1>
-        <span class="version-badge">Ver. 1.2（第3版）</span>
-        <span class="version-date">更新日: 2026-12-11</span>
+        <span class="version-badge">Ver. 1.3（第4版）</span>
+        <span class="version-date">更新日: 2026-12-16</span>
       </div>
-      <p>ボクセルベースの3Dマップ作成とオリジナルブロック制作を行うためのクイックガイド（画像はクリックで拡大できます）</p>
+      <p>ボクセルベースの3Dマップ作成とオリジナルブロック・3Dモデル配置を行うためのクイックガイド（画像はクリックで拡大できます）</p>
       <nav class="toc">
         <a href="#basics">1. 画面の見方と基本操作</a>
         <a href="#tools">2. 一括配置・選択・コピペ</a>
         <a href="#replace-lighting">3. 一括置換・光源表示</a>
         <a href="#rotate-gizmo">4. 3軸90°回転ギズモ</a>
-        <a href="#block-editor">5. 自作ブロック作成</a>
-        <a href="#shortcuts">6. ショートカット早見表</a>
-        <a href="#changelog">7. 改訂履歴</a>
+        <a href="#block-editor">5. 自作・マルチブロック作成</a>
+        <a href="#model-import">6. 3Dモデル読込・配置調整</a>
+        <a href="#shortcuts">7. ショートカット早見表</a>
+        <a href="#changelog">8. 改訂履歴</a>
       </nav>
     </div>
   </header>
@@ -437,7 +438,7 @@
       <div class="split">
         <figure class="figure-box">
           <img src="manual_assets/01_map_editor.png" alt="マップ編集モードのメイン画面" data-zoom>
-          <figcaption>図1: マップ編集モード（起動直後のデモ配置状態・HUD描画統計付き）</figcaption>
+          <figcaption>図1: マップ編集モード（起動直後のデモ配置状態・UIスケール設定＆HUD光源統計付き）</figcaption>
         </figure>
 
         <div>
@@ -445,7 +446,7 @@
           <div class="area-grid">
             <div class="area-item">
               <strong>上部タブバー</strong>
-              <span>「マップ編集」と「ブロック編集」の切替、自作ブロック再スキャン</span>
+              <span>「マップ編集」と「ブロック編集」の切替、自作ブロック再スキャン・フォルダ表示、右端の <strong>UI スケール調整</strong>（<code>-</code> / <code>表示 100%</code> / <code>+</code>）</span>
             </div>
             <div class="area-item">
               <strong>左上：操作ヘルプ</strong>
@@ -471,7 +472,11 @@
           </ul>
 
           <div class="tip">
-            <strong>保存と描画統計：</strong>右パネル下部「グリッド・表示・保存」の<strong>JSON保存 / JSON読込</strong>でマップを保存・復元できます。操作ヘルプ下部の <strong>FPS・チャンク・三角形・DrawCall・光源</strong> で描画負荷を確認でき、チャンク単位の面カリング＋GPUキャッシュにより大量ブロックも軽快に編集できます。
+            <strong>UI スケール設定と日本語入力：</strong> <span class="pill pill-new">Ver. 1.3 新機能</span> 上部タブバー右端の <strong><code>-</code> / <code>表示 100%</code> / <code>+</code></strong>、または <kbd>Ctrl</kbd>+<kbd>+</kbd> / <kbd>-</kbd> / <kbd>0</kbd> で UI 倍率を <code>75%</code>〜<code>200%</code>（プリセット：<code>80%</code>〜<code>200%</code>）に調整できます。設定は <code>editor_ui_settings.json</code> へ自動保存されます。また、ブロック名・フォルダ名などの入力欄で日本語 IME 入力に対応しています。
+          </div>
+
+          <div class="tip">
+            <strong>保存と描画統計：</strong>右パネル下部「グリッド・表示・保存」の<strong>JSON保存 / JSON読込</strong>でマップを保存・復元できます。操作ヘルプ下部の <strong>FPS・チャンク・三角形・DrawCall・光源</strong> で描画負荷を確認でき、SDL3 + Direct3D 12 描画とチャンク単位の面カリング＋GPUキャッシュにより大量ブロックも軽快に編集できます。
           </div>
         </div>
       </div>
@@ -511,6 +516,10 @@
           <div class="tip">
             <strong>コピー＆貼付：</strong>選択後に <kbd>Ctrl</kbd>+<kbd>C</kbd>（コピー）/ <kbd>Ctrl</kbd>+<kbd>X</kbd>（切取）→ <kbd>Ctrl</kbd>+<kbd>V</kbd> で貼付モードへ。貼付前に <kbd>A</kbd>/<kbd>D</kbd> または <kbd>R</kbd>（<kbd>Shift</kbd>+<kbd>R</kbd> で逆回転）で±90°回転できます。
           </div>
+
+          <div class="tip">
+            <strong>マルチブロックの扱い：</strong> <span class="pill pill-new">Ver. 1.3 新機能</span> <code>2x2x2</code> など複数マスを占有する自作ブロック・3Dモデルも、通常の配置・選択・移動・3軸回転・コピペ・一括配置・一括置換に対応します。占有範囲のいずれのマスをクリック／削除してもブロック全体が対象になり、他のブロックと重なる位置への配置・移動・回転は自動でガードされます。
+          </div>
         </div>
       </div>
     </section>
@@ -519,8 +528,13 @@
     <section id="replace-lighting" class="card">
       <div class="section-head">
         <span class="step-badge">3</span>
-        <h2>ブロック一括置換・光源表示と環境光 <span class="pill pill-new">Ver. 1.2 新機能</span></h2>
+        <h2>ブロック一括置換・光源表示と環境光 <span class="pill pill-new">Ver. 1.3 強化</span></h2>
       </div>
+
+      <figure class="figure-box" style="margin-bottom: 20px;">
+        <img src="manual_assets/05_lighting_replace.png" alt="光源表示モード（周囲照射）と環境光（夜）で壁遮蔽付きライティングを確認している画面" data-zoom>
+        <figcaption>図3: 光源表示モード「周囲照射」＋環境光「夜 (0.12)」（仕切り壁の遮蔽で左右の明暗が分かれる）</figcaption>
+      </figure>
 
       <div class="feature-grid">
         <div class="feature-panel">
@@ -555,7 +569,7 @@
             <li><strong>光源表示モード</strong>（マップ編集・ブロック編集共通）：
               <ul>
                 <li><strong>ブロックのみ明るく (軽量)</strong>：発光ブロック自体のみを明るく表示。大規模マップの高速編集向け。</li>
-                <li><strong>光源を表示 (周囲照射)</strong>：周囲のブロックへ光を照射して雰囲気を確認（ライトベイク描画）。</li>
+                <li><strong>光源を表示 (周囲照射)</strong>：壁などの遮蔽を考慮して周囲へ光を伝播させ、閉じられた空間では自然な間接光も含めてスムーズベイク描画します。</li>
               </ul>
             </li>
             <li><strong>環境光の明るさ</strong>：スライダー（<code>0.05</code>〜<code>1.00</code>）またはプリセットの<strong>「昼」</strong>（1.00）・<strong>「夕」</strong>（0.45）・<strong>「夜」</strong>（0.12）で時間帯の明るさをワンクリック切替。</li>
@@ -575,7 +589,7 @@
       <div class="split">
         <figure class="figure-box">
           <img src="manual_assets/04_rotate_gizmo.png" alt="回転ツールで選択ブロックに3軸90度回転ギズモを表示している画面" data-zoom>
-          <figcaption>図3: 回転ツール（6キー）で選択ブロックに赤X・緑Y・青Zの3軸回転ギズモを表示中</figcaption>
+          <figcaption>図4: 回転ツール（6キー）で選択ブロックに赤X・緑Y・青Zの3軸回転ギズモを表示中</figcaption>
         </figure>
 
         <div>
@@ -609,49 +623,96 @@
     <section id="block-editor" class="card">
       <div class="section-head">
         <span class="step-badge">5</span>
-        <h2>オリジナルブロック作成（ブロック編集）</h2>
+        <h2>オリジナルブロック・マルチブロック作成（ブロック編集） <span class="pill pill-new">Ver. 1.3 強化</span></h2>
       </div>
 
       <div class="split">
         <figure class="figure-box">
-          <img src="manual_assets/03_block_editor.png" alt="ブロック編集モードで木のイスを作成している画面" data-zoom>
-          <figcaption>図4: ブロック編集モード（8x8x8解像度で「木のイス」を作成中）</figcaption>
+          <img src="manual_assets/03_block_editor.png" alt="ブロック編集モードで1x2x1マルチブロックのランタン柱を作成している画面" data-zoom>
+          <figcaption>図5: ブロック編集モード（1x2x1マルチブロック・1ブロック解像度8・個別発光セルで「ランタン柱」を作成中）</figcaption>
         </figure>
 
         <div>
           <h3>自作ブロックの作り方 <span class="pill">自動パレット反映</span></h3>
           <ol>
             <li>上部タブバーの<strong>「ブロック編集」</strong>をクリックしてモード切替</li>
-            <li>右パネルで解像度（<code>8x8x8</code> / <code>16x16x16</code> / <code>32x32x32</code>）を選択</li>
+            <li>右パネル「ブロック登録・保存」で<strong>ブロックサイズ（幅X / 高さY / 奥行Z）</strong>（<code>1</code>〜<code>64</code>、プリセット <code>1x1x1</code>〜<code>4x4x4</code>）と<strong>1ブロック解像度</strong>（<code>8</code> / <code>16</code> / <code>32</code>）を選択</li>
             <li>「カラー・スポイト」で色を選び、枠内にミニボクセルを配置（マップ編集と同じツール・一括配置・3軸回転ギズモ・コピペが使えます）</li>
-            <li><strong>ブロック名</strong>と<strong>フォルダ名</strong>（カテゴリ）を入力し、<strong>「1ブロックとして登録・保存」</strong>をクリック</li>
+            <li><strong>ブロック名</strong>と<strong>フォルダ名</strong>（カテゴリ）を入力（日本語 IME 対応）し、<strong>「1ブロックとして登録・保存」</strong>（複数マス時は<strong>「ブロック登録・保存 (XxYxZ)」</strong>）をクリック</li>
           </ol>
 
-          <h3 class="block-gap">便利な機能・発光設定 <span class="pill pill-new">Ver. 1.2 強化</span></h3>
+          <h3 class="block-gap">便利な機能・マルチブロック・発光設定</h3>
           <ul>
+            <li><strong>マルチブロック対応</strong>：<code>1x2x1</code> や <code>2x2x4</code> など複数マスにまたがる家具・構造物を1つのブロックとして保存可能。複数マスブロックは「マップ配置時の向きに対応」が常時有効になります（サイズ・解像度を縮小すると範囲外ボクセルは自動削除されます）</li>
             <li><strong>選択範囲の一括色変更</strong>：ミニボクセルを選択した状態で<strong>カラーパレットをクリック</strong>（または<strong>「選択範囲を描画色で塗る」</strong>）すると、選択ブロックの色を一括変更できます（<kbd>Ctrl</kbd>+<kbd>Z</kbd> 対応）</li>
             <li><strong>全体光源ブロック</strong>：「ブロック登録・保存」で<strong>「ブロック全体を光源にする」</strong>を ON にすると、ブロック全体が発光し<strong>発光色・明るさ・到達範囲</strong>を設定可能</li>
             <li><strong>個別発光セル（部分発光）</strong>：「カラー・スポイト」の<strong>「発光セル（1ブロック単位の光源）として配置」</strong>を ON にすると特定セルだけを発光配置可能。選択後に<strong>「選択を発光にする」/「選択を通常に戻す」</strong>で一括切替もできます（全体光源が ON の場合は全体光源を優先）</li>
             <li><strong>スポイト</strong>：既存ボクセルにカーソルを合わせて <kbd>I</kbd> または <kbd>Alt</kbd>+クリックで色を取得</li>
             <li><strong>選択塊の3軸回転</strong>：ミニボクセルを選択して <kbd>6</kbd> または <kbd>R</kbd> を押すと、編集枠内でパーツを90°ずつ3軸回転可能</li>
-            <li><strong>向き対応</strong>：底面の黄色矢印側が正面（+Z）。「マップ配置時の向きに対応」をONにするとマップ上で24姿勢の回転に対応</li>
-            <li><strong>外部3Dモデル</strong>：上部バー「フォルダを開く」で開く <code>user_blocks/</code> にモデルを置くと自動認識されます</li>
+            <li><strong>向き対応</strong>：底面の黄色矢印側が正面（+Z）。1x1x1ブロックで「マップ配置時の向きに対応」をONにするとマップ上で24姿勢の回転に対応（OFFのブロックはマップ上で回転操作が自動ガードされます）</li>
+            <li><strong>外部3Dモデル</strong>：上部バー「フォルダを開く」で開く <code>user_blocks/</code> にモデルを置くと自動認識され、パレットの<strong>「調整」</strong>から配置・サイズを調整できます（<a href="#model-import">次節</a>）</li>
           </ul>
         </div>
       </div>
     </section>
 
-    <!-- セクション6: ショートカット早見表 -->
-    <section id="shortcuts" class="card">
+    <!-- セクション6: 3Dモデル読込・配置プレビュー -->
+    <section id="model-import" class="card">
       <div class="section-head">
         <span class="step-badge">6</span>
+        <h2>3Dモデル読込・配置プレビュー <span class="pill pill-new">Ver. 1.3 新機能</span></h2>
+      </div>
+
+      <figure class="figure-box" style="margin-bottom: 20px;">
+        <img src="manual_assets/06_model_import.png" alt="3Dモデル読込プレビューで1x2x1枠と無限段階3D移動ギズモを表示している画面" data-zoom>
+        <figcaption>図6: 3Dモデル読込プレビュー（占有ブロックサイズ 1x2x1・自動フィット・無限段階 3D 移動ギズモを表示中）</figcaption>
+      </figure>
+
+      <div class="feature-grid">
+        <div class="feature-panel">
+          <h3>読込・占有ブロックサイズ・自動フィット</h3>
+          <p style="margin: 0 0 10px; font-size: 0.92rem; color: var(--muted);">
+            外部3Dモデル（<code>.fbx</code> / <code>.gltf</code> / <code>.glb</code> / <code>.obj</code> / <code>.dae</code> / <code>.ply</code> / <code>.stl</code> / <code>.3ds</code>）を単一または複数マスブロックとしてプレビュー確認しながら登録・再調整できます。
+          </p>
+          <ol>
+            <li><strong>プレビューを開く</strong>：マップ編集右パネル「ブロック・向き」下部の<strong>「3Dモデルを直接登録...」</strong>、または登録済み3Dモデル行の<strong>「調整」</strong>ボタンをクリック</li>
+            <li><strong>占有ブロックサイズ (X x Y x Z)</strong>：<code>1</code>〜<code>64</code> の整数入力またはプリセット（<code>1x1x1</code> / <code>1x2x1</code> / <code>2x1x2</code> / <code>2x2x2</code> / <code>2x2x4</code> / <code>4x4x4</code>）で占有マスを指定。<strong>「サイズ変更時に枠へ自動フィット」</strong>で枠変更に追従</li>
+            <li><strong>自動フィット・スケール</strong>：<strong>「枠サイズにフィット（底面接地／中央）」</strong>、<strong>「縦横比を固定 (Uniform)」</strong>、最大辺プリセット（<code>0.5</code>〜<code>8</code>ブロック）で大きさを素早く調整</li>
+            <li><strong>位置スナップ・初期向き</strong>：高さ合わせ（底面合わせ / Y中央 / 上面合わせ）、3×3水平配置スナップ（左正面〜右背面）、各軸 <code>-90°</code> / <code>+90°</code>・連続角度ドラッグで微調整</li>
+            <li>右パネル上部の<strong>「この設定で登録」</strong>（再調整時は<strong>「変更を適用」</strong>）で確定</li>
+          </ol>
+          <div class="tip">
+            <strong>設定の永続化：</strong><code>user_blocks/</code> 配下の外部3Dモデルを調整すると、同フォルダに <code>&lt;モデルファイル&gt;.vmodel.json</code> が自動保存され、次回起動時もサイズ・位置・向きが維持されます。
+          </div>
+        </div>
+
+        <div class="feature-panel">
+          <h3>無限段階 3D ギズモとプレビュー表示</h3>
+          <p style="margin: 0 0 10px; font-size: 0.92rem; color: var(--muted);">
+            プレビュー画面では3Dビュー上のギズモを左ドラッグして、モデルの平行移動と回転をスナップなしの無限段階で直感的に調整できます。
+          </p>
+          <ul>
+            <li><strong>移動ギズモ（<kbd>W</kbd>）</strong>：<span class="axis-tag axis-x">X</span> <span class="axis-tag axis-y">Y</span> <span class="axis-tag axis-z">Z</span> の3軸矢印および XY / YZ / XZ の3平面パッチを左ドラッグして連続平行移動</li>
+            <li><strong>回転ギズモ（<kbd>E</kbd>）</strong>：赤・緑・青の3軸リングを左ドラッグして <code>0.01°</code> 級の無限段階回転（数値入力欄では <code>-180°</code>〜<code>180°</code> を微調整可能）</li>
+            <li><strong>非表示（<kbd>Q</kbd>）</strong>：ギズモを隠してモデル形状を確認</li>
+            <li><strong>ドラッグ取り消し</strong>：ドラッグ中に<strong>右クリック</strong>または <kbd>Esc</kbd> でドラッグ前の状態へ戻せます</li>
+            <li><strong>カメラと補助表示</strong>：右ドラッグで回転、中ドラッグで平行移動、ホイールで拡大縮小、<kbd>R</kbd> で視点リセット。「プレビュー表示」から<strong>占有ブロック基準枠・底面グリッド (0.25刻み)・隣接ブロック比較枠・XYZ軸＆正面(+Z)矢印・モデル境界枠 (AABB)・明るさ</strong>を切替可能</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- セクション7: ショートカット早見表 -->
+    <section id="shortcuts" class="card">
+      <div class="section-head">
+        <span class="step-badge">7</span>
         <h2>ショートカットキー早見表</h2>
       </div>
 
       <div class="shortcut-grid">
         <table>
           <thead>
-            <tr><th colspan="2">カメラ・基本編集</th></tr>
+            <tr><th colspan="2">カメラ・基本編集・UI表示</th></tr>
           </thead>
           <tbody>
             <tr><th>右ドラッグ / 中ドラッグ</th><td>視点回転 / 平行移動</td></tr>
@@ -662,6 +723,7 @@
             <tr><th><kbd>R</kbd></th><td>3軸回転ギズモ表示・終了（配置前 / 選択塊、貼付中は +90°）</td></tr>
             <tr><th><kbd>Shift</kbd> + 左クリック / <kbd>Del</kbd> / <kbd>Backspace</kbd> / <kbd>X</kbd></th><td>ブロック削除</td></tr>
             <tr><th><kbd>Esc</kbd></th><td>回転取消 / ギズモ終了 / 操作キャンセル / 選択解除</td></tr>
+            <tr><th><kbd>Ctrl</kbd> + <kbd>+</kbd> / <kbd>-</kbd> / <kbd>0</kbd></th><td>UI スケール拡大（+10%） / 縮小（-10%） / リセット（100%）</td></tr>
           </tbody>
         </table>
 
@@ -680,12 +742,25 @@
           </tbody>
         </table>
       </div>
+
+      <div class="block-gap">
+        <table>
+          <thead>
+            <tr><th colspan="2">3Dモデル読込・配置プレビュー</th></tr>
+          </thead>
+          <tbody>
+            <tr><th><kbd>W</kbd> / <kbd>E</kbd> / <kbd>Q</kbd></th><td>ギズモ切替：移動（3軸・3平面） / 回転（無限段階） / 非表示</td></tr>
+            <tr><th>ドラッグ中に右クリック / <kbd>Esc</kbd></th><td>ギズモのドラッグ操作を取り消して元に戻す</td></tr>
+            <tr><th><kbd>R</kbd> / <kbd>Esc</kbd>（非ドラッグ時）</th><td>プレビュー視点リセット / プレビューを閉じる</td></tr>
+          </tbody>
+        </table>
+      </div>
     </section>
 
-    <!-- セクション7: 改訂履歴 -->
+    <!-- セクション8: 改訂履歴 -->
     <section id="changelog" class="card">
       <div class="section-head">
-        <span class="step-badge">7</span>
+        <span class="step-badge">8</span>
         <h2>改訂履歴</h2>
       </div>
 
@@ -698,6 +773,11 @@
           </tr>
         </thead>
         <tbody>
+          <tr>
+            <th>Ver. 1.3（第4版）</th>
+            <td class="date-col">2026-12-16</td>
+            <td>3Dモデル読込・配置プレビュー（占有ブロックサイズ設定・自動フィット・位置スナップ・無限段階3D平行移動/回転ギズモ・<code>.vmodel.json</code> サイドカー保存）の解説セクションとショートカット表を追加。複数マス占有のマルチブロック作成・マップ編集・自動衝突判定、壁遮蔽付き光伝播＆閉空間間接光、UI スケール設定（<code>75%</code>〜<code>200%</code>・<kbd>Ctrl</kbd>+<kbd>+</kbd>/<kbd>-</kbd>/<kbd>0</kbd>・自動保存）、日本語 IME 入力対応および SDL3 + Direct3D 12 描画基盤への刷新を反映し、全スクリーンショットを最新UIへ刷新・新規図版を追加。</td>
+          </tr>
           <tr>
             <th>Ver. 1.2（第3版）</th>
             <td class="date-col">2026-12-11</td>
@@ -719,7 +799,7 @@
   </main>
 
   <footer>
-    3Dマップエディタ 操作マニュアル Ver. 1.2（第3版） &mdash; <code>docs/manual.html</code>
+    3Dマップエディタ 操作マニュアル Ver. 1.3（第4版） &mdash; <code>docs/manual.html</code>
   </footer>
 
   <div class="lightbox" id="lightbox" aria-hidden="true">

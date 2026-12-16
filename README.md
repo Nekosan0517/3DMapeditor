@@ -1,20 +1,14 @@
 # 3DMapeditor
 
-DxLib + Dear ImGui + Assimp + nlohmann/json 製 3D ボクセルマップエディタ。
+SDL3 + SDL_GPU (D3D12) + GLM + Dear ImGui + Assimp + nlohmann/json 製 3D ボクセルマップエディタ。
 
 - 索引: [`docs/INDEX.md`](docs/INDEX.md)
 - 設計・独自仕様: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
-- 操作マニュアル: [`docs/manual.html`](docs/manual.html)（Ver. 1.2）
+- 操作マニュアル: [`docs/manual.html`](docs/manual.html)（Ver. 1.3）
 
 ## セットアップ
 
-DxLib（git 管理外）初回復元:
-
-```powershell
-.\scripts\restore_dxlib.ps1
-```
-
-vcpkg 依存（imgui / nlohmann-json / assimp）はビルド時にマニフェストモード（`x64-windows`）で `vcpkg_installed/` へ自動展開。
+vcpkg 依存（sdl3 / glm / imgui / nlohmann-json / assimp）はビルド時にマニフェストモード（`x64-windows`）で `vcpkg_installed/` へ自動展開。
 
 ## ビルド・検証
 
