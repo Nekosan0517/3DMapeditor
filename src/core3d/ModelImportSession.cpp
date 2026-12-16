@@ -3,11 +3,11 @@
 #endif
 #include "core3d/ModelImportSession.h"
 
-#include "DxLib.h"
-#include "core3d/DxRenderUtil.h"
 #include "core3d/ModelImportPreviewDraw.h"
 #include "core3d/ModelRenderer.h"
 #include "core3d/PathUtils.h"
+#include "core3d/RenderQueue3D.h"
+#include "core3d/RenderUtil3D.h"
 #include "core3d/VoxelRenderer3D.h"
 #include <algorithm>
 #include <cmath>
@@ -244,7 +244,6 @@ void ModelImportSession::Update(bool allowMouseInput, bool allowKeyboardInput) {
         allowCamera && m_input.CanUseRightMouse(),
         allowCamera && m_input.CanUseMiddleMouse(),
         allowCamera && m_input.IsMouseAllowed());
-    m_camera.ApplyToDxLib();
 
     const int mouseX = m_input.GetMouseX();
     const int mouseY = m_input.GetMouseY();
@@ -296,8 +295,7 @@ void ModelImportSession::RenderScene() const {
         return;
     }
 
-    m_camera.ApplyToDxLib();
-    VoxelRenderer3D::Begin3DPass(m_ambientBrightness);
+    VoxelRenderer3D::Begin3DPass(m_camera, m_ambientBrightness);
 
     if (m_showSubGrid) {
         ModelImportPreviewDraw::DrawPreviewGrid(m_footprint);
@@ -312,8 +310,7 @@ void ModelImportSession::RenderScene() const {
         Vec3 tMin{}, tMax{};
         if (GetCachedTransformedBounds(tMin, tMax)) {
             ScopedLighting noLight(false);
-            const unsigned int bColor = GetColor(255, 175, 55);
-            DrawCube3D(ToDxVec(tMin), ToDxVec(tMax), bColor, bColor, FALSE);
+            RenderQueue3D::AddWireBox(tMin, tMax, MakeColorU8(255, 175, 55));
         }
     }
 

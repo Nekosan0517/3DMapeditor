@@ -1,6 +1,6 @@
 #pragma once
 
-#include "DxLib.h"
+#include "core3d/Math3D.h"
 #include "core3d/ModelData.h"
 #include <cstddef>
 #include <cstdint>
@@ -12,33 +12,30 @@ struct ModelDrawStats {
     size_t triangles = 0;
 };
 
-// Stateless DxLib renderer for ModelData3D (Assimp models and face-partitioned user voxel blocks).
+// Stateless 3D renderer for ModelData3D (Assimp models and face-partitioned user voxel blocks).
 class ModelRenderer {
 public:
     static ModelDrawStats Draw(
         const ModelData3D& model,
-        int graphHandle = DX_NONE_GRAPH,
-        int transFlag = TRUE);
+        bool useWireframeTex = false);
 
     static ModelDrawStats DrawTransformed(
         const ModelData3D& model,
         const Mat4& worldMatrix,
-        int graphHandle = DX_NONE_GRAPH,
-        int transFlag = TRUE);
+        bool useWireframeTex = false);
 
     // Draws face-partitioned voxel meshes matching visibleLocalFaceMask (and interior) using the current world matrix.
     static ModelDrawStats DrawWithFaceMask(
         const ModelData3D& model,
         uint8_t visibleLocalFaceMask,
-        int graphHandle = DX_NONE_GRAPH,
-        int transFlag = FALSE,
+        bool useWireframeTex = false,
         bool emissiveOnly = false);
 
     static ModelDrawStats DrawTranslucent(
         const ModelData3D& model,
         const Mat4& worldMatrix,
         int alpha,
-        int graphHandle = DX_NONE_GRAPH);
+        bool useWireframeTex = false);
 };
 
 } // namespace Core3D

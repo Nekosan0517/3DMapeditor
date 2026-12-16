@@ -26,10 +26,8 @@ public:
     void FocusOn(const Vec3& newTarget);
     void ResetInputAnchor();
     void SetViewportSize(int width, int height);
+    void SyncViewportSize();
     void Update(const EditorInputState& input, bool allowOrbit, bool allowPan, bool allowWheel);
-
-    // Temporary DxLib camera sync kept during Phase 2 until Phase 4 removes DxLib.
-    void ApplyToDxLib() const;
 
     Vec3 GetPosition() const;
     Vec3 GetTarget() const { return m_target; }

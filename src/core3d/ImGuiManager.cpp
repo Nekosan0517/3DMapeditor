@@ -3,14 +3,13 @@
 #endif
 #include "core3d/ImGuiManager.h"
 
-#include "DxLib.h"
-#include "core3d/ImGuiWin32Bridge.h"
+#include "core3d/GpuDevice.h"
 #include "core3d/PathUtils.h"
-#include <d3d11.h>
 #include <filesystem>
 #include <imgui.h>
-#include <imgui_impl_dx11.h>
-#include <imgui_impl_win32.h>
+#include <imgui_impl_sdl3.h>
+#include <imgui_impl_sdlgpu3.h>
+#include <windows.h>
 
 namespace Core3D {
 
@@ -60,11 +59,9 @@ bool ImGuiManager::Init() {
         return true;
     }
 
-    HWND hwnd = GetMainWindowHandle();
-    auto* device = static_cast<ID3D11Device*>(const_cast<void*>(GetUseDirect3D11Device()));
-    auto* context = static_cast<ID3D11DeviceContext*>(const_cast<void*>(GetUseDirect3D11DeviceContext()));
-
-    if (!hwnd || !device || !context) {
+    SDL_Window* window = GpuDevice::GetWindow();
+    SDL_GPUDevice* device = GpuDevice::GetDevice();
+    if (!window || !device) {
         return false;
     }
 
@@ -74,18 +71,17 @@ bool ImGuiManager::Init() {
     ImGui::StyleColorsDark();
     LoadJapaneseUiFont();
 
-    if (!ImGui_ImplWin32_Init(hwnd)) {
+    if (!ImGui_ImplSDL3_InitForSDLGPU(window)) {
         ImGui::DestroyContext();
         return false;
     }
-    if (!ImGui_ImplDX11_Init(device, context)) {
-        ImGui_ImplWin32_Shutdown();
-        ImGui::DestroyContext();
-        return false;
-    }
-    if (!ImGuiWin32Bridge::Attach(hwnd)) {
-        ImGui_ImplDX11_Shutdown();
-        ImGui_ImplWin32_Shutdown();
+
+    ImGui_ImplSDLGPU3_InitInfo initInfo{};
+    initInfo.Device = device;
+    initInfo.ColorTargetFormat = GpuDevice::GetSwapchainFormat();
+    initInfo.MSAASamples = SDL_GPU_SAMPLECOUNT_1;
+    if (!ImGui_ImplSDLGPU3_Init(&initInfo)) {
+        ImGui_ImplSDL3_Shutdown();
         ImGui::DestroyContext();
         return false;
     }
@@ -94,39 +90,46 @@ bool ImGuiManager::Init() {
     return true;
 }
 
+void ImGuiManager::ProcessEvent(const SDL_Event& ev) {
+    if (s_initialized) {
+        ImGui_ImplSDL3_ProcessEvent(&ev);
+    }
+}
+
 void ImGuiManager::BeginFrame() {
     if (!s_initialized) {
         return;
     }
-    ImGui_ImplDX11_NewFrame();
-    ImGui_ImplWin32_NewFrame();
-
-    // Sync ImGui display size and mouse position with DxLib's logical draw screen
-    // so borderless/scaled window modes never misalign UI rendering and hit-testing.
-    ImGuiIO& io = ImGui::GetIO();
-    int drawW = 0;
-    int drawH = 0;
-    if (GetDrawScreenSize(&drawW, &drawH) == 0 && drawW > 0 && drawH > 0) {
-        io.DisplaySize = ImVec2(static_cast<float>(drawW), static_cast<float>(drawH));
-        io.DisplayFramebufferScale = ImVec2(1.0f, 1.0f);
-    }
-
-    int mx = 0;
-    int my = 0;
-    GetMousePoint(&mx, &my);
-    io.AddMousePosEvent(static_cast<float>(mx), static_cast<float>(my));
-
+    ImGui_ImplSDLGPU3_NewFrame();
+    ImGui_ImplSDL3_NewFrame();
     ImGui::NewFrame();
 }
 
-void ImGuiManager::EndFrameAndRender() {
+void ImGuiManager::EndFrame() {
     if (!s_initialized) {
         return;
     }
     ImGui::Render();
-    RefreshDxLibDirect3DSetting();
-    ImGui_ImplDX11_RenderDrawData(ImGui::GetDrawData());
-    RefreshDxLibDirect3DSetting();
+}
+
+void ImGuiManager::PrepareDrawData(SDL_GPUCommandBuffer* cmdBuf) {
+    if (!s_initialized || !cmdBuf) {
+        return;
+    }
+    ImDrawData* drawData = ImGui::GetDrawData();
+    if (drawData && drawData->DisplaySize.x > 0.0f && drawData->DisplaySize.y > 0.0f) {
+        ImGui_ImplSDLGPU3_PrepareDrawData(drawData, cmdBuf);
+    }
+}
+
+void ImGuiManager::RenderDrawData(SDL_GPUCommandBuffer* cmdBuf, SDL_GPURenderPass* renderPass) {
+    if (!s_initialized || !cmdBuf || !renderPass) {
+        return;
+    }
+    ImDrawData* drawData = ImGui::GetDrawData();
+    if (drawData && drawData->DisplaySize.x > 0.0f && drawData->DisplaySize.y > 0.0f) {
+        ImGui_ImplSDLGPU3_RenderDrawData(drawData, cmdBuf, renderPass);
+    }
 }
 
 void ImGuiManager::Shutdown() {
@@ -134,9 +137,9 @@ void ImGuiManager::Shutdown() {
         return;
     }
     s_initialized = false;
-    ImGuiWin32Bridge::Detach();
-    ImGui_ImplDX11_Shutdown();
-    ImGui_ImplWin32_Shutdown();
+    GpuDevice::WaitIdle();
+    ImGui_ImplSDL3_Shutdown();
+    ImGui_ImplSDLGPU3_Shutdown();
     ImGui::DestroyContext();
 }
 
@@ -149,17 +152,15 @@ bool ImGuiManager::WantCaptureMouse() {
         return false;
     }
     const ImGuiIO& io = ImGui::GetIO();
-    return io.WantCaptureMouse
-        || ImGui::IsWindowHovered(ImGuiHoveredFlags_AnyWindow)
-        || ImGui::IsAnyItemHovered()
-        || ImGui::IsAnyItemActive();
+    return io.WantCaptureMouse || ImGui::IsAnyItemActive() || ImGui::IsPopupOpen(nullptr, ImGuiPopupFlags_AnyPopupId);
 }
 
 bool ImGuiManager::WantCaptureKeyboard() {
     if (!s_initialized) {
         return false;
     }
-    return ImGui::GetIO().WantCaptureKeyboard;
+    const ImGuiIO& io = ImGui::GetIO();
+    return io.WantCaptureKeyboard || io.WantTextInput || ImGui::IsAnyItemActive();
 }
 
 } // namespace Core3D

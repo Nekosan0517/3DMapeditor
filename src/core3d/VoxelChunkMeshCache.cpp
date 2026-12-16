@@ -3,8 +3,9 @@
 #endif
 #include "core3d/VoxelChunkMeshCache.h"
 
-#include "core3d/DxRenderUtil.h"
 #include "core3d/ModelRenderer.h"
+#include "core3d/RenderQueue3D.h"
+#include "core3d/RenderUtil3D.h"
 #include "core3d/VoxelChunkMeshBuilder.h"
 #include <algorithm>
 #include <cmath>
@@ -17,11 +18,11 @@ namespace {
 
 void DrawSubMeshList(
     const std::vector<GpuMeshBuffer>& meshes,
-    int graphHandle,
+    bool useWireframeTex,
     VoxelRenderStats& outStats) {
 
     for (const auto& sub : meshes) {
-        if (sub.Draw(graphHandle, FALSE)) {
+        if (sub.Draw(useWireframeTex)) {
             outStats.drawnTriangles += static_cast<size_t>(sub.GetTriangleCount());
             ++outStats.drawCalls;
         }
@@ -37,11 +38,10 @@ void DrawUserVoxelInstances(
         if (!inst.model) {
             continue;
         }
-        const MATRIX dxWorld = ToDxMat(inst.world);
-        SetTransformToWorld(&dxWorld);
+        RenderQueue3D::State().world = inst.world;
         worldTransformDirty = true;
         const ModelDrawStats drawn = ModelRenderer::DrawWithFaceMask(
-            *inst.model, inst.visibleLocalFaceMask, DX_NONE_GRAPH, FALSE, inst.emissiveMeshesOnly);
+            *inst.model, inst.visibleLocalFaceMask, false, inst.emissiveMeshesOnly);
         outStats.drawnTriangles += drawn.triangles;
         outStats.drawCalls += drawn.drawCalls;
     }
@@ -196,7 +196,7 @@ void VoxelChunkRenderCache::RebuildChunk(
 
 void VoxelChunkRenderCache::Draw(
     const Camera3D& camera,
-    int solidGraphHandle,
+    bool showWireframe,
     bool showOrientationIndicators,
     LightingDisplayMode lightingMode,
     VoxelRenderStats& outStats,
@@ -231,8 +231,8 @@ void VoxelChunkRenderCache::Draw(
             bakedGuard.emplace(false);
         }
         for (const ChunkRenderData* chunk : m_visibleScratch) {
-            DrawSubMeshList(chunk->solidMeshes, solidGraphHandle, outStats);
-            DrawSubMeshList(chunk->userVoxelMeshes, DX_NONE_GRAPH, outStats);
+            DrawSubMeshList(chunk->solidMeshes, showWireframe, outStats);
+            DrawSubMeshList(chunk->userVoxelMeshes, false, outStats);
         }
     }
 
@@ -240,8 +240,7 @@ void VoxelChunkRenderCache::Draw(
     for (const ChunkRenderData* chunk : m_visibleScratch) {
         for (const auto& inst : chunk->externalModels) {
             if (!inst.model) continue;
-            const MATRIX w = ToDxMat(inst.world);
-            SetTransformToWorld(&w);
+            RenderQueue3D::State().world = inst.world;
             worldTransformDirty = true;
             const ModelDrawStats drawn = ModelRenderer::Draw(*inst.model);
             outStats.drawnTriangles += drawn.triangles;
@@ -264,14 +263,13 @@ void VoxelChunkRenderCache::Draw(
             }
             if (!emissiveGuard) {
                 if (worldTransformDirty) {
-                    MATRIX ident = MGetIdent();
-                    SetTransformToWorld(&ident);
+                    RenderQueue3D::State().world = Mat4Identity();
                     worldTransformDirty = false;
                 }
                 emissiveGuard.emplace(false);
             }
-            DrawSubMeshList(chunk->emissiveSolidMeshes, solidGraphHandle, outStats);
-            DrawSubMeshList(chunk->emissiveUserVoxelMeshes, DX_NONE_GRAPH, outStats);
+            DrawSubMeshList(chunk->emissiveSolidMeshes, showWireframe, outStats);
+            DrawSubMeshList(chunk->emissiveUserVoxelMeshes, false, outStats);
         }
         if (emissiveGuard) {
             for (const ChunkRenderData* chunk : m_visibleScratch) {
@@ -281,8 +279,7 @@ void VoxelChunkRenderCache::Draw(
     }
 
     if (worldTransformDirty) {
-        MATRIX ident = MGetIdent();
-        SetTransformToWorld(&ident);
+        RenderQueue3D::State().world = Mat4Identity();
     }
 
     if (showOrientationIndicators) {
@@ -294,7 +291,7 @@ void VoxelChunkRenderCache::Draw(
                 lightingGuard.emplace(false);
                 cullingGuard.emplace(false);
             }
-            DrawSubMeshList(chunk->orientationMeshes, DX_NONE_GRAPH, outStats);
+            DrawSubMeshList(chunk->orientationMeshes, false, outStats);
         }
     }
 }

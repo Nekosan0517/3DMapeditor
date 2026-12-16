@@ -1,8 +1,10 @@
 #pragma once
 
 #include "core3d/BlockRegistry.h"
-#include "core3d/DxRenderUtil.h"
+#include "core3d/Camera3D.h"
+#include "core3d/Math3D.h"
 #include "core3d/ModelCache.h"
+#include "core3d/RenderUtil3D.h"
 #include "core3d/VoxelChunkMeshCache.h"
 #include "core3d/VoxelMap.h"
 #include "core3d/VoxelSelection.h"
@@ -28,7 +30,7 @@ enum class HoverPreviewMode {
 // Stateless 3D renderer for voxel passes, blocks, orientation arrows, and hover/selection previews.
 class VoxelRenderer3D {
 public:
-    static void Begin3DPass(float ambientBrightness = 1.0f);
+    static void Begin3DPass(const Camera3D& camera, float ambientBrightness = 1.0f);
     static void End3DPass();
     static void Shutdown();
 
@@ -66,7 +68,7 @@ public:
     static void DrawBoundsBox(
         const VoxelBounds& bounds,
         float voxelSize,
-        unsigned int edgeColor,
+        ColorU8 edgeColor,
         bool drawFillOverlay = false);
 
     static void DrawGhostBlocks(
@@ -78,9 +80,6 @@ public:
 
     // Shared persistent dynamic batch freed cleanly by Shutdown().
     static DynamicMeshBatch& GetScratchBatch();
-
-private:
-    static int GetWireframeTextureHandle();
 };
 
 } // namespace Core3D

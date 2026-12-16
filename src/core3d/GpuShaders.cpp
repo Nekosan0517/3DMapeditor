@@ -377,3 +377,4 @@ MeshPSUniforms GpuShaders::BuildLightingUniforms(float ambientBrightness, bool l
 }
 
 } // namespace Core3D
+

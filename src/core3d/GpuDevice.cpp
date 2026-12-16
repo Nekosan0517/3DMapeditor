@@ -329,3 +329,4 @@ SDL_GPUTexture* GpuDevice::CreateAndUploadTexture2D(
 }
 
 } // namespace Core3D
+

@@ -148,3 +148,4 @@ bool PlatformInput::ConsumeResized() {
 }
 
 } // namespace Core3D
+

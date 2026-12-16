@@ -376,3 +376,4 @@ void RenderQueue3D::ExecuteRenderPass(SDL_GPUCommandBuffer* cmdBuf, SDL_GPURende
 }
 
 } // namespace Core3D
+

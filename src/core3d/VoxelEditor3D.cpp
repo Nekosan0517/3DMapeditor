@@ -49,7 +49,6 @@ void VoxelEditor3D::Update(bool allowMouseInput, bool allowKeyboardInput) {
         m_input.CanUseRightMouse(),
         m_input.CanUseMiddleMouse(),
         m_input.IsMouseAllowed());
-    m_camera.ApplyToDxLib();
 
     if (m_input.IsMouseAllowed()) {
         UpdateHoverTarget();
@@ -82,7 +81,6 @@ void VoxelEditor3D::Update(bool allowMouseInput, bool allowKeyboardInput) {
     if (m_input.IsMouseAllowed()) {
         const auto nextSig = captureHoverSignature();
         if (nextSig != prevHoverSig) {
-            m_camera.ApplyToDxLib();
             UpdateHoverTarget();
             prevHoverSig = nextSig;
         }
@@ -96,7 +94,6 @@ void VoxelEditor3D::Update(bool allowMouseInput, bool allowKeyboardInput) {
     UpdateRotateGizmoHoverAndDrag();
 
     if (m_input.IsMouseAllowed() && captureHoverSignature() != prevHoverSig) {
-        m_camera.ApplyToDxLib();
         UpdateHoverTarget();
     }
 }

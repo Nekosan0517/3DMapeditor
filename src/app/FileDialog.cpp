@@ -1,11 +1,11 @@
 #include "app/FileDialog.h"
 
-#include "DxLib.h"
+#include "core3d/GpuDevice.h"
 #include "core3d/PathUtils.h"
 #include "core3d/VoxelEditorTypes.h"
+#include <windows.h>
 #include <commdlg.h>
 #include <vector>
-#include <windows.h>
 
 namespace FileDialog {
 
@@ -85,7 +85,7 @@ bool Show(bool isSave, Core3D::FileDialogKind kind, std::string& outPath) {
             : std::wstring{};
 
     ofn.lStructSize = sizeof(ofn);
-    ofn.hwndOwner = GetMainWindowHandle();
+    ofn.hwndOwner = static_cast<HWND>(Core3D::GpuDevice::GetNativeHwnd());
     ofn.lpstrFile = szFile;
     ofn.nMaxFile = MAX_PATH;
     ofn.lpstrFilter = wideFilter.empty() ? nullptr : wideFilter.data();

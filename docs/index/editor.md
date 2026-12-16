@@ -20,8 +20,8 @@ Core3D::EditorHudOverlay::RenderHudOverlay:13
 ### `src/core3d/EditorHudOverlay.h` (23L)
 ns EditorHudOverlay:8, struct HudOverlayConfig:10, RenderHudOverlay:16
 
-### `src/core3d/EditorInputState.cpp` (171L) [EditorInputState::]
-ToDxKeyCode(anon):12, Poll:53, SyncOnActivated:107, SyncAfterModal:111, SyncCurrentInputState:115, IsKeyDown:147, IsKeyJustPressed:152, PollKeyStates:157
+### `src/core3d/EditorInputState.cpp` (111L) [EditorInputState::]
+Poll:10, SyncOnActivated:59, SyncAfterModal:63, SyncCurrentInputState:67, IsKeyDown:94, IsKeyJustPressed:99, PollKeyStates:104
 
 ### `src/core3d/EditorInputState.h` (67L)
 class EditorInputState:9
@@ -38,11 +38,11 @@ EditorWorkspace:10, PopulateMapDemoBlocks:21, GetActiveEditor:25, Update:29, Ren
 ### `src/core3d/EditorWorkspace.h` (72L)
 enum WorkspaceTab:14, class EditorWorkspace:21
 
-### `src/core3d/ImGuiManager.cpp` (165L) [ImGuiManager::]
-LoadJapaneseUiFont(anon):21, Init:58, BeginFrame:97, EndFrameAndRender:122, Shutdown:132, IsInitialized:143, WantCaptureMouse:147, WantCaptureKeyboard:158
+### `src/core3d/ImGuiManager.cpp` (166L) [ImGuiManager::]
+LoadJapaneseUiFont(anon):20, Init:57, ProcessEvent:93, BeginFrame:99, EndFrame:108, PrepareDrawData:115, RenderDrawData:125, Shutdown:135, IsInitialized:146, WantCaptureMouse:150, WantCaptureKeyboard:158
 
-### `src/core3d/ImGuiManager.h` (28L)
-class ImGuiManager:6
+### `src/core3d/ImGuiManager.h` (26L)
+class ImGuiManager:8
 
 ### `src/core3d/ImGuiWidgets.cpp` (234L) [Core3D::ImGuiWidgets::]
 RebuildCategorizedCache(anon):21, DrawHighlightButton:53, DrawEditorPanel:77, DrawRightToolsPanel:97, InputUtf8String:114, ColorEditRgb:129, DrawBlockDefinitionRow:145, DrawCategorizedBlockGroups:195
@@ -50,8 +50,8 @@ RebuildCategorizedCache(anon):21, DrawHighlightButton:53, DrawEditorPanel:77, Dr
 ### `src/core3d/ImGuiWidgets.h` (85L)
 ns ImGuiWidgets:13, struct CategorizedBlockGroup:15, struct CategorizedBlockCache:21, struct BlockRowResult:28, ToImVec4:33, DrawHighlightButton:42, DrawEditorPanel:48, DrawRightToolsPanel:56, InputUtf8String:63, ColorEditRgb:66, DrawBlockDefinitionRow:69, DrawCategorizedBlockGroups:77
 
-### `src/core3d/VoxelEditor3D.cpp` (196L) [VoxelEditor3D::]
-Core3D::ToolModeToDisplayName:11, Core3D::FillStepToDisplayName:24, VoxelEditor3D:34, Update:39, UpdateHoverTarget:104, GetCurrentGridCursorCoord:183
+### `src/core3d/VoxelEditor3D.cpp` (193L) [VoxelEditor3D::]
+Core3D::ToolModeToDisplayName:11, Core3D::FillStepToDisplayName:24, VoxelEditor3D:34, Update:39, UpdateHoverTarget:101, GetCurrentGridCursorCoord:180
 
 ### `src/core3d/VoxelEditor3D.h` (263L)
 class VoxelEditor3D:25 (pub:26, priv:142)
@@ -74,8 +74,8 @@ HandleMouseActions:11, HandlePlaceToolClick:54, HandleBlockSelectClick:67, Handl
 ### `src/core3d/VoxelEditorMode.cpp` (304L) [VoxelEditor3D::]
 ResetCameraToDefault:16, OnActivated:28, SyncInputAfterModal:34, GetSelectedBlockId:39, SyncSelectedBlockById:44, SetPlacementFacing:69, RotatePlacementAroundWorldAxis:76, IsSelectedBlockOrientable:83, IsBlockOrientable:91, SetColorPaintMode:104, PickColorAt:108, PickColorFromHoveredOrSelected:132, CollectEditableMutations(anon):146, PaintSelectedBlocks:168, SetSelectedBlocksEmissive:193, SetEditBounds:214, IsCoordEditable:224, IsBoundsEditable:228, ClampCoordToEditBounds:232, ClampLayerY:243, FilterBlocksToEditBounds:250, ClampMoveDeltaToEditBounds:261, TrimBlocksToEditBounds:282
 
-### `src/core3d/VoxelEditorRender.cpp` (297L) [VoxelEditor3D::]
-DrawTranslucentModelIfLoaded(anon):17, DrawHoverTargetBlock(anon):40, RenderEditGrids:53, RenderToolPreview:77, RenderSelectionBounds:183, RenderRotateGizmoOverlay:203, RenderScene:274
+### `src/core3d/VoxelEditorRender.cpp` (296L) [VoxelEditor3D::]
+DrawTranslucentModelIfLoaded(anon):16, DrawHoverTargetBlock(anon):39, RenderEditGrids:52, RenderToolPreview:76, RenderSelectionBounds:182, RenderRotateGizmoOverlay:202, RenderScene:273
 
 ### `src/core3d/VoxelEditorRotateOps.cpp` (304L) [VoxelEditor3D::]
 CanRotateCurrentSelection:12, IsPlacementRotateGizmoActive:28, IsRotateGizmoVisible:35, CloseRotateGizmo:44, CancelRotateGizmoDrag:46, ToggleRotateGizmo:48, TryGetRotateGizmoTransform:115, TryHandleRotateGizmoMousePress:140, UpdateRotateGizmoHoverAndDrag:169, RotateSelectedBlocksAroundAxis:235

@@ -3,7 +3,7 @@
 #endif
 #include "core3d/ModelTransformGizmo.h"
 
-#include "core3d/DxRenderUtil.h"
+#include "core3d/RenderUtil3D.h"
 #include "core3d/VoxelRenderer3D.h"
 #include <algorithm>
 #include <cmath>
@@ -122,7 +122,7 @@ void DrawPlanePatch(
     batch.Clear();
     batch.Reserve(6);
     batch.AppendQuad(p0, p1, p2, p3, col);
-    batch.FlushTriangles(DX_NONE_GRAPH, TRUE, emphasized ? 130 : (dimmed ? 32 : 70));
+    batch.FlushTriangles(false, emphasized ? 130 : (dimmed ? 32 : 70));
 
     batch.Clear();
     batch.Reserve(24);
@@ -131,7 +131,7 @@ void DrawPlanePatch(
     AppendRibbonSegment(batch, p1, p2, camPos, edgeW, col);
     AppendRibbonSegment(batch, p2, p3, camPos, edgeW, col);
     AppendRibbonSegment(batch, p3, p0, camPos, edgeW, col);
-    batch.FlushTriangles(DX_NONE_GRAPH, TRUE, dimmed ? 90 : 225);
+    batch.FlushTriangles(false, dimmed ? 90 : 225);
 }
 
 void DrawTranslateGizmo(
@@ -145,7 +145,7 @@ void DrawTranslateGizmo(
         const ColorU8 guideCol = MakeColorU8(255, 232, 95, 255);
         AppendRibbonSegment(batch, state.dragStartPivot, pivot, camPos, worldPerPx * 2.2f, guideCol);
         AppendBillboardDiamond(batch, state.dragStartPivot, camPos, worldPerPx * 5.0f, guideCol);
-        batch.FlushTriangles(DX_NONE_GRAPH, TRUE, 230);
+        batch.FlushTriangles(false, 230);
     }
 
     struct PlaneSpec { ModelGizmoHandle h; Vec3 u; Vec3 v; };
@@ -186,14 +186,14 @@ void DrawTranslateGizmo(
             batch.Reserve(80);
             AppendRibbonSegment(batch, pivot, shaftEnd, camPos, shaftHalfW, col);
             AppendArrowCone(batch, shaftEnd, dir, coneLen, coneRad, col);
-            batch.FlushTriangles(DX_NONE_GRAPH, TRUE, dimmed ? 120 : 255);
+            batch.FlushTriangles(false, dimmed ? 120 : 255);
         }
     }
 
     batch.Clear();
     batch.Reserve(6);
     AppendBillboardDiamond(batch, pivot, camPos, worldPerPx * 5.2f, MakeColorU8(245, 250, 255, 255));
-    batch.FlushTriangles(DX_NONE_GRAPH, TRUE, 255);
+    batch.FlushTriangles(false, 255);
 }
 
 void DrawRibbonRing(
@@ -213,7 +213,7 @@ void DrawRibbonRing(
         prev = curr;
         prevSide = currSide;
     }
-    batch.FlushTriangles(DX_NONE_GRAPH, TRUE, alpha);
+    batch.FlushTriangles(false, alpha);
 }
 
 void DrawContinuousRotateArc(
@@ -240,7 +240,7 @@ void DrawContinuousRotateArc(
                 MakeMeshVertex(RingPoint(center, u, v, radius * 0.96f, a0), norm, sectorCol),
                 MakeMeshVertex(RingPoint(center, u, v, radius * 0.96f, a1), norm, sectorCol));
         }
-        batch.FlushTriangles(DX_NONE_GRAPH, TRUE, 78);
+        batch.FlushTriangles(false, 78);
     }
 
     batch.Clear();
@@ -251,7 +251,7 @@ void DrawContinuousRotateArc(
         camPos, worldPerPx * 3.0f, MakeColorU8(255, 238, 95, 255));
     AppendBillboardDiamond(batch, RingPoint(center, u, v, radius, liveAngle),
         camPos, worldPerPx * 6.0f, MakeColorU8(120, 245, 255, 255));
-    batch.FlushTriangles(DX_NONE_GRAPH, TRUE, 255);
+    batch.FlushTriangles(false, 255);
 }
 
 void DrawRotateGizmo(
@@ -268,7 +268,7 @@ void DrawRotateGizmo(
         camPos, worldPerPx * 1.2f, MakeColorU8(85, 240, 125, 255));
     AppendRibbonSegment(batch, pivot + Vec3(0, 0, -axisLen), pivot + Vec3(0, 0, axisLen),
         camPos, worldPerPx * 1.2f, MakeColorU8(90, 175, 255, 255));
-    batch.FlushTriangles(DX_NONE_GRAPH, TRUE, 100);
+    batch.FlushTriangles(false, 100);
 
     constexpr ModelGizmoHandle kAxes[3] = {
         ModelGizmoHandle::AxisX, ModelGizmoHandle::AxisY, ModelGizmoHandle::AxisZ

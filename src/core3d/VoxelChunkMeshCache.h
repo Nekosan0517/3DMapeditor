@@ -68,7 +68,7 @@ public:
     // Draws all frustum-visible chunks and collects per-frame render statistics.
     void Draw(
         const Camera3D& camera,
-        int solidGraphHandle,
+        bool showWireframe,
         bool showOrientationIndicators,
         LightingDisplayMode lightingMode,
         VoxelRenderStats& outStats,

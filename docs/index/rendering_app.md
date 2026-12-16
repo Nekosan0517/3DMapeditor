@@ -11,14 +11,8 @@ Utf8FilterToWide(anon):16, struct DialogFilterSpec:35, BuildFilterSpec(anon):46,
 ### `src/app/FileDialog.h` (16L)
 enum FileDialogKind:7, ns FileDialog:12, Show:14
 
-### `src/app/GpuSelector.cpp` (73L)
-SameLuid(anon):12, GpuSelector::SelectBestD3D11AdapterIndex:18
-
-### `src/app/GpuSelector.h` (9L)
-ns GpuSelector:3, SelectBestD3D11AdapterIndex:7
-
-### `src/app/Win.cpp` (98L)
-WinMain:22
+### `src/app/Win.cpp` (180L)
+WinMain:23
 
 ### `src/core3d/BlockVisualResolver.cpp` (125L) [Core3D::]
 ResolveByBlockId(anon):10, ResolveBlockColor:49, ResolveBlockModelPath:59, ResolveBlockVisualRef:72, ResolveBlockVisual:115
@@ -26,17 +20,11 @@ ResolveByBlockId(anon):10, ResolveBlockColor:49, ResolveBlockModelPath:59, Resol
 ### `src/core3d/BlockVisualResolver.h` (65L)
 ns OrientationArrowLayout:15, struct ResolvedBlockVisual:26, ResolveBlockColor:41, ResolveBlockModelPath:47, ResolveBlockVisualRef:51, ResolveBlockVisual:59
 
-### `src/core3d/Camera3D.cpp` (212L) [Camera3D::]
-Camera3D:28, Reset:32, ResetTo:36, FocusOn:44, UpdateFocusTransition:54, ResetInputAnchor:68, SetViewportSize:72, Update:79, GetPosition:141, ApplyToDxLib:154, GetViewMatrix:160, GetProjMatrix:164, GetViewProjMatrix:171, GetFrustumPlanes:175, ProjectWorldToScreen:179, ScreenToRay:193, IsAabbVisible:208
+### `src/core3d/Camera3D.cpp` (210L) [Camera3D::]
+Camera3D:27, Reset:31, ResetTo:35, FocusOn:43, UpdateFocusTransition:53, ResetInputAnchor:67, SetViewportSize:71, SyncViewportSize:78, Update:86, GetPosition:145, GetViewMatrix:158, GetProjMatrix:162, GetViewProjMatrix:169, GetFrustumPlanes:173, ProjectWorldToScreen:177, ScreenToRay:191, IsAabbVisible:206
 
-### `src/core3d/Camera3D.h` (71L)
+### `src/core3d/Camera3D.h` (69L)
 struct Ray3D:10, class Camera3D:16
-
-### `src/core3d/DxRenderUtil.cpp` (110L) [DynamicMeshBatch::]
-Clear:8, ReleaseMemory:13, Reserve:18, AppendTriangle:27, AppendTriangle:33, AppendQuad:37, AppendQuad:55, AppendIndexedCubeFace:62, FlushIndexed:85, FlushTriangles:98
-
-### `src/core3d/DxRenderUtil.h` (230L)
-ToDxVec:12, FromDxVec:13, ToDxColorU8:15, ToDxMat:19, FromDxMat:29, ToDxVertex3D:39, MakeVertex3D:50, class ScopedWorldTransform:67 (pub:68, priv:91), class ScopedLighting:95 (pub:96, priv:105), class ScopedZBuffer:109 (pub:110, priv:119), class ScopedZWrite:123 (pub:124, priv:133), class ScopedBackCulling:137 (pub:138, priv:147), class ScopedBlendMode:151 (pub:152, priv:167), class ScopedDrawMode:171 (pub:172, priv:188), class DynamicMeshBatch:194 (pub:195, priv:225)
 
 ### `src/core3d/EditorKey.h` (52L)
 enum EditorKey:9
@@ -47,29 +35,17 @@ Init:18, Shutdown:84, IsInitialized:109, GetWindow:113, GetDevice:117, GetSwapch
 ### `src/core3d/GpuDevice.h` (52L)
 class GpuDevice:9
 
-### `src/core3d/GpuMeshBuffer.cpp` (110L) [GpuMeshBuffer::]
-~GpuMeshBuffer:11, GpuMeshBuffer:15, Release:41, Upload:56, EnsureUploaded:88, Draw:101
+### `src/core3d/GpuMeshBuffer.cpp` (103L) [GpuMeshBuffer::]
+~GpuMeshBuffer:11, GpuMeshBuffer:15, Release:41, Upload:57, EnsureUploaded:82, Draw:95
 
 ### `src/core3d/GpuMeshBuffer.h` (35L)
-class GpuMeshBuffer:9
+class GpuMeshBuffer:11
 
 ### `src/core3d/GpuShaders.cpp` (379L) [GpuShaders::]
 register(anon):29, struct VSIn:35, struct VSOut:42, VSMain(anon):49, register(anon):64, struct PSIn:70, PSMain(anon):77, register(anon):96, struct VSIn:101, struct VSOut:106, VSMain(anon):111, struct PSIn:120, PSMain(anon):125, CompileHlslShader:132, CreateSharedTextures:178, Init:235, Shutdown:254, IsInitialized:281, GetPipeline:285, GetWhiteTexture:359, GetWireframeTexture:360, GetLinearSampler:361, BuildLightingUniforms:363
 
 ### `src/core3d/GpuShaders.h` (79L)
 struct MeshVSUniforms:10, struct MeshPSUniforms:16, struct LineVSUniforms:22, struct PipelineKey:27, class GpuShaders:44
-
-### `src/core3d/ImGuiImeController.cpp` (303L) [Core3D::ImGuiImeController::]
-struct LogicalImeGeometry:24, ResolveTargetHwnd(anon):37, EnsureImeContextAttached(anon):47, CancelAndCloseIme(anon):58, CaptureLogicalImeGeometry(anon):71, ApplyImeGeometry(anon):89, SyncImeInputState(anon):143, CommitAnsiImeResultStringUtf16(anon):164, OnPlatformSetImeData(anon):192, Attach:210, Detach:224, IsComposing:241, IsTextInputActive:245, HandleMessage:252
-
-### `src/core3d/ImGuiImeController.h` (24L)
-ns ImGuiImeController:11, Attach:13, Detach:14, IsComposing:16, IsTextInputActive:17, HandleMessage:20
-
-### `src/core3d/ImGuiWin32Bridge.cpp` (167L) [Core3D::ImGuiWin32Bridge::]
-RemapClientMouseLParamToDrawScreen(anon):24, TryHandleAnsiDbcsChar(anon):41, ShouldSuppressKeyForIme(anon):59, DxLibImGuiWndProc(anon):66, QueryDrawScreenScale:122, CallDefaultWinProc:142, Attach:148, Detach:159
-
-### `src/core3d/ImGuiWin32Bridge.h` (53L)
-struct DrawScreenScale:11, ns ImGuiWin32Bridge:43, Attach:45, Detach:46, QueryDrawScreenScale:48, CallDefaultWinProc:49
 
 ### `src/core3d/Math3D.h` (198L)
 struct ColorU8:22, MakeColorU8:31, struct Vertex3D:38, struct LineVertex3D:48, MakeMeshVertex:55, Mat4Identity:64, Mat4Scale:68, Mat4Scale:72, Mat4Translate:76, Mat4RotateX:84, Mat4RotateY:95, Mat4RotateZ:106, BuildBasisMatrix:118, TransformPoint:131, TransformDirection:136, VecLengthSq:141, VecLength:145, SafeNormalize:149, struct FrustumPlanes:157
@@ -83,14 +59,14 @@ class ModelCache:12
 ### `src/core3d/ModelData.h` (60L)
 struct MeshData3D:11, struct LocalLightEmitter:31, struct ModelData3D:37
 
-### `src/core3d/ModelImportPreviewDraw.cpp` (141L) [Core3D::ModelImportPreviewDraw::]
-DrawPreviewGrid:10, DrawAdjacentBlockGuides:53, DrawFootprintFrame:72, DrawAxesAndFrontArrow:118
+### `src/core3d/ModelImportPreviewDraw.cpp` (139L) [Core3D::ModelImportPreviewDraw::]
+DrawPreviewGrid:10, DrawAdjacentBlockGuides:53, DrawFootprintFrame:73, DrawAxesAndFrontArrow:116
 
 ### `src/core3d/ModelImportPreviewDraw.h` (14L)
 ns ModelImportPreviewDraw:6, DrawPreviewGrid:8, DrawAdjacentBlockGuides:9, DrawFootprintFrame:10, DrawAxesAndFrontArrow:11
 
-### `src/core3d/ModelImportSession.cpp` (334L) [ModelImportSession::]
-ModelImportSession:23, OpenForNewModel:27, OpenForExistingBlock:64, Close:100, SyncTransformCache:112, GetCachedLocalMatrix:125, GetCachedTransformedBounds:130, ResetCamera:140, SetFootprint:150, SyncInputAfterModal:163, SetGizmoMode:168, ComputeGizmoPivot:174, ComputeCurrentGizmoScale:187, GetModelSourceCenter:194, ApplyAutoFit:200, FitMaxDimensionTo:208, ResetToOriginal:225, AlignToSlot:229, Update:237, RenderScene:294
+### `src/core3d/ModelImportSession.cpp` (331L) [ModelImportSession::]
+ModelImportSession:23, OpenForNewModel:27, OpenForExistingBlock:64, Close:100, SyncTransformCache:112, GetCachedLocalMatrix:125, GetCachedTransformedBounds:130, ResetCamera:140, SetFootprint:150, SyncInputAfterModal:163, SetGizmoMode:168, ComputeGizmoPivot:174, ComputeCurrentGizmoScale:187, GetModelSourceCenter:194, ApplyAutoFit:200, FitMaxDimensionTo:208, ResetToOriginal:225, AlignToSlot:229, Update:237, RenderScene:293
 
 ### `src/core3d/ModelImportSession.h` (120L)
 class ModelImportSession:17 (pub:18, priv:83)
@@ -113,10 +89,10 @@ SanitizeFinite(anon):23, SanitizeScale(anon):27, SanitizeOffset(anon):32, Saniti
 ### `src/core3d/ModelPlacement.h` (87L)
 struct ModelPlacementTransform:12, ns ModelPlacement:33, Sanitize:39, BuildLocalMatrix:42, ComputeTransformedBounds:45, ComputeAutoFitTransform:55, AlignToBlockSlot:64, GetSidecarPath:74, LoadSidecar:75, SaveSidecar:79
 
-### `src/core3d/ModelRenderer.cpp` (97L) [ModelRenderer::]
-DrawMesh(anon):13, Draw:42, DrawTransformed:55, DrawWithFaceMask:65, DrawTranslucent:87
+### `src/core3d/ModelRenderer.cpp` (85L) [ModelRenderer::]
+DrawMesh(anon):14, Draw:32, DrawTransformed:45, DrawWithFaceMask:54, DrawTranslucent:75
 
-### `src/core3d/ModelRenderer.h` (44L)
+### `src/core3d/ModelRenderer.h` (41L)
 struct ModelDrawStats:10, class ModelRenderer:16
 
 ### `src/core3d/ModelTransformGizmo.cpp` (366L) [Core3D::ModelTransformGizmo::]
@@ -143,14 +119,20 @@ BeginScene:30, EndScene:36, ClearFrame:40, Shutdown:48, State:71, DrawStaticInde
 ### `src/core3d/RenderQueue3D.h` (106L)
 struct RenderState3D:12, class RenderQueue3D:24 (pub:25, priv:57)
 
+### `src/core3d/RenderUtil3D.cpp` (86L) [DynamicMeshBatch::]
+Clear:8, ReleaseMemory:13, Reserve:18, AppendTriangle:27, AppendQuad:33, AppendIndexedCubeFace:50, FlushIndexed:71, FlushTriangles:78
+
+### `src/core3d/RenderUtil3D.h` (141L)
+class ScopedWorldTransform:12 (pub:13, priv:29), class ScopedLighting:34 (pub:35, priv:44), class ScopedZBuffer:48 (pub:49, priv:58), class ScopedZWrite:62 (pub:63, priv:72), class ScopedBackCulling:76 (pub:77, priv:86), class ScopedAlphaBlend:90 (pub:91, priv:107), class DynamicMeshBatch:113 (pub:114, priv:136)
+
 ### `src/core3d/VoxelChunkMeshBuilder.cpp` (369L)
 PaddedIndex(anon):24, struct CpuMeshAccumulator:28, ComputeVisibleWorldFaceMaskFromGrid(anon):47, EmitSolidCube(anon):62, AppendTransformedMeshListMasked(anon):89, CountVisibleVertices(anon):117, EmitUserVoxelMeshList(anon):125, EmitModelOrUserVoxel(anon):143, AppendArrowPrism(anon):184, AppendOrientationArrow(anon):193, Core3D::VoxelChunkMeshBuilder::BuildChunk:227
 
 ### `src/core3d/VoxelChunkMeshBuilder.h` (23L)
 ns VoxelChunkMeshBuilder:10, BuildChunk:13
 
-### `src/core3d/VoxelChunkMeshCache.cpp` (302L) [VoxelChunkRenderCache::]
-DrawSubMeshList(anon):18, DrawUserVoxelInstances(anon):31, ~VoxelChunkRenderCache:52, Release:56, Sync:65, RebuildChunk:160, Draw:197
+### `src/core3d/VoxelChunkMeshCache.cpp` (299L) [VoxelChunkRenderCache::]
+DrawSubMeshList(anon):19, DrawUserVoxelInstances(anon):32, ~VoxelChunkRenderCache:52, Release:56, Sync:65, RebuildChunk:160, Draw:197
 
 ### `src/core3d/VoxelChunkMeshCache.h` (102L)
 struct VoxelRenderStats:17, struct ChunkModelInstance:26, struct ChunkUserVoxelInstance:31, struct ChunkRenderData:38, class VoxelChunkRenderCache:53 (pub:54, priv:81)
@@ -158,8 +140,8 @@ struct VoxelRenderStats:17, struct ChunkModelInstance:26, struct ChunkUserVoxelI
 ### `src/core3d/VoxelFaceTable.h` (41L)
 struct VoxelFaceSpec:10
 
-### `src/core3d/VoxelGridRenderer.cpp` (226L) [VoxelGridRenderer::]
-DrawGridPlaneQuad(anon):15, DrawOriginAxes(anon):32, DrawHorizontalGrid(anon):43, DrawGrid:77, DrawBoundedGrid:83, DrawFillOriginGrid:166, DrawFillVerticalGrid:172
+### `src/core3d/VoxelGridRenderer.cpp` (224L) [VoxelGridRenderer::]
+DrawGridPlaneQuad(anon):15, DrawOriginAxes(anon):31, DrawHorizontalGrid(anon):42, DrawGrid:76, DrawBoundedGrid:82, DrawFillOriginGrid:164, DrawFillVerticalGrid:170
 
 ### `src/core3d/VoxelGridRenderer.h` (34L)
 struct VoxelGridOptions:8, class VoxelGridRenderer:15
@@ -179,8 +161,8 @@ struct LightRGB:14, struct GridLightSource:20, class VoxelLightGrid:29
 ### `src/core3d/VoxelLightRooms.cpp` (141L)
 BlendRoomAmbientChannel(anon):24, SoftCapRoomAmbient(anon):28, VoxelLightGrid::PropagateEnclosedRooms:34
 
-### `src/core3d/VoxelPreviewRenderer.cpp` (288L) [VoxelRenderer3D::]
-DrawOrientationIndicator(anon):17, DrawHoverPreview:50, DrawSimpleHoverPreview:84, DrawSelectedBlocks:92, DrawSelectedBlocks:128, DrawBoundsBox:178, DrawGhostBlocks:199
+### `src/core3d/VoxelPreviewRenderer.cpp` (280L) [VoxelRenderer3D::]
+DrawOrientationIndicator(anon):17, DrawHoverPreview:50, DrawSimpleHoverPreview:84, DrawSelectedBlocks:92, DrawSelectedBlocks:128, DrawBoundsBox:176, DrawGhostBlocks:194
 
 ### `src/core3d/VoxelRaycast.cpp` (196L) [Core3D::]
 struct DdaState:17, IntersectRayAABB(anon):26, MakeRaycastHit(anon):61, InitDdaState(anon):65, StepDda(anon):101, RaycastVoxelMap:116, RaycastEditPlane:153, RaycastHorizontalPlaneAtOrigin:157, ShouldUseXYVerticalPlane:173, RaycastVerticalHeight:178
@@ -188,11 +170,11 @@ struct DdaState:17, IntersectRayAABB(anon):26, MakeRaycastHit(anon):61, InitDdaS
 ### `src/core3d/VoxelRaycast.h` (46L)
 struct VoxelRaycastHit:10, RaycastVoxelMap:19, RaycastEditPlane:24, RaycastHorizontalPlaneAtOrigin:30, ShouldUseXYVerticalPlane:36, RaycastVerticalHeight:38
 
-### `src/core3d/VoxelRenderer3D.cpp` (162L) [VoxelRenderer3D::]
-struct RenderResources:13, GetRenderResources(anon):98, GetScratchBatch:105, GetWireframeTextureHandle:109, Begin3DPass:113, End3DPass:131, Shutdown:138, DrawVoxelMap:142
+### `src/core3d/VoxelRenderer3D.cpp` (53L) [VoxelRenderer3D::]
+GetSharedScratchBatch(anon):12, GetScratchBatch:19, Begin3DPass:23, End3DPass:27, Shutdown:31, DrawVoxelMap:36
 
-### `src/core3d/VoxelRenderer3D.h` (86L)
-struct VoxelMapRenderOptions:14, enum HoverPreviewMode:22, class VoxelRenderer3D:29 (pub:30, priv:82)
+### `src/core3d/VoxelRenderer3D.h` (85L)
+struct VoxelMapRenderOptions:16, enum HoverPreviewMode:24, class VoxelRenderer3D:31 (pub:32)
 
 ### `src/core3d/VoxelReplaceUI.cpp` (239L)
 struct ReplaceUiState:20, FormatBlockOptionLabel(anon):36, EnsureValidBlockIds(anon):43, DrawBlockSelectorCombo(anon):69, GetCachedMatchCount(anon):116, DrawScopeSummary(anon):142, Core3D::VoxelReplaceUI::DrawBlockReplaceSection:170

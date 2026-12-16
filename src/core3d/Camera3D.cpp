@@ -3,8 +3,7 @@
 #endif
 #include "core3d/Camera3D.h"
 
-#include "DxLib.h"
-#include "core3d/DxRenderUtil.h"
+#include "core3d/GpuDevice.h"
 #include <algorithm>
 #include <cmath>
 
@@ -76,11 +75,16 @@ void Camera3D::SetViewportSize(int width, int height) {
     }
 }
 
-void Camera3D::Update(const EditorInputState& input, bool allowOrbit, bool allowPan, bool allowWheel) {
+void Camera3D::SyncViewportSize() {
     int dw = 0, dh = 0;
-    if (GetDrawScreenSize(&dw, &dh) == 0 && dw > 0 && dh > 0) {
+    GpuDevice::GetLogicalSize(dw, dh);
+    if (dw > 0 && dh > 0) {
         SetViewportSize(dw, dh);
     }
+}
+
+void Camera3D::Update(const EditorInputState& input, bool allowOrbit, bool allowPan, bool allowWheel) {
+    SyncViewportSize();
     const auto now = std::chrono::steady_clock::now();
     float dt = 1.0f / 60.0f;
     if (m_hasLastUpdateTime) {
@@ -149,12 +153,6 @@ Vec3 Camera3D::GetPosition() const {
         m_distance * sinPitch,
         -m_distance * cosPitch * cosYaw);
     return m_target + offset;
-}
-
-void Camera3D::ApplyToDxLib() const {
-    SetCameraNearFar(kNearZ, kFarZ);
-    SetupCamera_Perspective(kDefaultFovYRad);
-    SetCameraPositionAndTarget_UpVecY(ToDxVec(GetPosition()), ToDxVec(m_target));
 }
 
 Mat4 Camera3D::GetViewMatrix() const {

@@ -3,7 +3,7 @@
 #endif
 #include "core3d/VoxelRotateGizmo.h"
 
-#include "core3d/DxRenderUtil.h"
+#include "core3d/RenderUtil3D.h"
 #include "core3d/VoxelRenderer3D.h"
 #include <algorithm>
 #include <cmath>
@@ -79,7 +79,7 @@ void DrawRibbonRing(
         prev = curr;
         prevSide = currSide;
     }
-    batch.FlushTriangles(DX_NONE_GRAPH, TRUE, alpha);
+    batch.FlushTriangles(false, alpha);
 }
 
 void DrawSnapSectorAndGuides(
@@ -107,7 +107,7 @@ void DrawSnapSectorAndGuides(
                 MakeMeshVertex(RingPoint(center, u, v, radius * 0.96f, a0), norm, sectorCol),
                 MakeMeshVertex(RingPoint(center, u, v, radius * 0.96f, a1), norm, sectorCol));
         }
-        batch.FlushTriangles(DX_NONE_GRAPH, TRUE, 82);
+        batch.FlushTriangles(false, 82);
     }
 
     batch.Clear();
@@ -120,7 +120,7 @@ void DrawSnapSectorAndGuides(
         camPos, worldPerPx * 1.5f, MakeColorU8(120, 240, 255, 255));
     AppendBillboardDiamond(batch, RingPoint(center, u, v, radius, liveAngle),
         camPos, worldPerPx * 5.5f, MakeColorU8(120, 240, 255, 255));
-    batch.FlushTriangles(DX_NONE_GRAPH, TRUE, 255);
+    batch.FlushTriangles(false, 255);
 }
 
 } // namespace
@@ -145,7 +145,7 @@ void Draw(const Vec3& center, float radius, const Vec3& cameraPos, const RotateG
         cameraPos, worldPerPx * 1.4f, MakeColorU8(85, 240, 125, 255));
     AppendRibbonSegment(batch, center + Vec3(0.0f, 0.0f, -axisLen), center + Vec3(0.0f, 0.0f, axisLen),
         cameraPos, worldPerPx * 1.4f, MakeColorU8(90, 175, 255, 255));
-    batch.FlushTriangles(DX_NONE_GRAPH, TRUE, 115);
+    batch.FlushTriangles(false, 115);
 
     constexpr RotateAxis kAxes[3] = { RotateAxis::X, RotateAxis::Y, RotateAxis::Z };
     const ColorU8 white = MakeColorU8(250, 252, 255, 255);
@@ -175,7 +175,7 @@ void Draw(const Vec3& center, float radius, const Vec3& cameraPos, const RotateG
                 AppendBillboardDiamond(batch, kp, cameraPos, knobOuter, white);
                 AppendBillboardDiamond(batch, kp, cameraPos, knobInner, col);
             }
-            batch.FlushTriangles(DX_NONE_GRAPH, TRUE, alpha);
+            batch.FlushTriangles(false, alpha);
         }
     }
 
