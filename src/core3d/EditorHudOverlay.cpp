@@ -5,6 +5,7 @@
 
 #include "core3d/ImGuiWidgets.h"
 #include "core3d/VoxelEditor3D.h"
+#include <algorithm>
 #include <imgui.h>
 
 namespace Core3D {
@@ -16,12 +17,22 @@ void RenderHudOverlay(
     const HudOverlayConfig& config) {
 
     const char* windowTitle = (config.title && config.title[0] != '\0') ? config.title : "操作ヘルプ";
+    const ImVec2 displaySize = ImGui::GetIO().DisplaySize;
+    const float maxHudWidth = (displaySize.x > 0.0f)
+        ? (std::max)(ImGuiWidgets::Scaled(320.0f), displaySize.x * 0.56f)
+        : ImGuiWidgets::Scaled(720.0f);
+    const float maxHudHeight = (displaySize.y > 0.0f)
+        ? (std::max)(ImGuiWidgets::Scaled(180.0f), displaySize.y * 0.65f)
+        : ImGuiWidgets::Scaled(480.0f);
+    ImGui::SetNextWindowSizeConstraints(ImVec2(0.0f, 0.0f), ImVec2(maxHudWidth, maxHudHeight));
     ImGuiWidgets::DrawEditorPanel(
         windowTitle,
-        ImVec2(10.0f, topOffsetY),
+        ImVec2(ImGuiWidgets::Scaled(10.0f), topOffsetY),
         ImVec2(0.0f, 0.0f),
         ImGuiWindowFlags_AlwaysAutoResize,
         [&]() {
+            const float wrapPosX = (std::max)(ImGuiWidgets::Scaled(200.0f), maxHudWidth - ImGui::GetStyle().WindowPadding.x * 2.0f);
+            ImGui::PushTextWrapPos(wrapPosX);
             const ImVec4 accentColor(0.63f, 0.86f, 1.0f, 1.0f);
             ImGui::TextColored(accentColor, "ツール: %s", ToolModeToDisplayName(editor.GetToolMode()));
             if (editor.GetToolMode() == VoxelToolMode::Fill) {
@@ -57,6 +68,7 @@ void RenderHudOverlay(
                 stats.drawCalls,
                 stats.totalLights,
                 lightLabel);
+            ImGui::PopTextWrapPos();
         });
 }
 

@@ -19,7 +19,8 @@
   - Fill 範囲・形状操作: `VoxelEditorFillOps.cpp`
   - クリップボード操作（コピー・切取・貼付）: `VoxelEditorClipboard.cpp`
   - シーン操作・一括置換（デモ・全消去・JSON・モデル登録・ブロック置換）: `VoxelEditorBulkOps.cpp`
-  - ワークスペース UI 統括・モード切替タブバー: `WorkspaceUI.h` / `.cpp`
+  - ワークスペース UI 統括・モード切替タブバー・UI 表示設定ポップアップ: `WorkspaceUI.h` / `.cpp`
+  - UI スケール・文字サイズ設定モデル・JSON 永続化: `UiScaleSettings.h` / `.cpp`
   - 汎用 ImGui ウィジェット・キャッシュ付カテゴリ一覧: `ImGuiWidgets.h` / `.cpp`
   - 共通ツールパネルセクション: `EditorPanelSections.h` / `.cpp`
   - モード非依存 HUD オーバーレイ: `EditorHudOverlay.h` / `.cpp`

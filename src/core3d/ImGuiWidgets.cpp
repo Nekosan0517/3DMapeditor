@@ -3,20 +3,38 @@
 #endif
 #include "core3d/ImGuiWidgets.h"
 
+#include "core3d/ImGuiManager.h"
 #include <algorithm>
 #include <cstdio>
 #include <cstring>
 #include <map>
+#include <unordered_map>
 
 namespace Core3D {
 namespace ImGuiWidgets {
 
 namespace {
 
-constexpr float kRightPanelWidth = 380.0f;
-constexpr float kRightPanelMargin = 10.0f;
-constexpr float kRightPanelMinHeight = 400.0f;
-constexpr float kRightPanelFallbackHeight = 640.0f;
+constexpr float kBaseRightPanelWidth = 380.0f;
+constexpr float kBaseRightPanelMargin = 10.0f;
+constexpr float kBaseRightPanelMinHeight = 320.0f;
+constexpr float kBaseRightPanelFallbackHeight = 640.0f;
+constexpr float kMaxRightPanelScreenRatio = 0.48f;
+
+ImGuiCond ResolvePanelLayoutCond(const char* title) {
+    static std::unordered_map<std::string, uint64_t> s_appliedRevisions;
+    const uint64_t currentRev = ImGuiManager::GetLayoutRevision();
+    auto& lastRev = s_appliedRevisions[title ? title : ""];
+    if (lastRev == 0) {
+        lastRev = currentRev;
+        return ImGuiCond_FirstUseEver;
+    }
+    if (lastRev != currentRev) {
+        lastRev = currentRev;
+        return ImGuiCond_Always;
+    }
+    return ImGuiCond_FirstUseEver;
+}
 
 void RebuildCategorizedCache(
     const BlockRegistry& registry,
@@ -50,6 +68,35 @@ void RebuildCategorizedCache(
 
 } // namespace
 
+float GetUiScale() {
+    return ImGuiManager::GetUiScale();
+}
+
+float GetEffectiveLayoutScale() {
+    const UiScaleSettings settings = ImGuiManager::GetUiSettings();
+    const float fontRatio = settings.EffectiveFontSizePx() / UiScaleSettings::kDefaultFontSizePx;
+    return (std::max)(settings.uiScale, fontRatio);
+}
+
+float Scaled(float basePx) {
+    return basePx * GetUiScale();
+}
+
+ImVec2 ScaledVec2(float baseX, float baseY) {
+    const float s = GetUiScale();
+    return ImVec2(baseX * s, baseY * s);
+}
+
+float CalcGridButtonWidth(int columns, float minWidthPx) {
+    if (columns <= 1) {
+        return -1.0f;
+    }
+    const float spacing = ImGui::GetStyle().ItemSpacing.x;
+    const float avail = ImGui::GetContentRegionAvail().x;
+    const float width = (avail - spacing * static_cast<float>(columns - 1)) / static_cast<float>(columns);
+    return (std::max)(width, Scaled(minWidthPx));
+}
+
 bool DrawHighlightButton(
     const char* label,
     bool active,
@@ -81,9 +128,10 @@ void DrawEditorPanel(
     ImGuiWindowFlags flags,
     const std::function<void()>& drawBody) {
 
-    ImGui::SetNextWindowPos(defaultPos, ImGuiCond_FirstUseEver);
+    const ImGuiCond layoutCond = ResolvePanelLayoutCond(title);
+    ImGui::SetNextWindowPos(defaultPos, layoutCond);
     if (defaultSize.x > 0.0f && defaultSize.y > 0.0f) {
-        ImGui::SetNextWindowSize(defaultSize, ImGuiCond_FirstUseEver);
+        ImGui::SetNextWindowSize(defaultSize, layoutCond);
     }
 
     if (ImGui::Begin(title, nullptr, flags)) {
@@ -101,12 +149,20 @@ void DrawRightToolsPanel(
     float topOffsetY,
     const std::function<void()>& drawBody) {
 
-    const float panelHeight = static_cast<float>(screenHeight) - topOffsetY - kRightPanelMargin;
-    const float resolvedHeight = (panelHeight > kRightPanelMinHeight) ? panelHeight : kRightPanelFallbackHeight;
+    const float margin = Scaled(kBaseRightPanelMargin);
+    const float desiredWidth = kBaseRightPanelWidth * GetEffectiveLayoutScale();
+    const float maxAllowedWidth = (std::max)(260.0f, static_cast<float>(screenWidth) * kMaxRightPanelScreenRatio);
+    const float panelWidth = std::clamp(desiredWidth, 260.0f, maxAllowedWidth);
+
+    const float panelHeight = static_cast<float>(screenHeight) - topOffsetY - margin;
+    const float minHeight = Scaled(kBaseRightPanelMinHeight);
+    const float fallbackHeight = (std::min)(static_cast<float>(screenHeight) - topOffsetY - margin, Scaled(kBaseRightPanelFallbackHeight));
+    const float resolvedHeight = (panelHeight > minHeight) ? panelHeight : (std::max)(180.0f, fallbackHeight);
+
     DrawEditorPanel(
         title,
-        ImVec2(static_cast<float>(screenWidth) - (kRightPanelWidth + kRightPanelMargin), topOffsetY),
-        ImVec2(kRightPanelWidth, resolvedHeight),
+        ImVec2(static_cast<float>(screenWidth) - (panelWidth + margin), topOffsetY),
+        ImVec2(panelWidth, resolvedHeight),
         ImGuiWindowFlags_None,
         drawBody);
 }
@@ -151,7 +207,8 @@ BlockRowResult DrawBlockDefinitionRow(
     BlockRowResult result{};
     const bool hasAction = (actionLabel != nullptr);
     ImGui::PushID(pushId);
-    ImGui::ColorButton("##swatch", ToImVec4(def.color), ImGuiColorEditFlags_NoTooltip, ImVec2(14.0f, 14.0f));
+    const float swatchSize = ImGui::GetTextLineHeight();
+    ImGui::ColorButton("##swatch", ToImVec4(def.color), ImGuiColorEditFlags_NoTooltip, ImVec2(swatchSize, swatchSize));
     ImGui::SameLine();
 
     const bool isUserModel = (def.sourceKind == BlockSourceKind::UserModel);
@@ -177,8 +234,14 @@ BlockRowResult DrawBlockDefinitionRow(
         labelPtr = labelBuf;
     }
 
-    const float rowWidth = hasAction ? (ImGui::GetContentRegionAvail().x - 52.0f) : 0.0f;
-    if (ImGui::Selectable(labelPtr, selected, 0, ImVec2((rowWidth > 40.0f ? rowWidth : 0.0f), 0.0f))) {
+    float rowWidth = 0.0f;
+    if (hasAction) {
+        const ImGuiStyle& style = ImGui::GetStyle();
+        const float actionReserve = ImGui::CalcTextSize(actionLabel).x + style.FramePadding.x * 2.0f + style.ItemSpacing.x + 2.0f;
+        rowWidth = ImGui::GetContentRegionAvail().x - actionReserve;
+    }
+    const float minSelectableWidth = Scaled(40.0f);
+    if (ImGui::Selectable(labelPtr, selected, 0, ImVec2((rowWidth > minSelectableWidth ? rowWidth : 0.0f), 0.0f))) {
         result.selected = true;
     }
 

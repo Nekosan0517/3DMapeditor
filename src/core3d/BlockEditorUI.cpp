@@ -94,9 +94,10 @@ void DrawBlockRegistrationSection(
     static constexpr const char* kFpLabels[] = {
         "1x1x1", "1x2x1", "2x1x2", "2x2x2", "2x2x4", "4x4x4"
     };
+    const float fpBtnW = ImGuiWidgets::CalcGridButtonWidth(3);
     for (int i = 0; i < 6; ++i) {
         if (i > 0 && i != 3) ImGui::SameLine();
-        if (ImGuiWidgets::DrawHighlightButton(kFpLabels[i], curFp == kFpPresets[i], kActiveResolutionColor, ImVec2(92.0f, 0.0f))) {
+        if (ImGuiWidgets::DrawHighlightButton(kFpLabels[i], curFp == kFpPresets[i], kActiveResolutionColor, ImVec2(fpBtnW, 0.0f))) {
             session.ChangeFootprint(kFpPresets[i]);
         }
     }
@@ -109,10 +110,11 @@ void DrawBlockRegistrationSection(
         currentRes * static_cast<int>(curFp.z));
     static constexpr std::array<int, 3> kResolutions = { 8, 16, 32 };
     static constexpr std::array<const char*, 3> kResolutionLabels = { "8", "16", "32" };
+    const float resBtnW = ImGuiWidgets::CalcGridButtonWidth(3);
     for (size_t i = 0; i < kResolutions.size(); ++i) {
         if (i > 0) ImGui::SameLine();
         const int res = kResolutions[i];
-        if (ImGuiWidgets::DrawHighlightButton(kResolutionLabels[i], currentRes == res, kActiveResolutionColor, ImVec2(60.0f, 0.0f))) {
+        if (ImGuiWidgets::DrawHighlightButton(kResolutionLabels[i], currentRes == res, kActiveResolutionColor, ImVec2(resBtnW, 0.0f))) {
             session.ChangeResolution(res);
         }
     }
@@ -135,13 +137,14 @@ void DrawBlockRegistrationSection(
             "個別発光セル: %zu 個（セル単位で発光・照射）", emissiveCellCount);
     }
     if (light.enabled || emissiveCellCount > 0) {
-        ImGui::Indent(12.0f);
+        const float indent = ImGuiWidgets::Scaled(12.0f);
+        ImGui::Indent(indent);
         if (light.enabled) {
             ImGuiWidgets::ColorEditRgb("発光色", light.color);
         }
         ImGui::SliderFloat("明るさ", &light.intensity, BlockLightSpec::kMinIntensity, BlockLightSpec::kMaxIntensity, "%.2f");
         ImGui::SliderFloat("到達範囲", &light.range, BlockLightSpec::kMinRange, BlockLightSpec::kMaxRange, "%.1f ブロック");
-        ImGui::Unindent(12.0f);
+        ImGui::Unindent(indent);
     }
 
     ImGui::TextDisabled("保存先: %s", session.BuildPreviewRelativeSavePath().c_str());
@@ -173,11 +176,12 @@ void DrawColorPaletteSection(VoxelEditor3D& editor) {
         {  95, 175,  85 }, {  52, 125,  62 }, {  75, 155, 225 }, {  55,  90, 185 },
         { 225,  82,  75 }, { 235, 155,  65 }, { 240, 220,  85 }, { 175,  95, 215 }
     }};
+    const float swatchSize = (std::min)(ImGuiWidgets::Scaled(28.0f), ImGuiWidgets::CalcGridButtonWidth(8, 16.0f));
     for (size_t i = 0; i < kPresetColors.size(); ++i) {
         if (i % 8 != 0) ImGui::SameLine();
         const auto& c = kPresetColors[i];
         ImGui::PushID(static_cast<int>(i));
-        if (ImGui::ColorButton("##preset", ImGuiWidgets::ToImVec4(c), ImGuiColorEditFlags_NoTooltip, ImVec2(24.0f, 24.0f))) {
+        if (ImGui::ColorButton("##preset", ImGuiWidgets::ToImVec4(c), ImGuiColorEditFlags_NoTooltip, ImVec2(swatchSize, swatchSize))) {
             editor.PaintSelectedBlocks(c);
         }
         ImGui::PopID();
@@ -247,12 +251,13 @@ void DrawOverwriteConfirmModal(BlockEditorSession& session) {
         ImGui::Text("同名のブロックファイルが既に存在します。上書きしますか？");
         ImGui::TextColored(ImVec4(1.0f, 0.85f, 0.45f, 1.0f), "%s", session.GetPendingOverwriteTarget().c_str());
         ImGui::Separator();
-        if (ImGuiWidgets::DrawHighlightButton("上書きして登録", true, kOverwriteButtonColor, ImVec2(140.0f, 0.0f))) {
+        const float layoutScale = ImGuiWidgets::GetEffectiveLayoutScale();
+        if (ImGuiWidgets::DrawHighlightButton("上書きして登録", true, kOverwriteButtonColor, ImVec2(140.0f * layoutScale, 0.0f))) {
             session.ConfirmOverwriteSave();
             ImGui::CloseCurrentPopup();
         }
         ImGui::SameLine();
-        if (ImGui::Button("キャンセル", ImVec2(120.0f, 0.0f))) {
+        if (ImGui::Button("キャンセル", ImVec2(120.0f * layoutScale, 0.0f))) {
             session.CancelOverwriteSave();
             ImGui::CloseCurrentPopup();
         }

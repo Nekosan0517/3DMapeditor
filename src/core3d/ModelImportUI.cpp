@@ -39,7 +39,7 @@ void DrawGizmoModeButtons(ModelImportSession& session, float btnWidth, const cha
 }
 
 void RenderPreviewHud(ModelImportSession& session, float topOffsetY) {
-    ImGui::SetNextWindowPos(ImVec2(10.0f, topOffsetY), ImGuiCond_Always);
+    ImGui::SetNextWindowPos(ImVec2(ImGuiWidgets::Scaled(10.0f), topOffsetY), ImGuiCond_Always);
     ImGui::SetNextWindowBgAlpha(0.78f);
     const ImGuiWindowFlags flags =
         ImGuiWindowFlags_NoDecoration |
@@ -55,8 +55,8 @@ void RenderPreviewHud(ModelImportSession& session, float topOffsetY) {
             ? "3Dモデル配置・サイズ調整プレビュー"
             : "3Dモデル読込プレビュー";
         ImGui::Text("%s [%s ブロック]", title, fpLabel.c_str());
-        ImGui::SameLine(0.0f, 16.0f);
-        DrawGizmoModeButtons(session, 82.0f, "HudGizmo");
+        ImGui::SameLine(0.0f, ImGuiWidgets::Scaled(14.0f));
+        DrawGizmoModeButtons(session, 0.0f, "HudGizmo");
         ImGui::Separator();
         ImGui::Text("ギズモ: 左ドラッグ 無限段階調整 | 右クリック/Esc ドラッグ戻し | W 移動 / E 回転 / Q 非表示");
         ImGui::Text("カメラ: 右ドラッグ 回転 | 中ドラッグ 移動 | ホイール 拡大縮小 | R 視点リセット | Esc 閉じる");
@@ -159,10 +159,11 @@ void DrawFootprintSection(ModelImportSession& session) {
     static constexpr const char* kFpLabels[] = {
         "1x1x1", "1x2x1", "2x1x2", "2x2x2", "2x2x4", "4x4x4"
     };
+    const float fpBtnW = ImGuiWidgets::CalcGridButtonWidth(3);
     for (int i = 0; i < 6; ++i) {
         if (i > 0 && i != 3) ImGui::SameLine();
         const bool selected = (cur == kFpPresets[i]);
-        if (ImGuiWidgets::DrawHighlightButton(kFpLabels[i], selected, kGizmoActiveColor, ImVec2(92.0f, 0.0f))) {
+        if (ImGuiWidgets::DrawHighlightButton(kFpLabels[i], selected, kGizmoActiveColor, ImVec2(fpBtnW, 0.0f))) {
             session.SetFootprint(kFpPresets[i], autoRefitOnResize);
         }
     }
@@ -217,11 +218,12 @@ void DrawScaleSection(ModelImportSession& session) {
     static constexpr const char* kPresetLabels[] = {
         "0.5ブロック", "1ブロック", "2ブロック", "3ブロック", "4ブロック", "8ブロック"
     };
+    const float presetBtnW = ImGuiWidgets::CalcGridButtonWidth(3);
     for (int i = 0; i < 6; ++i) {
         if (i > 0 && i != 3) {
             ImGui::SameLine();
         }
-        if (ImGui::Button(kPresetLabels[i], ImVec2(92.0f, 0.0f))) {
+        if (ImGui::Button(kPresetLabels[i], ImVec2(presetBtnW, 0.0f))) {
             session.FitMaxDimensionTo(kPresets[i]);
         }
     }
@@ -246,15 +248,16 @@ void DrawPositionSection(ModelImportSession& session) {
     }
 
     ImGui::TextDisabled("高さ合わせ (Y):");
-    if (ImGui::Button("底面合わせ", ImVec2(92.0f, 0.0f))) {
+    const float alignBtnW = ImGuiWidgets::CalcGridButtonWidth(3);
+    if (ImGui::Button("底面合わせ", ImVec2(alignBtnW, 0.0f))) {
         session.AlignToSlot(ModelPlacement::kAlignKeep, -1, ModelPlacement::kAlignKeep);
     }
     ImGui::SameLine();
-    if (ImGui::Button("Y中央", ImVec2(92.0f, 0.0f))) {
+    if (ImGui::Button("Y中央", ImVec2(alignBtnW, 0.0f))) {
         session.AlignToSlot(ModelPlacement::kAlignKeep, 0, ModelPlacement::kAlignKeep);
     }
     ImGui::SameLine();
-    if (ImGui::Button("上面合わせ", ImVec2(92.0f, 0.0f))) {
+    if (ImGui::Button("上面合わせ", ImVec2(alignBtnW, 0.0f))) {
         session.AlignToSlot(ModelPlacement::kAlignKeep, 1, ModelPlacement::kAlignKeep);
     }
 
@@ -271,7 +274,7 @@ void DrawPositionSection(ModelImportSession& session) {
             if (col > 0) {
                 ImGui::SameLine();
             }
-            if (ImGui::Button(labels[row][col], ImVec2(92.0f, 0.0f))) {
+            if (ImGui::Button(labels[row][col], ImVec2(alignBtnW, 0.0f))) {
                 session.AlignToSlot(xSlots[col], ModelPlacement::kAlignKeep, zSlots[row]);
             }
         }
@@ -288,7 +291,7 @@ void DrawRotationSection(ModelImportSession& session) {
         ImGui::PushID(axisName);
         ImGui::AlignTextToFramePadding();
         ImGui::Text("%s:", axisName);
-        ImGui::SameLine(28.0f);
+        ImGui::SameLine(ImGui::CalcTextSize("X:").x + ImGui::GetStyle().ItemSpacing.x + ImGuiWidgets::Scaled(8.0f));
         if (ImGui::SmallButton("-90°")) {
             deg -= 90.0f;
             t = ModelPlacement::Sanitize(t);
@@ -353,14 +356,16 @@ void Render(
         const char* confirmLabel = session.IsEditingExistingBlock()
             ? "変更を適用"
             : "この設定で登録";
-        if (ImGuiWidgets::DrawHighlightButton(confirmLabel, true, kConfirmBtnColor, ImVec2(146.0f, 30.0f))) {
+        const float actionW = ImGuiWidgets::CalcGridButtonWidth(2);
+        const float actionH = ImGui::GetFrameHeight() + ImGuiWidgets::Scaled(6.0f);
+        if (ImGuiWidgets::DrawHighlightButton(confirmLabel, true, kConfirmBtnColor, ImVec2(actionW, actionH))) {
             if (callbacks.onConfirm) {
                 callbacks.onConfirm();
             }
             return;
         }
         ImGui::SameLine();
-        if (ImGuiWidgets::DrawHighlightButton("キャンセル", true, kCancelBtnColor, ImVec2(130.0f, 30.0f))) {
+        if (ImGuiWidgets::DrawHighlightButton("キャンセル", true, kCancelBtnColor, ImVec2(actionW, actionH))) {
             if (callbacks.onCancel) {
                 callbacks.onCancel();
             }
@@ -369,7 +374,7 @@ void Render(
 
         ImGui::Separator();
         ImGui::TextDisabled("3Dギズモ（無限段階）:");
-        DrawGizmoModeButtons(session, 92.0f, "PanelGizmo");
+        DrawGizmoModeButtons(session, ImGuiWidgets::CalcGridButtonWidth(3), "PanelGizmo");
         ImGui::Separator();
         DrawModelInfoSection(session);
         DrawFootprintSection(session);

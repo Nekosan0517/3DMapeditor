@@ -79,11 +79,12 @@ void DrawBlockSelectorCombo(
     if (currentDef) {
         char swatchId[64];
         std::snprintf(swatchId, sizeof(swatchId), "##swatch%s", comboId);
+        const float swatchSize = ImGui::GetFrameHeight();
         ImGui::ColorButton(
             swatchId,
             ImGuiWidgets::ToImVec4(currentDef->color),
             ImGuiColorEditFlags_NoTooltip | ImGuiColorEditFlags_NoDragDrop,
-            ImVec2(18.0f, 18.0f));
+            ImVec2(swatchSize, swatchSize));
         ImGui::SameLine();
     }
 
@@ -94,11 +95,12 @@ void DrawBlockSelectorCombo(
             const BlockDefinition& def = defs[i];
             const bool isSelected = (def.id == selectedBlockId);
             ImGui::PushID(static_cast<int>(i));
+            const float optSwatch = ImGui::GetTextLineHeight();
             ImGui::ColorButton(
                 "##optSwatch",
                 ImGuiWidgets::ToImVec4(def.color),
                 ImGuiColorEditFlags_NoTooltip | ImGuiColorEditFlags_NoDragDrop,
-                ImVec2(14.0f, 14.0f));
+                ImVec2(optSwatch, optSwatch));
             ImGui::SameLine();
             const std::string optionLabel = FormatBlockOptionLabel(def);
             if (ImGui::Selectable(optionLabel.c_str(), isSelected)) {

@@ -31,7 +31,8 @@
 | ブロック編集 ImGui パネル（登録/保存・カラー・再編集・上書き確認モーダル） | `BlockEditorUI.h` / `.cpp` | `BlockEditorSession.h`, `ImGuiWidgets.h`, `EditorPanelSections.h` | [`editor`](index/editor.md) |
 | 3Dモデル読込・マルチブロック配置プレビュー（セッション・3D枠描画・設定 UI） | `ModelImportSession.h` / `.cpp`, `ModelImportPreviewDraw.h` / `.cpp`, `ModelImportUI.h` / `.cpp` | `ModelPlacement.h`, `ModelTransformGizmo.h`, `ModelRenderer.h`, `Camera3D.h`, `EditorWorkspace.h` | [`rendering_app`](index/rendering_app.md) |
 | 3Dモデル配置用 無限段階ギズモ（平行移動3軸/3平面・連続回転リング・描画） | `ModelTransformGizmo.h` / `.cpp`, `ModelTransformGizmoRotate.cpp`, `ModelTransformGizmoDraw.cpp` | `ModelPlacement.h`, `Camera3D.h`, `RenderUtil3D.h` | [`rendering_app`](index/rendering_app.md) |
-| ImGui (SDL3 + SDL_GPU3) 初期化・イベント・2フェーズ描画・日本語フォント管理 | `ImGuiManager.h` / `.cpp` | `GpuDevice.h`, `src/app/Win.cpp` | [`editor`](index/editor.md) |
+| ImGui (SDL3 + SDL_GPU3) 初期化・イベント・2フェーズ描画・日本語フォント・UIスケール管理 | `ImGuiManager.h` / `.cpp` | `GpuDevice.h`, `UiScaleSettings.h`, `src/app/Win.cpp` | [`editor`](index/editor.md) |
+| UI スケール・文字サイズ設定モデル・JSON 永続化 (`editor_ui_settings.json`) | `UiScaleSettings.h` / `.cpp` | `JsonFileIO.h`, `PathUtils.h`, `ImGuiManager.h` | [`editor`](index/editor.md) |
 | 複数選択・3D範囲ボックス (`VoxelSelection`) | `VoxelSelection.h` / `.cpp` | `VoxelBounds.h`, `VoxelMap.h` | [`voxel_core`](index/voxel_core.md) |
 | 整数3D境界ボックス (`VoxelBounds`・GPU非依存) | `VoxelBounds.h` / `.cpp` | `VoxelTypes.h` | [`voxel_core`](index/voxel_core.md) |
 | Undo/Redo 履歴 (`IVoxelCommand`, `VoxelBatchCommand`, `VoxelHistory`) | `VoxelHistory.h` / `.cpp` | `VoxelMap.h` | [`voxel_core`](index/voxel_core.md) |

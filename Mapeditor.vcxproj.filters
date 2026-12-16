@@ -111,6 +111,9 @@
     <ClCompile Include="src\core3d\RenderUtil3D.cpp">
       <Filter>src\core3d</Filter>
     </ClCompile>
+    <ClCompile Include="src\core3d\UiScaleSettings.cpp">
+      <Filter>src\core3d</Filter>
+    </ClCompile>
     <ClCompile Include="src\core3d\UserBlockManager.cpp">
       <Filter>src\core3d</Filter>
     </ClCompile>
@@ -327,6 +330,9 @@
       <Filter>src\core3d</Filter>
     </ClInclude>
     <ClInclude Include="src\core3d\RenderUtil3D.h">
+      <Filter>src\core3d</Filter>
+    </ClInclude>
+    <ClInclude Include="src\core3d\UiScaleSettings.h">
       <Filter>src\core3d</Filter>
     </ClInclude>
     <ClInclude Include="src\core3d\UserBlockManager.h">

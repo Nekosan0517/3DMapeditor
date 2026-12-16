@@ -8,14 +8,14 @@ AreSameExistingFile(anon):20, MakeEditBounds(anon):28, BlockEditorSession:42, Sa
 ### `src/core3d/BlockEditorSession.h` (87L)
 class BlockEditorSession:16 (pub:17, priv:58)
 
-### `src/core3d/BlockEditorUI.cpp` (291L)
-struct BlockEditorRegistryCache:24, SyncRegistryCache(anon):32, DrawBlockRegistrationSection(anon):49, DrawColorPaletteSection(anon):161, DrawSavedUserBlocksSection(anon):205, DrawBlockGridSection(anon):227, DrawOverwriteConfirmModal(anon):242, Core3D::BlockEditorUI::RenderBlockToolsWindow:265
+### `src/core3d/BlockEditorUI.cpp` (296L)
+struct BlockEditorRegistryCache:24, SyncRegistryCache(anon):32, DrawBlockRegistrationSection(anon):49, DrawColorPaletteSection(anon):164, DrawSavedUserBlocksSection(anon):209, DrawBlockGridSection(anon):231, DrawOverwriteConfirmModal(anon):246, Core3D::BlockEditorUI::RenderBlockToolsWindow:270
 
 ### `src/core3d/BlockEditorUI.h` (22L)
 ns BlockEditorUI:10, RenderBlockToolsWindow:12
 
-### `src/core3d/EditorHudOverlay.cpp` (64L)
-Core3D::EditorHudOverlay::RenderHudOverlay:13
+### `src/core3d/EditorHudOverlay.cpp` (76L)
+Core3D::EditorHudOverlay::RenderHudOverlay:14
 
 ### `src/core3d/EditorHudOverlay.h` (23L)
 ns EditorHudOverlay:8, struct HudOverlayConfig:10, RenderHudOverlay:16
@@ -38,17 +38,17 @@ EditorWorkspace:10, PopulateMapDemoBlocks:21, GetActiveEditor:25, Update:29, Ren
 ### `src/core3d/EditorWorkspace.h` (72L)
 enum WorkspaceTab:14, class EditorWorkspace:21
 
-### `src/core3d/ImGuiManager.cpp` (166L) [ImGuiManager::]
-LoadJapaneseUiFont(anon):20, Init:57, ProcessEvent:93, BeginFrame:99, EndFrame:108, PrepareDrawData:115, RenderDrawData:125, Shutdown:135, IsInitialized:146, WantCaptureMouse:150, WantCaptureKeyboard:158
+### `src/core3d/ImGuiManager.cpp` (285L) [ImGuiManager::]
+FindJapaneseFontPathUtf8(anon):32, LoadJapaneseUiFont(anon):59, ApplyStyleFromSettings(anon):70, ApplyPendingSettingsBeforeFrame(anon):79, HandleUiScaleShortcuts(anon):103, Init:132, ProcessEvent:177, BeginFrame:185, EndFrame:195, PrepareDrawData:202, RenderDrawData:212, Shutdown:222, IsInitialized:237, WantCaptureMouse:241, WantCaptureKeyboard:249, GetUiSettings:257, GetUiScale:261, GetLayoutRevision:265, RequestUiSettings:269, StepUiScale:275, ResetUiSettings:281
 
-### `src/core3d/ImGuiManager.h` (26L)
-class ImGuiManager:8
+### `src/core3d/ImGuiManager.h` (38L)
+class ImGuiManager:11
 
-### `src/core3d/ImGuiWidgets.cpp` (234L) [Core3D::ImGuiWidgets::]
-RebuildCategorizedCache(anon):21, DrawHighlightButton:53, DrawEditorPanel:77, DrawRightToolsPanel:97, InputUtf8String:114, ColorEditRgb:129, DrawBlockDefinitionRow:145, DrawCategorizedBlockGroups:195
+### `src/core3d/ImGuiWidgets.cpp` (297L) [Core3D::ImGuiWidgets::]
+ResolvePanelLayoutCond(anon):24, RebuildCategorizedCache(anon):39, GetUiScale:71, GetEffectiveLayoutScale:75, Scaled:81, ScaledVec2:85, CalcGridButtonWidth:90, DrawHighlightButton:100, DrawEditorPanel:124, DrawRightToolsPanel:145, InputUtf8String:170, ColorEditRgb:185, DrawBlockDefinitionRow:201, DrawCategorizedBlockGroups:258
 
-### `src/core3d/ImGuiWidgets.h` (85L)
-ns ImGuiWidgets:13, struct CategorizedBlockGroup:15, struct CategorizedBlockCache:21, struct BlockRowResult:28, ToImVec4:33, DrawHighlightButton:42, DrawEditorPanel:48, DrawRightToolsPanel:56, InputUtf8String:63, ColorEditRgb:66, DrawBlockDefinitionRow:69, DrawCategorizedBlockGroups:77
+### `src/core3d/ImGuiWidgets.h` (92L)
+ns ImGuiWidgets:13, struct CategorizedBlockGroup:15, struct CategorizedBlockCache:21, struct BlockRowResult:28, ToImVec4:33, GetUiScale:42, GetEffectiveLayoutScale:43, Scaled:44, ScaledVec2:45, CalcGridButtonWidth:46, DrawHighlightButton:49, DrawEditorPanel:55, DrawRightToolsPanel:63, InputUtf8String:70, ColorEditRgb:73, DrawBlockDefinitionRow:76, DrawCategorizedBlockGroups:84
 
 ### `src/core3d/VoxelEditor3D.cpp` (193L) [VoxelEditor3D::]
 Core3D::ToolModeToDisplayName:11, Core3D::FillStepToDisplayName:24, VoxelEditor3D:34, Update:39, UpdateHoverTarget:101, GetCurrentGridCursorCoord:180
@@ -95,8 +95,8 @@ struct MapPaletteCache:22, SyncPaletteCache(anon):31, DrawPaletteRow(anon):58, D
 ### `src/core3d/VoxelEditorUI.h` (31L)
 struct MapEditorUICallbacks:9, ns VoxelEditorUI:19, RenderToolsWindow:21
 
-### `src/core3d/WorkspaceUI.cpp` (156L)
-RenderWorkspaceTabBar(anon):36, Core3D::WorkspaceUI::Render:85
+### `src/core3d/WorkspaceUI.cpp` (311L)
+DrawUiScalePopupContent(anon):38, DrawTopBarScaleControls(anon):117, RenderWorkspaceTabBar(anon):175, Core3D::WorkspaceUI::Render:239
 
 ### `src/core3d/WorkspaceUI.h` (20L)
 ns WorkspaceUI:10, Render:12
