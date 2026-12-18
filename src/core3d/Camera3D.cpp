@@ -40,6 +40,14 @@ void Camera3D::ResetTo(const Vec3& target, float distance) {
     m_distance = std::clamp(distance, kMinDistance, kMaxDistance);
 }
 
+void Camera3D::SetOrbitView(const Vec3& target, float yawRad, float pitchRad, float distance) {
+    m_target = target;
+    m_focusTarget.reset();
+    m_yaw = yawRad;
+    m_pitch = std::clamp(pitchRad, kMinPitch, kMaxPitch);
+    m_distance = std::clamp(distance, kMinDistance, kMaxDistance);
+}
+
 void Camera3D::FocusOn(const Vec3& newTarget) {
     const Vec3 delta = newTarget - m_target;
     if (VecLengthSq(delta) <= kFocusSnapEpsilonSq) {

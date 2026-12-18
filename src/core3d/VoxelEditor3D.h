@@ -100,6 +100,8 @@ public:
 
     VoxelMap& GetMap() { return m_voxelMap; }
     const VoxelMap& GetMap() const { return m_voxelMap; }
+    Camera3D& GetCamera() { return m_camera; }
+    const Camera3D& GetCamera() const { return m_camera; }
     const BlockRegistry& GetRegistry() const { return m_registry; }
     const VoxelSelection& GetSelection() const { return m_selection; }
     const VoxelHistory& GetHistory() const { return m_history; }

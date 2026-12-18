@@ -53,8 +53,8 @@ ns ImGuiWidgets:13, struct CategorizedBlockGroup:15, struct CategorizedBlockCach
 ### `src/core3d/VoxelEditor3D.cpp` (193L) [VoxelEditor3D::]
 Core3D::ToolModeToDisplayName:11, Core3D::FillStepToDisplayName:24, VoxelEditor3D:34, Update:39, UpdateHoverTarget:101, GetCurrentGridCursorCoord:180
 
-### `src/core3d/VoxelEditor3D.h` (263L)
-class VoxelEditor3D:25 (pub:26, priv:142)
+### `src/core3d/VoxelEditor3D.h` (265L)
+class VoxelEditor3D:25 (pub:26, priv:144)
 
 ### `src/core3d/VoxelEditorActions.cpp` (315L) [VoxelEditor3D::]
 MakePlacementTemplateBlock:14, PlaceBlockAt:43, RemoveBlockAt:85, DeleteSelectedBlocks:105, RotateBlockAt:119, RotateSelectedBlocks:159, MoveSelectedBlocks:212, FocusCameraOnSelection:263, SelectBlockAt:270, ToggleBlockSelectionAt:288, ClearSelection:304

@@ -11,8 +11,14 @@ Utf8FilterToWide(anon):16, struct DialogFilterSpec:35, BuildFilterSpec(anon):46,
 ### `src/app/FileDialog.h` (16L)
 enum FileDialogKind:7, ns FileDialog:12, Show:14
 
-### `src/app/Win.cpp` (180L)
-WinMain:23
+### `src/app/Win.cpp` (207L)
+WinMain:28
+
+### `src/core3d/BlockEditorAutomation.cpp` (378L) [BlockEditorAutomation::]
+ParseCameraCue(anon):27, LoadFromFile:41, Start:116, Update:146, ApplyCameraCue:221, PlaceVoxelBatch:232, FinishScript:254, PushLog:275, RenderMonitorWindow:282
+
+### `src/core3d/BlockEditorAutomation.h` (88L)
+struct AutomationCameraCue:14, struct AutomationVoxelOp:20, struct AutomationStep:26, class BlockEditorAutomation:35 (pub:36, priv:46)
 
 ### `src/core3d/BlockVisualResolver.cpp` (125L) [Core3D::]
 ResolveByBlockId(anon):10, ResolveBlockColor:49, ResolveBlockModelPath:59, ResolveBlockVisualRef:72, ResolveBlockVisual:115
@@ -20,10 +26,10 @@ ResolveByBlockId(anon):10, ResolveBlockColor:49, ResolveBlockModelPath:59, Resol
 ### `src/core3d/BlockVisualResolver.h` (65L)
 ns OrientationArrowLayout:15, struct ResolvedBlockVisual:26, ResolveBlockColor:41, ResolveBlockModelPath:47, ResolveBlockVisualRef:51, ResolveBlockVisual:59
 
-### `src/core3d/Camera3D.cpp` (210L) [Camera3D::]
-Camera3D:27, Reset:31, ResetTo:35, FocusOn:43, UpdateFocusTransition:53, ResetInputAnchor:67, SetViewportSize:71, SyncViewportSize:78, Update:86, GetPosition:145, GetViewMatrix:158, GetProjMatrix:162, GetViewProjMatrix:169, GetFrustumPlanes:173, ProjectWorldToScreen:177, ScreenToRay:191, IsAabbVisible:206
+### `src/core3d/Camera3D.cpp` (218L) [Camera3D::]
+Camera3D:27, Reset:31, ResetTo:35, SetOrbitView:43, FocusOn:51, UpdateFocusTransition:61, ResetInputAnchor:75, SetViewportSize:79, SyncViewportSize:86, Update:94, GetPosition:153, GetViewMatrix:166, GetProjMatrix:170, GetViewProjMatrix:177, GetFrustumPlanes:181, ProjectWorldToScreen:185, ScreenToRay:199, IsAabbVisible:214
 
-### `src/core3d/Camera3D.h` (69L)
+### `src/core3d/Camera3D.h` (70L)
 struct Ray3D:10, class Camera3D:16
 
 ### `src/core3d/EditorKey.h` (53L)

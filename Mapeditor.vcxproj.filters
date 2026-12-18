@@ -18,6 +18,9 @@
     <ClCompile Include="src\app\Win.cpp">
       <Filter>src\app</Filter>
     </ClCompile>
+    <ClCompile Include="src\core3d\BlockEditorAutomation.cpp">
+      <Filter>src\core3d</Filter>
+    </ClCompile>
     <ClCompile Include="src\core3d\BlockEditorSession.cpp">
       <Filter>src\core3d</Filter>
     </ClCompile>
@@ -235,6 +238,9 @@
     </ClInclude>
     <ClInclude Include="src\app\FileDialog.h">
       <Filter>src\app</Filter>
+    </ClInclude>
+    <ClInclude Include="src\core3d\BlockEditorAutomation.h">
+      <Filter>src\core3d</Filter>
     </ClInclude>
     <ClInclude Include="src\core3d\BlockEditorSession.h">
       <Filter>src\core3d</Filter>

@@ -23,6 +23,7 @@ public:
 
     void Reset();
     void ResetTo(const Vec3& target, float distance);
+    void SetOrbitView(const Vec3& target, float yawRad, float pitchRad, float distance);
     void FocusOn(const Vec3& newTarget);
     void ResetInputAnchor();
     void SetViewportSize(int width, int height);

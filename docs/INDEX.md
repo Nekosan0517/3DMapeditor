@@ -10,6 +10,7 @@
 | ワークスペース統括（タブ分離・マップ/ブロック編集統合・自動スキャン連携） | `EditorWorkspace.h` / `.cpp` | `BlockEditorSession.h`, `VoxelEditor3D.h`, `UserBlockManager.h` | [`editor`](index/editor.md) |
 | ワークスペース UI 統括（モード切替タブバー・HUD/パネル振分・単一 ImGui ガード） | `WorkspaceUI.h` / `.cpp` | `EditorWorkspace.h`, `VoxelEditorUI.h`, `BlockEditorUI.h`, `EditorHudOverlay.h` | [`editor`](index/editor.md) |
 | ブロック編集セッション（解像度境界・メタデータ・保存/上書き確認・読込） | `BlockEditorSession.h` / `.cpp` | `VoxelEditor3D.h`, `UserBlockManager.h`, `BlockNameValidator.h`, `VoxelBounds.h` | [`editor`](index/editor.md) |
+| ブロック編集自動実行・操作モニター UI（`--block-script` JSON 段階実行・進捗/RGB/ログ表示） | `BlockEditorAutomation.h` / `.cpp` | `EditorWorkspace.h`, `BlockEditorSession.h`, `Camera3D.h`, `JsonFileIO.h`, `src/app/Win.cpp` | [`editor`](index/editor.md) |
 | エディタ本体（更新・ホバー・ツール状態型） | `VoxelEditor3D.h` / `.cpp`, `VoxelEditorTypes.h` | `EditorInputState.h`, `VoxelEditorState.cpp`, `Camera3D.h` | [`editor`](index/editor.md) |
 | フレーム入力スナップショット（エッジ検知・UI誤爆抑止・`EditorKey`抽象化） | `EditorInputState.h` / `.cpp`, `EditorKey.h` | `PlatformInput.h`, `VoxelEditor3D.cpp`, `VoxelEditorShortcuts.cpp` | [`editor`](index/editor.md) |
 | SDL3 イベント・入力収集（ホイール・フォーカス喪失・リサイズ・スキャンコード） | `PlatformInput.h` / `.cpp` | `EditorInputState.cpp`, `src/app/Win.cpp` | [`rendering_app`](index/rendering_app.md) |

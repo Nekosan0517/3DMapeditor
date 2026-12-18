@@ -102,6 +102,7 @@
   <ItemGroup>
     <ClCompile Include="src\app\FileDialog.cpp" />
     <ClCompile Include="src\app\Win.cpp" />
+    <ClCompile Include="src\core3d\BlockEditorAutomation.cpp" />
     <ClCompile Include="src\core3d\BlockEditorSession.cpp" />
     <ClCompile Include="src\core3d\BlockEditorUI.cpp" />
     <ClCompile Include="src\core3d\BlockNameValidator.cpp" />
@@ -176,6 +177,7 @@
   <ItemGroup>
     <ClInclude Include="src\app\Config.h" />
     <ClInclude Include="src\app\FileDialog.h" />
+    <ClInclude Include="src\core3d\BlockEditorAutomation.h" />
     <ClInclude Include="src\core3d\BlockEditorSession.h" />
     <ClInclude Include="src\core3d\BlockEditorUI.h" />
     <ClInclude Include="src\core3d\BlockNameValidator.h" />

@@ -3,16 +3,21 @@
 #endif
 #include "app/Config.h"
 #include "app/FileDialog.h"
+#include "core3d/BlockEditorAutomation.h"
 #include "core3d/EditorWorkspace.h"
 #include "core3d/GpuDevice.h"
 #include "core3d/GpuShaders.h"
 #include "core3d/ImGuiManager.h"
+#include "core3d/ImGuiWidgets.h"
+#include "core3d/PathUtils.h"
 #include "core3d/PlatformInput.h"
 #include "core3d/RenderQueue3D.h"
 #include "core3d/VoxelRenderer3D.h"
 #include "core3d/WorkspaceUI.h"
 #include <SDL3/SDL.h>
 #include <windows.h>
+#include <shellapi.h>
+#include <string>
 
 // Hint hybrid GPU drivers (NVIDIA Optimus / AMD Switchable Graphics) to select the high-performance GPU.
 extern "C" {
@@ -46,6 +51,26 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
     {
         Core3D::EditorWorkspace workspace;
         workspace.PopulateMapDemoBlocks();
+
+        Core3D::BlockEditorAutomation blockAutomation;
+        {
+            int argc = 0;
+            if (LPWSTR* argv = CommandLineToArgvW(GetCommandLineW(), &argc)) {
+                for (int i = 1; i + 1 < argc; ++i) {
+                    if (wcscmp(argv[i], L"--block-script") == 0) {
+                        const std::string scriptPath = Core3D::PathUtils::WideToUtf8(argv[i + 1]);
+                        std::string err;
+                        if (blockAutomation.LoadFromFile(scriptPath, &err)) {
+                            blockAutomation.Start(workspace);
+                        } else {
+                            workspace.GetActiveEditor().SetStatusMessage("自動スクリプト読込失敗: " + err);
+                        }
+                        break;
+                    }
+                }
+                LocalFree(argv);
+            }
+        }
 
         const Core3D::FileDialogFn fileDialogCallback =
             [&workspace](bool isSave, Core3D::FileDialogKind kind, std::string& outPath) {
@@ -92,11 +117,13 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
             workspace.Update(
                 !Core3D::ImGuiManager::WantCaptureMouse(),
                 !Core3D::ImGuiManager::WantCaptureKeyboard());
+            blockAutomation.Update(workspace);
 
             // 2. 3D シーン記録 (Record フェーズ) & UI 構築
             Core3D::RenderQueue3D::ClearFrame();
             workspace.RenderScene();
             Core3D::WorkspaceUI::Render(workspace, logicalW, logicalH, fileDialogCallback);
+            blockAutomation.RenderMonitorWindow(logicalW, logicalH, Core3D::ImGuiWidgets::Scaled(48.0f));
             Core3D::ImGuiManager::EndFrame();
 
             // 3. GPU コマンドバッファ取得 & スワップチェーン取得
